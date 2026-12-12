@@ -172,7 +172,7 @@ Consulte o layout oficial da RFB e a documentação de cobertura antes de import
 
 ### TCE-RJ — contratos, licitações e dados funcionais estaduais/municipais
 
-A API oficial do TCE-RJ oferece 39 endpoints de prestação de contas, compras, contratos, convênios, licitações, obras, pessoal, receitas, despesas, empenhos, dotações, penalidades e transparência estadual/municipal. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
+A API oficial do TCE-RJ oferece 40 endpoints de prestação de contas, compras, contratos, convênios, licitações, obras, pessoal, receitas, despesas, empenhos, dotações, penalidades e transparência estadual/municipal. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
 
 Exemplos:
 
