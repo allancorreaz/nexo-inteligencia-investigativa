@@ -13,7 +13,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
 - Primeira análise descritiva executável do PNCP: contagem de contratos distintos por CNPJ de fornecedor PJ e órgão, com deduplicação por número de controle e fingerprint para idempotência.
-- Interface web conectada à API autenticada: login/logout, indicadores reais do banco, alertas recentes, fontes, evidências e relacionamentos documentados.\n- API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
+- Interface web conectada à API autenticada: login/logout, indicadores reais do banco, alertas recentes com revisão justificada, gestão de casos e histórico, além de explorador pesquisável e paginado de entidades, relacionamentos, fontes, evidências, coletas e alertas.\n- API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
 ## O que ainda não está implementado
