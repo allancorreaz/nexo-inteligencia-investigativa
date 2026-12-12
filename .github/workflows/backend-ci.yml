@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "web/**"
       - ".github/workflows/backend-ci.yml"
 
 permissions:
