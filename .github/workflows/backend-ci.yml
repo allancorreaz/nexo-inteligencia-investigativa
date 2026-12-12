@@ -47,6 +47,7 @@ jobs:
       - name: Check production security settings
         env:
           NEXO_DEBUG: "0"
+          DATABASE_URL: "postgresql://ci:ci@127.0.0.1:5432/nexo"
           NEXO_SECRET_KEY: "ci-only-secret-key-with-more-than-sixty-characters-for-deployment-checks"
           NEXO_ALLOWED_HOSTS: "nexo.example.com"
           NEXO_SECURE_SSL_REDIRECT: "1"
