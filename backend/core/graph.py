@@ -38,7 +38,7 @@ def build_entity_graph(root_id, depth=DEFAULT_DEPTH, max_nodes=DEFAULT_MAX_NODES
             status__in=[Relationship.Status.OBSERVED, Relationship.Status.REVIEWED]
         ).filter(
             # Direction is preserved in the returned edge; traversal is bidirectional.
-            source_entity=entity
+            source_entity=entity, source_entity__is_active=True, target_entity__is_active=True
         ).filter(evidence__isnull=False).distinct().select_related(
             "source_entity__municipality__state", "source_entity__state",
             "target_entity__municipality__state", "target_entity__state",
@@ -46,7 +46,7 @@ def build_entity_graph(root_id, depth=DEFAULT_DEPTH, max_nodes=DEFAULT_MAX_NODES
 
         incoming = Relationship.objects.filter(
             status__in=[Relationship.Status.OBSERVED, Relationship.Status.REVIEWED],
-            target_entity=entity,
+            target_entity=entity, source_entity__is_active=True, target_entity__is_active=True
         ).filter(evidence__isnull=False).distinct().select_related(
             "source_entity__municipality__state", "source_entity__state",
             "target_entity__municipality__state", "target_entity__state",
