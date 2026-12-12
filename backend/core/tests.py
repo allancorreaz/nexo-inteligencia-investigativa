@@ -1,8 +1,10 @@
 from django.db import IntegrityError, transaction
+from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
+from rest_framework.authtoken.models import Token
 
 from .management.commands.coletar_ibge import Command as IBGECommand
 from .models import (
@@ -861,3 +863,41 @@ class DashboardAndPaginationTests(TestCase):
         search = client.get("/api/entities/?search=Alfa")
         self.assertEqual(search.data["count"], 1)
         self.assertEqual(search.data["results"][0]["name"], "Empresa Alfa")
+
+
+class ApiTokenAuthenticationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="api-user",
+            password="Strong-test-password-2026!",
+            is_staff=True,
+        )
+
+    def test_token_login_returns_token_and_current_user(self):
+        client = APIClient()
+        response = client.post(
+            "/api/auth/token/",
+            {"username": "api-user", "password": "Strong-test-password-2026!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("token", response.data)
+        self.assertEqual(Token.objects.get(user=self.user).key, response.data["token"])
+
+        client.credentials(HTTP_AUTHORIZATION=f"Token {response.data['token']}")
+        current = client.get("/api/auth/me/")
+        self.assertEqual(current.status_code, 200)
+        self.assertEqual(current.data["username"], "api-user")
+        self.assertTrue(current.data["is_staff"])
+
+    def test_token_logout_revokes_token(self):
+        token = Token.objects.create(user=self.user)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        response = client.post("/api/auth/logout/", {}, format="json")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Token.objects.filter(user=self.user).exists())
+        self.assertEqual(client.get("/api/auth/me/").status_code, 401)
+
+    def test_current_user_requires_authentication(self):
+        self.assertEqual(APIClient().get("/api/auth/me/").status_code, 401)
