@@ -71,7 +71,7 @@ SOURCE_CATALOG = (
     {
         "name": "TCE-RJ — API de Dados Abertos",
         "publisher": "Tribunal de Contas do Estado do Rio de Janeiro",
-        "description": "Contratos, licitações, situação funcional, cargos efetivos e terceirizados dos órgãos e municípios jurisdicionados, conforme dados informados pelas unidades.",
+        "description": "Prestação de contas, compras, contratos, convênios, licitações, obras, pessoal, receitas, despesas, empenhos, dotações, penalidades e transparência dos órgãos e municípios jurisdicionados, conforme dados informados pelas unidades.",
         "base_url": "https://dados.tcerj.tc.br/api/v1",
         "access_method": "api",
         "expected_frequency": "Conforme atualização dos jurisdicionados e do TCE-RJ.",

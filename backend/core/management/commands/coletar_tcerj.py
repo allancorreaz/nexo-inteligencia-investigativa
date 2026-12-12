@@ -19,41 +19,46 @@ CONNECTOR_VERSION = "1.0.0"
 LICENSE = "Open Database License (ODbL)"
 
 ENDPOINTS = {
-    "contratos_municipio": {
-        "description": "Contratos dos municípios jurisdicionados ao TCE-RJ.",
-        "scope": "municipal",
-        "params": ("ano", "municipio", "inicio", "limite"),
-    },
-    "licitacoes": {
-        "description": "Procedimentos licitatórios dos municípios jurisdicionados ao TCE-RJ.",
-        "scope": "municipal",
-        "params": ("ano", "municipio", "inicio", "limite"),
-    },
-    "licitante_vencedor_municipio": {
-        "description": "Licitantes vencedores publicados pelos municípios jurisdicionados.",
-        "scope": "municipal",
-        "params": ("ano", "municipio", "inicio", "limite"),
-    },
-    "situacao_funcional": {
-        "description": "Dados de situação funcional informados pelos municípios jurisdicionados.",
-        "scope": "municipal",
-        "params": ("ano", "municipio", "inicio", "limite"),
-    },
-    "contrato_estadual": {
-        "description": "Contratos do Estado do Rio de Janeiro publicados na API do TCE-RJ.",
-        "scope": "state",
-        "params": ("ano", "tp_contrato", "inicio", "limite"),
-    },
-    "terceirizados_tce": {
-        "description": "Dados públicos de terceirizados disponibilizados pelo TCE-RJ.",
-        "scope": "state",
-        "params": ("inicio", "limite"),
-    },
-    "cargos_efetivos_tce": {
-        "description": "Dados públicos de cargos efetivos disponibilizados pelo TCE-RJ.",
-        "scope": "state",
-        "params": ("inicio", "limite"),
-    },
+    "prestacao_contas_estado": {"description": "Prestação de contas estadual.", "scope": "state", "params": ("csv", "jsonfull")},
+    "compras_diretas_estado": {"description": "Compras diretas do Estado (SIGA).", "scope": "state", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "compras_covid_estado": {"description": "Compras estaduais relacionadas à COVID-19.", "scope": "state", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "contratos_estado": {"description": "Contratos estaduais publicados no SIGA.", "scope": "state", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "convenios_estado": {"description": "Convênios estaduais.", "scope": "state", "params": ("csv", "jsonfull")},
+    "obras_paralisadas_estado": {"description": "Obras paralisadas estaduais.", "scope": "state", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "situacao_funcional_estado": {"description": "Situação funcional estadual.", "scope": "state", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "receitas_estado": {"description": "Receitas orçamentárias estaduais.", "scope": "state", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
+    "empenho_estado": {"description": "Empenhos estaduais.", "scope": "state", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
+    "dotacao_estado": {"description": "Dotações estaduais.", "scope": "state", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
+    "contrato_estadual": {"description": "Contratos estaduais publicados no SIGFIS.", "scope": "state", "params": ("ano", "tp_contrato", "inicio", "limite", "csv", "jsonfull")},
+    "prestacao_contas_municipio": {"description": "Prestação de contas municipais.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "compras_diretas_municipio": {"description": "Compras diretas municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "tipo_fornecedor", "csv", "jsonfull")},
+    "compras_covid_municipio": {"description": "Compras municipais relacionadas à COVID-19.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "concessoes_publicas": {"description": "Concessões e parcerias público-privadas.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "contratos_municipio": {"description": "Contratos municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "convenios_municipio": {"description": "Convênios municipais.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "licitacoes": {"description": "Procedimentos licitatórios municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "situacao_funcional": {"description": "Situação funcional municipal.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "obras_paralisadas": {"description": "Obras paralisadas municipais.", "scope": "municipal", "params": ("ano", "csv", "jsonfull")},
+    "gastos_com_pessoal": {"description": "Gastos municipais com pessoal.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "despesas_educacao": {"description": "Despesas municipais com educação.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "indicadores_educacao": {"description": "Indicadores municipais de educação.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "despesas_saude": {"description": "Despesas municipais com saúde.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "indicadores_saude": {"description": "Indicadores municipais de saúde.", "scope": "municipal", "params": ("csv", "jsonfull")},
+    "receitas_municipio": {"description": "Receitas orçamentárias municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "receita_despesa": {"description": "Receitas e despesas municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "dotacao_municipio": {"description": "Dotações orçamentárias municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "empenho_municipio": {"description": "Empenhos municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "licitante_perdedor_municipio": {"description": "Licitantes perdedores em procedimentos municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "licitante_vencedor_municipio": {"description": "Licitantes vencedores em procedimentos municipais.", "scope": "municipal", "params": ("ano", "municipio", "inicio", "limite", "csv", "jsonfull")},
+    "penalidades_ressarcimento_municipio": {"description": "Débitos e multas de jurisdicionados municipais.", "scope": "transparency", "params": ("tipo", "csv", "jsonfull")},
+    "penalidades_ressarcimento_estado": {"description": "Débitos e multas de jurisdicionados estaduais.", "scope": "transparency", "params": ("tipo", "csv", "jsonfull")},
+    "pagamento_convenio_tce": {"description": "Pagamentos de convênios divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
+    "despesa_total_tce": {"description": "Despesas totais divulgadas pelo TCE-RJ.", "scope": "transparency", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
+    "diaria_complementar_tce": {"description": "Diárias complementares divulgadas pelo TCE-RJ.", "scope": "transparency", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "terceirizados_tce": {"description": "Terceirizados divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "cargos_efetivos_tce": {"description": "Cargos efetivos divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "estagiarios_tce": {"description": "Estagiários divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("inicio", "limite", "csv", "jsonfull")},
+    "duodecimo_tce": {"description": "Duodécimos divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
 }
 
 RECORD_KEYS = ("data", "items", "results", "registros", "rows", "records", "result", "dados")
@@ -71,6 +76,9 @@ class Command(BaseCommand):
         parser.add_argument("--ano", type=int)
         parser.add_argument("--municipio")
         parser.add_argument("--tp-contrato", dest="tp_contrato")
+        parser.add_argument("--tipo")
+        parser.add_argument("--tipo-fornecedor", dest="tipo_fornecedor")
+        parser.add_argument("--jsonfull", action="store_true")
         parser.add_argument("--inicio", type=int, default=0)
         parser.add_argument("--limite-pagina", type=int, default=500)
         parser.add_argument("--max-paginas", type=int, default=1)
@@ -123,8 +131,9 @@ class Command(BaseCommand):
         )
 
         seen = created = 0
+        effective_pages = max_pages if self.supports_pagination(config) else 1
         try:
-            for page in range(max_pages):
+            for page in range(effective_pages):
                 offset = start + page * page_size
                 url = self.build_url(endpoint, config, options, offset, page_size)
                 payload = self.fetch_json(url, timeout)
@@ -146,7 +155,7 @@ class Command(BaseCommand):
                     ))
 
                 self.stdout.write(f"{endpoint}: deslocamento {offset}; {len(records)} registros.")
-                if len(records) < page_size:
+                if not self.supports_pagination(config) or len(records) < page_size:
                     break
                 if pause:
                     time.sleep(pause)
@@ -175,14 +184,23 @@ class Command(BaseCommand):
             raise CommandError(f"Falha na coleta TCE-RJ: {exc}") from exc
 
     @staticmethod
+    def supports_pagination(config):
+        return "inicio" in config["params"] and "limite" in config["params"]
+
+    @staticmethod
     def build_url(endpoint, config, options, offset, page_size):
-        params = {"inicio": offset, "limite": page_size, "csv": "false"}
+        params = {}
         for key in config["params"]:
-            value = options.get(key)
-            if key == "limite":
-                value = page_size
-            elif key == "inicio":
+            if key == "inicio":
                 value = offset
+            elif key == "limite":
+                value = page_size
+            elif key == "csv":
+                value = "false"
+            elif key == "jsonfull":
+                value = "true" if options.get("jsonfull") else "false"
+            else:
+                value = options.get(key)
             if value not in (None, ""):
                 params[key] = value
         return f"{BASE_URL}/{endpoint}?{urllib.parse.urlencode(params)}"
@@ -242,6 +260,9 @@ class Command(BaseCommand):
                 "ano": options.get("ano"),
                 "municipio": options.get("municipio"),
                 "tp_contrato": options.get("tp_contrato"),
+                "tipo": options.get("tipo"),
+                "tipo_fornecedor": options.get("tipo_fornecedor"),
+                "jsonfull": options.get("jsonfull", False),
                 "inicio": offset,
                 "row": row_index,
             },
