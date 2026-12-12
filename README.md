@@ -1,2 +1,73 @@
-# nexo-inteligencia-investigativa
-Plataforma nacional de inteligência investigativa baseada em dados públicos, evidências e análise de relacionamentos.
+# NEXO — Inteligência Investigativa
+
+Plataforma de inteligência cívica e investigativa para coleta, preservação, cruzamento e análise de dados de interesse público no Brasil.
+
+O NEXO identifica **padrões e hipóteses que merecem verificação humana**. Não determina culpa, não substitui autoridades competentes e não transforma correlação em prova.
+
+## Objetivos
+
+- Integrar fontes públicas oficiais e projetos abertos de fiscalização.
+- Preservar documentos e metadados de origem com rastreabilidade.
+- Resolver entidades com controle de homônimos e níveis de confiança.
+- Modelar relações temporais entre pessoas, organizações, contratos, órgãos e eventos.
+- Detectar anomalias e padrões documentais com regras explicáveis.
+- Produzir alertas e dossiês com evidências verificáveis e contexto contrário.
+
+## Princípios obrigatórios
+
+1. **Proveniência:** toda afirmação deve apontar para sua fonte, data de coleta e documento de suporte.
+2. **Preservação:** documentos coletados não são sobrescritos; correções geram novas versões.
+3. **Separação entre fato e hipótese:** dados observados, inferências e hipóteses aparecem claramente separados.
+4. **Explicabilidade:** cada alerta informa regra, dados utilizados, limitações e possíveis explicações alternativas.
+5. **Identidade cautelosa:** homônimos não são unidos automaticamente sem identificadores suficientes.
+6. **Privacidade e legalidade:** coletar apenas dados legitimamente acessíveis e necessários ao interesse público; respeitar LGPD, termos de uso e restrições legais.
+7. **Revisão humana:** nenhum alerta será apresentado como acusação ou conclusão de crime.
+8. **Segurança:** acesso mínimo necessário, trilhas de auditoria, gestão de segredos e proteção contra alterações indevidas.
+
+## Escopo inicial
+
+O projeto começa privado, com arquitetura preparada para futura disponibilização pública. O escopo de dados é nacional e inclui agentes públicos, candidaturas, órgãos, empresas, fornecedores, contratos, licitações, despesas, transferências, sanções, atos oficiais e processos publicamente acessíveis.
+
+Não haverá tentativa de obter dados bancários sigilosos, comunicações privadas, credenciais, bases vazadas ou informações protegidas por segredo legal.
+
+## Arquitetura planejada
+
+- **Backend:** Python 3.12, Django e Django REST Framework.
+- **Dados transacionais:** PostgreSQL como fonte de verdade.
+- **Grafo:** Neo4j para análise de relacionamentos.
+- **Busca documental:** OpenSearch, após validação da necessidade.
+- **Orquestração:** Prefect para ingestões e rotinas.
+- **Frontend:** React e TypeScript.
+- **Armazenamento de evidências:** interface compatível com armazenamento de objetos S3.
+- **Execução local:** Windows com PowerShell; serviços conteinerizados via Docker quando necessário.
+
+As tecnologias serão introduzidas gradualmente. A primeira entrega prioriza documentação, modelo de dados, rastreabilidade e um conector público pequeno e reproduzível.
+
+## Estrutura planejada
+
+```text
+nexo/
+├── backend/
+├── frontend/
+├── infrastructure/
+├── docs/
+├── tests/
+├── .github/
+├── .gitignore
+├── .env.example
+└── README.md
+```
+
+## Estado do projeto
+
+**Fase atual:** fundação e arquitetura.
+
+Nenhuma coleta automatizada ou classificação de pessoas está ativa nesta etapa.
+
+## Desenvolvimento
+
+As decisões arquiteturais serão registradas em `docs/`. Mudanças relevantes devem incluir testes, documentação da fonte de dados e avaliação de riscos de privacidade, qualidade e identificação.
+
+## Aviso
+
+O NEXO é uma ferramenta de análise de informações públicas para controle social e pesquisa. Um alerta representa apenas uma indicação de que determinado conjunto de dados merece revisão. A existência de vínculo, contrato, investigação, processo ou variação patrimonial não demonstra, por si só, prática criminosa.
