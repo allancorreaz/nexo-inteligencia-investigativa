@@ -71,6 +71,12 @@ python manage.py coletar_ibge
 # Importar candidaturas do TSE (arquivo nacional; limite opcional para ensaio)
 python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 
+# Importar receitas e despesas de campanha do TSE (ZIP oficial, limitado à UF RJ)
+python manage.py importar_financas_tse --ano 2026 --familia receitas --arquivo D:\\Dados\\prestacao_de_contas_eleitorais_candidatos_2026.zip --uf RJ
+
+# Cruzar empresas doadoras com fornecedores em contratos PNCP
+python manage.py analisar_financiamento_pncp --ano-eleitoral 2026
+
 # Consultar opções do coletor PNCP
 python manage.py coletar_pncp --help
 
