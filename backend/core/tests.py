@@ -296,7 +296,7 @@ from .management.commands.coletar_candidaturas_tse import Command as TSECandidat
 
 
 class TSECandidateIngestionTests(TestCase):
-    def make_archive(self):
+    def make_archive(self, result_status="ELEITO"):
         headers = [
             "ANO_ELEICAO", "NR_TURNO", "SG_UF", "SG_UE", "NM_UE",
             "CD_CARGO", "DS_CARGO", "SQ_CANDIDATO", "NR_CANDIDATO",
@@ -310,7 +310,7 @@ class TSECandidateIngestionTests(TestCase):
             "11", "PREFEITO", "987654321", "12",
             "CANDIDATO EXEMPLO", "NOME DE URNA", "",
             "ABC", "PARTIDO EXEMPLO", "APTO",
-            "DEFERIDO", "ELEITO", "12345678901", "01/01/1980",
+            "DEFERIDO", result_status, "12345678901", "01/01/1980",
         ]
         csv_content = ";".join(headers) + "\n" + ";".join(values) + "\n"
         buffer = io.BytesIO()
@@ -327,7 +327,7 @@ class TSECandidateIngestionTests(TestCase):
         evidence = Evidence.objects.get(source=source)
         person = Entity.objects.get(entity_type=Entity.Type.PERSON)
         identifier = EntityIdentifier.objects.get(entity=person)
-        relationship = Relationship.objects.get(relationship_type="candidatou_se")
+        relationship = Relationship.objects.get(relationship_type="eleito_para")
 
         self.assertEqual(person.name, "CANDIDATO EXEMPLO")
         self.assertEqual(identifier.value, "2026:987654321")
@@ -344,7 +344,7 @@ class TSECandidateIngestionTests(TestCase):
 
         self.assertEqual(Evidence.objects.filter(source__name="TSE — Dados Abertos de Candidaturas").count(), 1)
         self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
-        self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="eleito_para").count(), 1)
 
 
 from django.test import override_settings
@@ -437,3 +437,17 @@ class FederalServantsIngestionTests(TestCase):
                 max_paginas=1, limite_registros=0, vinculo="lotacao",
                 pausa=0, timeout=30,
             )
+
+
+    def test_tse_marks_substitute_without_claiming_current_office(self):
+        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive("SUPLENTE")):
+            TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
+        relationship = Relationship.objects.get(relationship_type="suplente_para")
+        self.assertIn("SUPLENTE", relationship.description)
+        self.assertIn("Candidatura:", relationship.target_entity.name)
+
+    def test_non_elected_candidate_remains_only_a_candidate(self):
+        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive("NÃO ELEITO")):
+            TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
+        self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="eleito_para").count(), 0)
