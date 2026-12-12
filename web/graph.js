@@ -19,6 +19,12 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
   const kind = { person: "Pessoa", company: "Empresa", public_body: "Órgão público", contract: "Contrato", other: "Outro" };
+  function safeSourceUrl(value) {
+    try {
+      const url = new URL(value);
+      return ["https:", "http:"].includes(url.protocol) ? url.href : "#";
+    } catch { return "#"; }
+  }
   async function api(path) {
     const response = await fetch(API_BASE + path, {
       headers: { Accept: "application/json", ...(token ? { Authorization: "Token " + token } : {}) },
@@ -79,7 +85,7 @@
       const source = byId.get(edge.source);
       const target = byId.get(edge.target);
       const evidence = edge.evidence.map((item) => `
-        <div><a href="${esc(item.source_url || "#")}" target="_blank" rel="noreferrer">${esc(item.source)} · ${esc(item.external_id || item.sha256.slice(0, 12))}</a><small>SHA-256: ${esc(item.sha256)} · Coletado em ${esc(new Date(item.collected_at).toLocaleString("pt-BR"))}</small></div>`).join("");
+        <div><a href="${esc(safeSourceUrl(item.source_url))}" target="_blank" rel="noreferrer">${esc(item.source)} · ${esc(item.external_id || item.sha256.slice(0, 12))}</a><small>SHA-256: ${esc(item.sha256)} · Coletado em ${esc(new Date(item.collected_at).toLocaleString("pt-BR"))}</small></div>`).join("");
       return `
         <article class="graph-edge">
           <div class="edge-title"><strong>${esc(source?.name || "Entidade")}</strong><span>${esc(edge.type)}</span><strong>${esc(target?.name || "Entidade")}</strong></div>
