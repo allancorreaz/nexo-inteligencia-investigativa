@@ -84,6 +84,7 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   document.querySelector("#metric-evidence").textContent = "—";
   document.querySelector("#metric-entities").textContent = "—";
   document.querySelector("#metric-alerts").textContent = "—";
+  document.querySelector("#nav-alert-count").textContent = "0";
   document.querySelector("#source-active-count").innerHTML = "—<span>/—</span>";
   document.querySelector("#source-progress").style.width = "0%";
   document.querySelector("#alert-list").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
@@ -165,6 +166,7 @@ async function loadDashboard() {
   ]);
   const counts = dashboard.counts || {};
   document.querySelector("#metric-alerts").textContent = number(counts.alerts_pending_review);
+  document.querySelector("#nav-alert-count").textContent = number(counts.alerts_pending_review);
   window.nexoEntityCount = Number(entities.count || 0);
   renderSources(sources, counts);
   renderEvidence(evidence);
