@@ -13,7 +13,7 @@ from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, Relati
 class TSECampaignFinanceImporterTests(TestCase):
     def setUp(self):
         self.command = Command()
-        self.source = Source.objects.create(name="TSE — Prestação de Contas Eleitorais — receitas (2026)")
+        self.source = Source.objects.create(name="TSE — Prestação de Contas Eleitorais — receitas")
         self.run = IngestionRun.objects.create(source=self.source)
 
     def make_evidence(self, key):
