@@ -2,7 +2,7 @@
 
 ## Pipeline automatizado
 
-O workflow **NEXO backend checks** executa em Python 3.12 e, na execução validada do commit `28774163312a84a777861e449453068580754323`, concluiu todas as etapas com sucesso:
+O workflow **NEXO backend checks** executa em Python 3.12 e, na execução validada do commit `28774163312a84a777861e449453068580754323`, concluiu todas as etapas com sucesso na revisão mais recente do backend:
 
 1. validação de sintaxe do script PowerShell de coleta;
 2. validação de sintaxe dos módulos JavaScript do frontend;
@@ -10,7 +10,9 @@ O workflow **NEXO backend checks** executa em Python 3.12 e, na execução valid
 4. `python manage.py check`;
 5. `python manage.py makemigrations --check --dry-run`;
 6. aplicação de todas as migrações em banco SQLite descartável;
-7. execução de **122 testes automatizados**, concluídos em aproximadamente 9,3 segundos.
+7. compilação de todos os módulos Python com `compileall`;
+8. verificação de segurança de produção com `python manage.py check --deploy`, usando configuração de CI;
+9. execução de **123 testes automatizados**, concluídos em aproximadamente 9 segundos.
 
 ## Cobertura exercitada
 
@@ -33,7 +35,7 @@ Os testes de conectores usam respostas controladas/mocks; não representam uma c
 
 ## Limites da validação
 
-O CI não executa coletas reais, não precisa de chave CGU e não comprova:
+O workflow adicional **NEXO production container checks** valida a configuração Docker Compose, constrói a imagem de backend, verifica a sintaxe dos scripts de backup/restauração e valida a configuração do Nginx. O CI não executa coletas reais, não precisa de chave CGU e não comprova:
 
 - cobertura nacional integral ou completude das bases de terceiros;
 - correção de todos os mapeamentos de campos em cada endpoint externo;
