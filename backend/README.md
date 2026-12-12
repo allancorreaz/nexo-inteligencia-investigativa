@@ -52,7 +52,7 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.
 - `POST /api/auth/logout/` — revoga o token apresentado.
 - `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
-- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação.\n- `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` — grafo autenticado de relacionamentos documentados, bidirecional e limitado; inclui evidências associadas às arestas e exclui relações rejeitadas ou sem evidência. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
 ## Catálogo de fontes públicas
