@@ -29,7 +29,7 @@ Parâmetros relevantes:
 - RunTCE: coleta endpoints estaduais básicos e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
 - TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência; é uma rotina mais longa e deve ser ativada de forma deliberada.
 - TceAllMunicipalities: consulta a lista oficial do IBGE e executa os endpoints municipais para os 92 municípios do RJ. Exige RunTCE e não pode ser combinado com TceMunicipalities manual. Com TceExtended, a rotina pode executar centenas de consultas.
-- RunAnalysis: executa as regras PNCP de concentração por órgão, fornecedores em múltiplos órgãos e redes societárias conectadas a fornecedores.
+- RunAnalysis: executa as análises de concentração PNCP, fornecedores em múltiplos órgãos, redes societárias QSA/PNCP, cruzamento da Cota Parlamentar com contratos PNCP e cruzamento do financiamento eleitoral TSE com contratos PNCP.
 - TceMaxPages e TcePageSize: controlam volume TCE-RJ.
 
 Cada coletor registra sua própria execução em IngestionRun. O script grava transcript em logs/coletas/, continua após falhas individuais e retorna código de saída 1 se alguma coleta falhar. Reexecuções são seguras para evidências com hash idêntico.
