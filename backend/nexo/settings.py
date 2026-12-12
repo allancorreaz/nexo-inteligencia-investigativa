@@ -45,6 +45,8 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "nexo.wsgi.application"
 DATABASE_URL = os.getenv("DATABASE_URL", "")
+if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    raise ImproperlyConfigured("DATABASE_URL PostgreSQL deve ser configurada em produção; SQLite não é persistente neste ambiente.")
 if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     parsed = urllib.parse.urlparse(DATABASE_URL)
     DATABASES = {"default": {
@@ -71,9 +73,6 @@ STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.getenv("NEXO_STATIC_ROOT", str(BASE_DIR / "staticfiles"))).expanduser()
 
 OBJECT_STORAGE_BUCKET = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
-OBJECT_STORAGE_REQUIRED = os.getenv("NEXO_REQUIRE_OBJECT_STORAGE", "0") == "1"
-if OBJECT_STORAGE_REQUIRED and not OBJECT_STORAGE_BUCKET:
-    raise ImproperlyConfigured("Armazenamento externo obrigatório: configure AWS_STORAGE_BUCKET_NAME.")
 if OBJECT_STORAGE_BUCKET:
     required_storage_settings = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_S3_ENDPOINT_URL")
     missing_storage_settings = [key for key in required_storage_settings if not os.getenv(key)]
