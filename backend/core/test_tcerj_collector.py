@@ -20,6 +20,7 @@ class TCERJCollectorTests(TestCase):
         self.assertEqual(Command.extract_records(records), records)
         self.assertEqual(Command.extract_records({"data": records, "total": 2}), records)
         self.assertEqual(Command.extract_records({"result": {"items": records}}), records)
+        self.assertEqual(Command.extract_records({"contratos": records}), records)
         self.assertEqual(Command.extract_records([]), [])
 
     def test_rejects_unknown_response_shape(self):

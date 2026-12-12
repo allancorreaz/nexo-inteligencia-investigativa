@@ -54,7 +54,7 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
 - `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação.
 - `GET /api/evidence/{id}/download/` — download autenticado do arquivo JSON canônico, após nova verificação SHA-256; resposta privada e sem cache.
-- `GET /api/cases/{id}/report/` — exporta dossiê PDF autenticado do caso, com entidades, relações, alertas, evidências, notas e trilha de auditoria; casos restritos exigem staff.
+- `GET /api/cases/{id}/report/` — exporta dossiê PDF autenticado do caso, com entidades, identificadores públicos, cargos/vínculos, relações, alertas, evidências, notas e trilha de auditoria; casos restritos exigem staff.
 - `GET /api/entities/{id}/profile/` — perfil autenticado com identificadores, vínculos, relações, alertas e evidências associadas.
 - `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` — grafo autenticado de relacionamentos documentados, bidirecional e limitado; inclui evidências associadas às arestas e exclui relações rejeitadas ou sem evidência. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.

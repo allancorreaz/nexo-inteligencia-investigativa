@@ -61,7 +61,7 @@ ENDPOINTS = {
     "duodecimo_tce": {"description": "Duodécimos divulgados pelo TCE-RJ.", "scope": "transparency", "params": ("ano", "inicio", "limite", "csv", "jsonfull")},
 }
 
-RECORD_KEYS = ("data", "items", "results", "registros", "rows", "records", "result", "dados")
+RECORD_KEYS = ("data", "items", "results", "registros", "rows", "records", "result", "dados", "contratos", "licitacoes", "lista", "content", "retorno")
 IDENTIFIER_KEYS = (
     "id", "codigo", "numero", "numeroContrato", "numero_contrato",
     "numero_processo", "processo", "idContrato", "id_licitacao",

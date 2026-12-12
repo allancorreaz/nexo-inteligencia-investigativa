@@ -5,31 +5,34 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 ## O que está implementado
 
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
-- Registro de fontes, execuções de coleta e evidências com SHA-256; arquivos JSON canônicos arquivados em armazenamento persistente e verificados pelo hash.
+- Registro de fontes, execuções de coleta e evidências com SHA-256; arquivos JSON canônicos arquivados em armazenamento persistente e verificados no download autenticado.
 - Catálogo inicial idempotente das fontes públicas com conectores implementados.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
 - Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.
 - Coletores CGU para CEIS, CNEP e CEAF.
+- Coletor do TCE-RJ com 40 endpoints oficiais estaduais, municipais e de transparência, com paginação, filtros e preservação de evidências.
+- Importador seletivo do Quadro de Sócios e Administradores (QSA) da Receita Federal por CNPJ-base, descartando CPF e dados de representantes.
 - Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.
 - Coletor TSE para candidaturas, resultados eleitorais e suplências, com CPF excluído.
 - Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
 - Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
-- Primeira análise descritiva executável do PNCP: contagem de contratos distintos por CNPJ de fornecedor PJ e órgão, com deduplicação por número de controle e fingerprint para idempotência.
+- Regras analíticas descritivas para fornecedores com múltiplos contratos por órgão e fornecedores presentes em múltiplos órgãos.
+- Análise de redes societárias que conecta relações QSA entre empresas e contratos PNCP, com evidências e limitações metodológicas explícitas.
 - Fila de resolução de identidade baseada em identificadores oficiais exatos, com evidências de ambos os registros, revisão administrativa justificada e sem fusão automática.
 - Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
-- Interface web conectada à API autenticada: login/logout, indicadores reais do banco, alertas recentes com revisão justificada, gestão de casos e histórico, além de explorador pesquisável e paginado de entidades, cargos/vínculos, relacionamentos, fontes, evidências, coletas e alertas.
+- Interface web autenticada: login/logout, dashboard, gestão de casos, perfis investigativos de entidades, grafo navegável, explorador pesquisável, alertas revisáveis e exportação de dossiês em PDF.
 - API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, cargos/vínculos públicos, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
-## Grafo investigativo
+## Inteligência investigativa
 
-A página `web/graph.html` permite pesquisar entidades e explorar vizinhanças de relacionamentos documentados. A API autenticada `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` percorre relações em ambas as direções, limita a profundidade a 3 níveis e a quantidade de nós a 200, exclui relações rejeitadas ou sem evidência e retorna fonte, URL, hash e data das evidências. A proximidade no grafo não implica causalidade nem irregularidade.
+O NEXO oferece perfis documentais por entidade, grafo de relacionamentos e dossiês PDF por caso. A API autenticada `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` percorre relações em ambas as direções, limita a profundidade a 3 níveis e a quantidade de nós a 200, exclui relações rejeitadas ou sem evidência e retorna fonte, URL, hash e data das evidências. O perfil reúne identificadores, cargos, vínculos, relações, alertas e arquivos canônicos. O dossiê PDF reúne objetivo, hipótese, escopo, metodologia, entidades, relações, alertas, evidências, notas e auditoria. A proximidade no grafo não implica causalidade nem irregularidade.
 
 ## O que ainda não está implementado
 
-O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. A camada atual estrutura entidades e relações, mas não realiza resolução automática de identidade. O cadastro e a revisão de alertas existem, porém a primeira regra PNCP é apenas descritiva e depende do recorte já coletado. Ainda faltam outras regras validadas, expansão de fontes e implantação de produção. Os arquivos arquivados atualmente são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
+A cobertura nacional ainda não é integral: nesta etapa há conectores nacionais e cobertura específica do TCE-RJ, mas não conectores próprios para todos os tribunais de contas, estados e municípios. Os 40 endpoints TCE-RJ preservam evidências; o mapeamento de campos e relações ainda depende de validação individual por endpoint. O QSA da Receita Federal é importado seletivamente a partir dos ZIPs oficiais, não baixado automaticamente, e a identidade de pessoas físicas não é consolidada por nome. A resolução de identidade usa identificadores oficiais e revisão humana; não há fusão automática. As regras analíticas são descritivas e dependem dos dados efetivamente coletados. A infraestrutura Docker de produção está preparada, mas não foi implantada em um servidor real. Os arquivos arquivados são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais.
 
 A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 

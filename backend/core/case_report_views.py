@@ -20,7 +20,7 @@ from reportlab.platypus import (
     Spacer,
 )
 
-from .models import InvestigationCase
+from .models import EntityIdentifier, InvestigationCase, PublicRole
 
 
 def _paragraph_text(value):
@@ -143,6 +143,52 @@ def investigation_case_report(request, case_id):
             ))
     else:
         story.append(Paragraph("Nenhuma entidade vinculada.", styles["NexoSmall"]))
+
+    identifiers = list(
+        EntityIdentifier.objects.filter(entity__in=entities).select_related(
+            "entity", "source_evidence__source",
+        ).order_by("entity__name", "identifier_type", "value")
+    )
+    _section(story, f"Identificadores públicos ({len(identifiers)})", styles["NexoHeading"])
+    if identifiers:
+        for identifier in identifiers:
+            story.append(Paragraph(
+                f"<b>{escape(identifier.entity.name)}</b> — "
+                f"{escape(identifier.get_identifier_type_display())}: {escape(identifier.value)}<br/>"
+                f"Emissor: {escape(identifier.issuer or 'não informado')} · "
+                f"Vigência: {identifier.valid_from or 'não informada'} a "
+                f"{identifier.valid_to or 'em aberto'}",
+                styles["NexoBody"],
+            ))
+            if identifier.source_evidence_id:
+                story.append(Paragraph(_evidence_text(identifier.source_evidence), styles["NexoSmall"]))
+    else:
+        story.append(Paragraph("Nenhum identificador público vinculado.", styles["NexoSmall"]))
+
+    public_roles = list(
+        PublicRole.objects.filter(person__in=entities).exclude(
+            status=PublicRole.Status.REJECTED,
+        ).select_related(
+            "person", "organization", "primary_evidence__source",
+        ).prefetch_related(
+            "evidence__source",
+        ).order_by("person__name", "-valid_from")
+    )
+    _section(story, f"Cargos e vínculos públicos ({len(public_roles)})", styles["NexoHeading"])
+    if public_roles:
+        for role in public_roles:
+            story.append(Paragraph(
+                f"<b>{escape(role.person.name)} — {escape(role.role_name)}</b><br/>"
+                f"Categoria: {escape(role.get_category_display())} · "
+                f"Organização: {escape(role.organization.name if role.organization else 'não identificada')}<br/>"
+                f"Status: {escape(role.get_status_display())} · "
+                f"Vigência: {role.valid_from or 'não informada'} a {role.valid_to or 'em aberto'}",
+                styles["NexoBody"],
+            ))
+            for evidence in role.evidence.all():
+                story.append(Paragraph(_evidence_text(evidence), styles["NexoSmall"]))
+    else:
+        story.append(Paragraph("Nenhum cargo ou vínculo público documentado.", styles["NexoSmall"]))
 
     relationships = list(case.relationships.all().order_by("relationship_type", "created_at"))
     _section(story, f"Relacionamentos vinculados ({len(relationships)})", styles["NexoHeading"])
