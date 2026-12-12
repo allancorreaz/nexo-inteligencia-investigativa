@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .models import Alert, AnalysisRule, Entity, Evidence, PublicRole, Relationship, Source
+from .models import Alert, AnalysisRule, AnalysisRun, Entity, Evidence, Relationship, Source
 
 
 class EntityProfileApiTests(TestCase):
@@ -36,12 +36,15 @@ class EntityProfileApiTests(TestCase):
             method="Teste",
             limitations="Teste",
         )
+        self.analysis_run = AnalysisRun.objects.create(rule=self.rule, status=AnalysisRun.Status.SUCCEEDED)
         self.alert = Alert.objects.create(
             rule=self.rule,
+            analysis_run=self.analysis_run,
             title="Alerta de perfil",
             summary="Resumo com base em evidência",
             rationale="Racional de teste",
             limitations="Não representa conclusão.",
+            severity=AnalysisRule.Severity.INFO,
         )
         self.alert.entities.add(self.person)
         self.alert.evidence.add(self.evidence)
