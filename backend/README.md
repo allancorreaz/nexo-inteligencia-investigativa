@@ -172,20 +172,24 @@ Consulte o layout oficial da RFB e a documentação de cobertura antes de import
 
 ### TCE-RJ — contratos, licitações e dados funcionais estaduais/municipais
 
-A API oficial do TCE-RJ oferece endpoints para dados municipais e estaduais. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
+A API oficial do TCE-RJ oferece 39 endpoints de prestação de contas, compras, contratos, convênios, licitações, obras, pessoal, receitas, despesas, empenhos, dotações, penalidades e transparência estadual/municipal. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
 
 Exemplos:
 
 ```powershell
 python manage.py coletar_tcerj --endpoint contratos_municipio --ano 2025 --municipio itaguai --limite-pagina 500 --max-paginas 2
-python manage.py coletar_tcerj --endpoint licitacoes --ano 2025 --municipio itaguai
+python manage.py coletar_tcerj --endpoint licitacoes --ano 2025 --municipio itaguai --jsonfull
+python manage.py coletar_tcerj --endpoint compras_diretas_municipio --ano 2025 --municipio itaguai
+python manage.py coletar_tcerj --endpoint empenho_municipio --ano 2025 --municipio itaguai
 python manage.py coletar_tcerj --endpoint contrato_estadual --ano 2025
+python manage.py coletar_tcerj --endpoint receitas_estado --ano 2025
 python manage.py coletar_tcerj --endpoint situacao_funcional --ano 2025 --municipio itaguai
 python manage.py coletar_tcerj --endpoint terceirizados_tce
 python manage.py coletar_tcerj --endpoint cargos_efetivos_tce
+python manage.py coletar_tcerj --endpoint penalidades_ressarcimento_municipio --tipo multa
 ```
 
-Consulte o comando coletar_tcerj com --help para todos os parâmetros. --max-paginas é limitado a 100 por execução e o tamanho de página a 1000. A API informa que a completude e a consistência dos dados são responsabilidade das unidades jurisdicionadas que os cadastram.
+Consulte o comando coletar_tcerj com --help para todos os parâmetros. --max-paginas é limitado a 100 por execução e o tamanho de página a 1000; parâmetros de paginação são ignorados com segurança em endpoints sem suporte. A API informa que a completude e a consistência dos dados são responsabilidade das unidades jurisdicionadas que os cadastram.
 
 ### Análise descritiva PNCP
 
