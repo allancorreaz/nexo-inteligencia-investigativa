@@ -206,19 +206,19 @@ class InvestigationCaseViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         instance = serializer.instance
-        before = {
-            "status": instance.status,
-            "priority": instance.priority,
-            "classification": instance.classification,
-            "assigned_to_id": str(instance.assigned_to_id or ""),
-        }
+        tracked_fields = (
+            "title", "objective", "hypothesis", "scope", "methodology",
+            "conclusion", "limitations", "status", "priority", "classification",
+        )
+        before = {field: getattr(instance, field) for field in tracked_fields}
+        before["assigned_to_id"] = str(instance.assigned_to_id or "")
+        for relation in ("entities", "relationships", "alerts", "evidence"):
+            before[relation] = sorted(str(value) for value in getattr(instance, relation).values_list("id", flat=True))
         case = serializer.save()
-        after = {
-            "status": case.status,
-            "priority": case.priority,
-            "classification": case.classification,
-            "assigned_to_id": str(case.assigned_to_id or ""),
-        }
+        after = {field: getattr(case, field) for field in tracked_fields}
+        after["assigned_to_id"] = str(case.assigned_to_id or "")
+        for relation in ("entities", "relationships", "alerts", "evidence"):
+            after[relation] = sorted(str(value) for value in getattr(case, relation).values_list("id", flat=True))
         changes = {
             key: {"from": before[key], "to": after[key]}
             for key in before if before[key] != after[key]
