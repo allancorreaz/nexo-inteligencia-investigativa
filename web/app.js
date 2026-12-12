@@ -178,6 +178,7 @@ function renderRelationships(payload) {
 
 const explorerConfig = {
   entities: { endpoint: "entities", title: "Entidades" },
+  "public-roles": { endpoint: "public-roles", title: "Cargos e vínculos públicos" },
   relationships: { endpoint: "relationships", title: "Relacionamentos" },
   sources: { endpoint: "sources", title: "Fontes" },
   evidence: { endpoint: "evidence", title: "Evidências" },
@@ -195,6 +196,35 @@ function renderExplorer(payload, view) {
         escapeHtml(({ person: "Pessoa", company: "Empresa", public_body: "Órgão público", contract: "Contrato", other: "Outro" })[item.entity_type] || item.entity_type),
         escapeHtml([item.municipality_name, item.state_abbreviation].filter(Boolean).join(" / ") || "Não informada"),
         item.is_active ? "Ativa" : "Inativa",
+      ],
+    },
+    "public-roles": {
+      headers: ["Pessoa", "Cargo / função", "Categoria", "Órgão", "Vigência", "Evidências"],
+      values: (item) => [
+        escapeHtml(item.person_name),
+        escapeHtml(item.role_name),
+        escapeHtml(({
+          elected_mandate: "Mandato eletivo",
+          political_appointment: "Cargo político",
+          commissioned_position: "Cargo comissionado",
+          career_position: "Cargo efetivo/de carreira",
+          temporary_position: "Vínculo temporário",
+          military_link: "Vínculo militar",
+          public_function: "Função pública",
+          outsourced_service: "Vínculo terceirizado publicado",
+          candidacy: "Candidatura",
+          elected_result: "Resultado: eleito",
+          substitute_result: "Resultado: suplente",
+          pep_classification: "Classificação PEP",
+          contract_manager: "Gestor de contrato",
+          contract_inspector: "Fiscal de contrato",
+          budget_authority: "Ordenador de despesa",
+          board_member: "Membro de conselho",
+          other: "Outro vínculo",
+        })[item.category] || item.category),
+        escapeHtml(item.organization_name || "Não informado"),
+        escapeHtml([item.valid_from, item.valid_to].filter(Boolean).join(" – ") || "Período não informado"),
+        number((item.evidence_hashes || []).length),
       ],
     },
     relationships: {
