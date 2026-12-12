@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from core.evidence_storage import archive_evidence_payload
 from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, PublicRole, Source
 
 
@@ -125,6 +126,7 @@ class Command(BaseCommand):
                                 },
                             },
                         )
+                        archive_evidence_payload(evidence, raw)
                         self.save_public_role(evidence, sanitized)
                     created += int(was_created)
                     if limit and seen >= limit:
