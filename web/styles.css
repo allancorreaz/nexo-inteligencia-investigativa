@@ -79,3 +79,5 @@
 
 .resolution-review-button{border:1px solid #497967;border-radius:5px;background:#203d33;color:#c8f0df;padding:6px 9px;font:600 8px 'DM Sans';cursor:pointer}
 .resolution-review-button:hover{background:#2b5143}
+
+.case-detail-actions{display:flex;justify-content:flex-end;margin:0 0 12px}.case-report-button{border:1px solid #4d6c57;border-radius:6px;background:#21372a;color:#d1e5d5;padding:9px 12px;font:600 10px 'DM Sans';cursor:pointer}.case-report-button:disabled{opacity:.5;cursor:wait}
