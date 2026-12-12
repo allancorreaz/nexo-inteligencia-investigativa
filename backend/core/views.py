@@ -311,7 +311,12 @@ def dashboard(request):
     pending_alerts = Alert.objects.filter(status__in=[
         Alert.Status.NEW, Alert.Status.UNDER_REVIEW,
     ])
-    open_cases = InvestigationCase.objects.filter(status__in=[
+    visible_cases = InvestigationCase.objects.all()
+    if not request.user.is_staff:
+        visible_cases = visible_cases.filter(
+            classification=InvestigationCase.Classification.INTERNAL
+        )
+    open_cases = visible_cases.filter(status__in=[
         InvestigationCase.Status.DRAFT,
         InvestigationCase.Status.OPEN,
         InvestigationCase.Status.UNDER_REVIEW,
@@ -332,7 +337,7 @@ def dashboard(request):
             "relationships": Relationship.objects.count(),
             "alerts": Alert.objects.count(),
             "alerts_pending_review": pending_alerts.count(),
-            "cases": InvestigationCase.objects.count(),
+            "cases": visible_cases.count(),
             "open_cases": open_cases.count(),
             "ingestion_runs": IngestionRun.objects.count(),
             "failed_ingestion_runs": IngestionRun.objects.filter(status=IngestionRun.Status.FAILED).count(),
