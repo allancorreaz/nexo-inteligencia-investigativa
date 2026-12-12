@@ -74,3 +74,36 @@ class RelationshipAdmin(admin.ModelAdmin):
     search_fields = ("source_entity__name", "target_entity__name", "description")
     filter_horizontal = ("evidence",)
     readonly_fields = ("id", "created_at", "updated_at")
+
+
+
+@admin.register(AnalysisRule)
+class AnalysisRuleAdmin(admin.ModelAdmin):
+    list_display = ("key", "name", "version", "default_severity", "is_active")
+    list_filter = ("is_active", "default_severity")
+    search_fields = ("key", "name", "purpose")
+    readonly_fields = ("id", "created_at", "updated_at")
+
+
+@admin.register(AnalysisRun)
+class AnalysisRunAdmin(admin.ModelAdmin):
+    list_display = ("rule", "status", "records_examined", "alerts_created", "created_at")
+    list_filter = ("status", "rule")
+    readonly_fields = ("id", "created_at")
+
+
+@admin.register(Alert)
+class AlertAdmin(admin.ModelAdmin):
+    list_display = ("title", "rule", "severity", "status", "score", "created_at")
+    list_filter = ("status", "severity", "rule")
+    search_fields = ("title", "summary", "rationale")
+    filter_horizontal = ("entities", "relationships", "evidence")
+    readonly_fields = ("id", "created_at", "updated_at")
+
+
+@admin.register(AlertReviewEvent)
+class AlertReviewEventAdmin(admin.ModelAdmin):
+    list_display = ("alert", "reviewer", "previous_status", "new_status", "created_at")
+    list_filter = ("previous_status", "new_status")
+    search_fields = ("alert__title", "reviewer__username", "note")
+    readonly_fields = ("id", "created_at")
