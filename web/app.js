@@ -12,6 +12,8 @@ let token = null;
 let currentAlerts = [];
 let currentCases = [];
 let currentCase = null;
+let currentResolutionCandidates = [];
+let currentResolutionCandidate = null;
 let currentUser = null;
 let activeFilter = "todos";
 let explorerPage = 1;
@@ -87,6 +89,8 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   currentAlerts = [];
   currentCases = [];
   currentCase = null;
+  currentResolutionCandidates = [];
+  currentResolutionCandidate = null;
   currentUser = null;
   document.querySelector("#new-case").hidden = true;
   document.querySelector("#case-update-form").hidden = true;
@@ -179,6 +183,7 @@ function renderRelationships(payload) {
 const explorerConfig = {
   entities: { endpoint: "entities", title: "Entidades" },
   "public-roles": { endpoint: "public-roles", title: "Cargos e vínculos públicos" },
+  "entity-resolution-candidates": { endpoint: "entity-resolution-candidates", title: "Revisão de identidade" },
   relationships: { endpoint: "relationships", title: "Relacionamentos" },
   sources: { endpoint: "sources", title: "Fontes" },
   evidence: { endpoint: "evidence", title: "Evidências" },
@@ -188,6 +193,7 @@ const explorerConfig = {
 
 function renderExplorer(payload, view) {
   const rows = payload.results || [];
+  currentResolutionCandidates = view === "entity-resolution-candidates" ? rows : currentResolutionCandidates;
   const columns = {
     entities: {
       headers: ["Nome", "Tipo", "Localidade", "Situação"],
@@ -225,6 +231,19 @@ function renderExplorer(payload, view) {
         escapeHtml(item.organization_name || "Não informado"),
         escapeHtml([item.valid_from, item.valid_to].filter(Boolean).join(" – ") || "Período não informado"),
         number((item.evidence_hashes || []).length),
+      ],
+    },
+    "entity-resolution-candidates": {
+      headers: ["Entidade A", "Entidade B", "Identificador", "Confiança", "Status", "Decisão"],
+      values: (item) => [
+        escapeHtml(item.entity_a_name),
+        escapeHtml(item.entity_b_name),
+        `${escapeHtml(item.identifier_type)}: ${escapeHtml(item.identifier_value)}`,
+        `${number(item.confidence)}%`,
+        escapeHtml(({ pending: "Pendente", same_entity: "Mesma entidade", distinct_entities: "Entidades distintas" })[item.status] || item.status),
+        currentUser?.is_staff && item.status === "pending"
+          ? `<button type="button" class="resolution-review-button" data-resolution-id="${escapeHtml(item.id)}">Revisar</button>`
+          : "—",
       ],
     },
     relationships: {
@@ -501,6 +520,48 @@ document.querySelector("#alert-list").addEventListener("click", (event) => {
 
 document.querySelector("#evidence-info").addEventListener("click", () => {
   window.alert("O NEXO armazena a origem, a data de coleta e um hash SHA-256 da representação canônica dos campos públicos selecionados. Esse hash não comprova, isoladamente, autoria ou veracidade.");
+});
+
+document.querySelector("#explorer-table").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-resolution-id]");
+  if (!button || !currentUser?.is_staff) return;
+  const candidate = currentResolutionCandidates.find((item) => item.id === button.dataset.resolutionId);
+  if (!candidate) return;
+  currentResolutionCandidate = candidate;
+  document.querySelector("#resolution-review-title").textContent =
+    `${candidate.entity_a_name} ↔ ${candidate.entity_b_name}`;
+  document.querySelector("#resolution-review-context").innerHTML = `
+    <p><strong>Identificador:</strong> ${escapeHtml(candidate.identifier_type)} — ${escapeHtml(candidate.identifier_value)}</p>
+    <p><strong>Origem:</strong> ${escapeHtml(candidate.issuer)}</p>
+    <p><strong>Confiança:</strong> ${number(candidate.confidence)}%</p>
+    <p>${escapeHtml(candidate.rationale)}</p>
+    <p><strong>Evidências:</strong> ${escapeHtml(candidate.evidence_a_hash)} · ${escapeHtml(candidate.evidence_b_hash)}</p>
+    <p class="panel-footnote">A decisão registra a revisão, mas não mescla nem exclui entidades automaticamente.</p>`;
+  document.querySelector("#resolution-review-error").hidden = true;
+  document.querySelector("#resolution-review-note").value = "";
+  document.querySelector("#resolution-review-dialog").showModal();
+});
+document.querySelector("#close-resolution").addEventListener("click", () => {
+  document.querySelector("#resolution-review-dialog").close();
+});
+document.querySelector("#resolution-review-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentResolutionCandidate) return;
+  const form = new FormData(event.currentTarget);
+  const errorBox = document.querySelector("#resolution-review-error");
+  errorBox.hidden = true;
+  try {
+    await api(`/entity-resolution-candidates/${currentResolutionCandidate.id}/review/`, {
+      method: "POST",
+      body: { status: form.get("status"), note: String(form.get("note") || "").trim() },
+    });
+    document.querySelector("#resolution-review-dialog").close();
+    currentResolutionCandidate = null;
+    await loadExplorer();
+  } catch (error) {
+    errorBox.textContent = error.message;
+    errorBox.hidden = false;
+  }
 });
 
 document.querySelector("#dataset-select").addEventListener("change", () => {
