@@ -39,7 +39,7 @@ def build_entity_graph(root_id, depth=DEFAULT_DEPTH, max_nodes=DEFAULT_MAX_NODES
         ).filter(
             # Direction is preserved in the returned edge; traversal is bidirectional.
             source_entity=entity
-        ).select_related(
+        ).filter(evidence__isnull=False).distinct().select_related(
             "source_entity__municipality__state", "source_entity__state",
             "target_entity__municipality__state", "target_entity__state",
         ).prefetch_related("evidence__source").order_by("relationship_type", "created_at")
@@ -47,7 +47,7 @@ def build_entity_graph(root_id, depth=DEFAULT_DEPTH, max_nodes=DEFAULT_MAX_NODES
         incoming = Relationship.objects.filter(
             status__in=[Relationship.Status.OBSERVED, Relationship.Status.REVIEWED],
             target_entity=entity,
-        ).select_related(
+        ).filter(evidence__isnull=False).distinct().select_related(
             "source_entity__municipality__state", "source_entity__state",
             "target_entity__municipality__state", "target_entity__state",
         ).prefetch_related("evidence__source").order_by("relationship_type", "created_at")
@@ -94,7 +94,7 @@ def _serialize_entity(entity):
     municipality = entity.municipality
     state = entity.state or (municipality.state if municipality else None)
     identifiers = list(
-        entity.identifiers.order_by("identifier_type", "value").values(
+        entity.entityidentifier_set.order_by("identifier_type", "value").values(
             "identifier_type", "value", "issuer"
         )[:20]
     )
