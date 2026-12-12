@@ -15,7 +15,7 @@ services:
       - key: NEXO_SECRET_KEY
         generateValue: true
       - key: NEXO_ALLOWED_HOSTS
-        value: nexo-api.onrender.com
+        value: nexo-api-gze0.onrender.com
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_UNPOOLED
