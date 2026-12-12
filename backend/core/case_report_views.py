@@ -30,7 +30,7 @@ RELATIONSHIP_LABELS = {
     "orgao_contratante_de": "Órgão contratante",
     "doou_para": "Doou para campanha",
     "forneceu_para_campanha": "Fornecedor de campanha",
-    "exerce_mandato_em": "Exerce mandato em",
+    "mandato_documentado_em": "Mandato documentado em",
     "despesa_parlamentar_com": "Despesa parlamentar com",
     "apresentou_proposicao": "Apresentou proposição",
     "contratado_por": "Contratado por",
