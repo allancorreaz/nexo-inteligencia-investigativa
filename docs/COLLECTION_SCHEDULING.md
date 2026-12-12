@@ -28,7 +28,7 @@ Parâmetros relevantes:
 - RunQSA: importa QSA de um ou mais ZIPs oficiais da Receita Federal, limitado a CNPJ-base(s) informados. Exige QsaArchives, QsaCnpjBases e QsaCompetencia no formato AAAA-MM; QsaMaxRecords controla o limite de linhas correspondentes. Use caminhos absolutos para os ZIPs.
 - RunCamara: coleta deputados federais, Cota Parlamentar e, opcionalmente, proposições. Pode limitar por CamaraUF e CamaraMaxDeputies.
 - RunTCE: coleta endpoints estaduais básicos e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
-- TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência; é uma rotina mais longa e deve ser ativada de forma deliberada.
+- TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência e penalidades/ressarcimento; é uma rotina mais longa e deve ser ativada de forma deliberada.
 - TceAllMunicipalities: consulta a lista oficial do IBGE e executa os endpoints municipais para os 92 municípios do RJ. Exige RunTCE e não pode ser combinado com TceMunicipalities manual. Com TceExtended, a rotina pode executar centenas de consultas.
 - RunAnalysis: executa as análises de concentração PNCP, fornecedores em múltiplos órgãos, redes societárias QSA/PNCP, cruzamento da Cota Parlamentar com contratos PNCP e cruzamento do financiamento eleitoral TSE com contratos PNCP.
 - TceMaxPages e TcePageSize: controlam volume TCE-RJ.
