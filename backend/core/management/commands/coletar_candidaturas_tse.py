@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from core.evidence_storage import archive_evidence_payload
 from core.models import (
     Entity,
     EntityIdentifier,
@@ -222,6 +223,7 @@ class Command(BaseCommand):
                     },
                 },
             )
+            archive_evidence_payload(evidence, canonical)
             identifier_value = f"{normalized_year}:{candidate_id}"
             matches = list(
                 EntityIdentifier.objects.filter(
