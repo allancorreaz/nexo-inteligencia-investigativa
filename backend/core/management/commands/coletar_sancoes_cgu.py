@@ -34,6 +34,11 @@ SOURCE_CONFIG = {
         "endpoint": "/cnep",
         "relationship": "consta_no_cnep",
     },
+    "ceaf": {
+        "name": "Portal da Transparência — CEAF",
+        "endpoint": "/ceaf",
+        "relationship": "consta_no_ceaf",
+    },
 }
 CONNECTOR_VERSION = "1.0.0"
 CNPJ_PATTERN = re.compile(r"^[A-Z0-9]{12}[0-9]{2}$")
@@ -43,7 +48,7 @@ class Command(BaseCommand):
     help = "Importa registros públicos dos cadastros CEIS e CNEP."
 
     def add_arguments(self, parser):
-        parser.add_argument("--tipo", choices=["ceis", "cnep", "ambos"], default="ambos")
+        parser.add_argument("--tipo", choices=["ceis", "cnep", "ceaf", "ambos", "todos"], default="todos")
         parser.add_argument("--max-paginas", type=int, default=0)
         parser.add_argument("--limite-registros", type=int, default=0)
         parser.add_argument("--pausa", type=float, default=0.3)
@@ -62,7 +67,9 @@ class Command(BaseCommand):
         if not 5 <= options["timeout"] <= 300:
             raise CommandError("--timeout deve ficar entre 5 e 300 segundos.")
 
-        types = ["ceis", "cnep"] if options["tipo"] == "ambos" else [options["tipo"]]
+        types = (["ceis", "cnep"] if options["tipo"] == "ambos" else
+                 ["ceis", "cnep", "ceaf"] if options["tipo"] == "todos" else
+                 [options["tipo"]])
         totals = {"seen": 0, "created": 0}
         for registry_type in types:
             result = self.collect_registry(registry_type, api_key, options)
@@ -183,35 +190,46 @@ class Command(BaseCommand):
         cnpj = self.normalize_cnpj(person_data.get("cnpjFormatado"))
         if not cnpj:
             cnpj = self.normalize_cnpj(sanctioned_data.get("cnpj"))
+        punishment = item.get("punicao") or {}
         person_name = (
             person_data.get("nome")
             or sanctioned_data.get("nome")
+            or punishment.get("nomePunido")
             or item.get("nomeInformadoOrgaoResponsavel")
             or ""
         )
         person_type = str(person_data.get("tipo") or "").upper()
+        is_ceaf = registry_type == "ceaf"
         is_company = bool(cnpj) or "JURID" in person_type or person_type == "PJ"
         public_record = {
             "id": str(item.get("id")),
             "data_referencia": item.get("dataReferencia") or "",
             "data_inicio_sancao": item.get("dataInicioSancao") or "",
             "data_fim_sancao": item.get("dataFimSancao") or "",
-            "data_publicacao_sancao": item.get("dataPublicacaoSancao") or "",
+            "data_publicacao_sancao": item.get("dataPublicacaoSancao") or item.get("dataPublicacao") or "",
             "data_transitado_julgado": item.get("dataTransitadoJulgado") or "",
-            "tipo_sancao": self.select_named_object(item.get("tipoSancao")),
+            "tipo_sancao": self.select_named_object(item.get("tipoSancao") or item.get("tipoPunicao")),
             "fonte_sancao": self.select_named_object(item.get("fonteSancao")),
             "fundamentacao": item.get("fundamentacao") or [],
-            "orgao_sancionador": self.select_agency(item.get("orgaoSancionador")),
+            "orgao_sancionador": self.select_agency(item.get("orgaoSancionador") or item.get("orgaoLotacao")),
             "pessoa": {
                 "id": str(person_data.get("id") or ""),
                 "nome": str(person_name),
-                "tipo": str(person_data.get("tipo") or ""),
+                "tipo": str(person_data.get("tipo") or ("FISICA" if is_ceaf else "")),
                 "cnpj": cnpj,
+            },
+            "cargo_efetivo": item.get("cargoEfetivo") or "",
+            "cargo_comissao": item.get("cargoComissao") or "",
+            "codigo_cargo_comissao": item.get("codigoCargoComissao") or "",
+            "punicao": {
+                key: str(punishment.get(key) or "")
+                for key in ("portaria", "processo", "paginaDOU", "secaoDOU")
+                if punishment.get(key) is not None
             },
             "texto_publicacao": item.get("textoPublicacao") or "",
             "link_publicacao": item.get("linkPublicacao") or "",
             "detalhamento_publicacao": item.get("detalhamentoPublicacao") or "",
-            "numero_processo": item.get("numeroProcesso") or "",
+            "numero_processo": item.get("numeroProcesso") or punishment.get("processo") or "",
         }
         evidence_document = {
             "record": public_record,
@@ -285,8 +303,8 @@ class Command(BaseCommand):
                 source_entity=subject,
                 target_entity=sanction_entity,
                 relationship_type=SOURCE_CONFIG[registry_type]["relationship"],
-                valid_from=self.parse_date(public_record["data_inicio_sancao"]),
-                valid_to=self.parse_date(public_record["data_fim_sancao"]),
+                valid_from=self.parse_date(public_record["data_inicio_sancao"]) if not is_ceaf else None,
+                valid_to=self.parse_date(public_record["data_fim_sancao"]) if not is_ceaf else None,
                 defaults={
                     "description": (
                         f"Registro {registry_type.upper()} nº {item['id']}; "
