@@ -158,6 +158,21 @@ python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 
 O coletor importa o arquivo ZIP oficial, preserva campos eleitorais selecionados e exclui CPF/data de nascimento. Candidatura, resultado eleitoral, suplência, posse e exercício de mandato são conceitos distintos.
 
+### Câmara dos Deputados — parlamentares, cota e proposições
+
+```powershell
+# Deputados da legislatura atual e despesas da cota parlamentar de 2026
+python manage.py coletar_camara_deputados --ano 2026
+
+# Limitar a deputados do RJ e coletar proposições de autoria
+python manage.py coletar_camara_deputados --ano 2026 --uf RJ --include-proposicoes
+
+# Ensaio limitado
+python manage.py coletar_camara_deputados --ano 2026 --max-deputados 5 --max-paginas-despesas 1
+```
+
+O conector descobre a legislatura atual na API oficial, registra deputados por identificador oficial, cria PublicRole de mandato eletivo e importa despesas da Cota Parlamentar. CNPJ de fornecedor PJ é preservado para cruzamento com PNCP; CPF de fornecedor PF é descartado e a pessoa não é consolidada por nome. A coleta opcional de proposições cria entidades legislativas e relações de autoria. O período individual do mandato não é inferido a partir das datas gerais da legislatura. Votações nominais e dados do Senado ainda não fazem parte deste conector.
+
 ### Prestação de contas eleitorais — receitas e despesas do TSE
 
 O importador lê o ZIP oficial do TSE em streaming, sem extrair o CSV inteiro para memória. É possível fornecer o arquivo local ou solicitar download explícito. Selecione uma UF ou IDs de candidaturas para limitar o volume.
