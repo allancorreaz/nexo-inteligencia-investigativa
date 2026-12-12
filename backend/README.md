@@ -149,6 +149,23 @@ python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 
 O coletor importa o arquivo ZIP oficial, preserva campos eleitorais selecionados e exclui CPF/data de nascimento. Candidatura, resultado eleitoral, suplência, posse e exercício de mandato são conceitos distintos.
 
+### TCE-RJ — contratos, licitações e dados funcionais estaduais/municipais
+
+A API oficial do TCE-RJ oferece endpoints para dados municipais e estaduais. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
+
+Exemplos:
+
+```powershell
+python manage.py coletar_tcerj --endpoint contratos_municipio --ano 2025 --municipio itaguai --limite-pagina 500 --max-paginas 2
+python manage.py coletar_tcerj --endpoint licitacoes --ano 2025 --municipio itaguai
+python manage.py coletar_tcerj --endpoint contrato_estadual --ano 2025
+python manage.py coletar_tcerj --endpoint situacao_funcional --ano 2025 --municipio itaguai
+python manage.py coletar_tcerj --endpoint terceirizados_tce
+python manage.py coletar_tcerj --endpoint cargos_efetivos_tce
+```
+
+Consulte o comando coletar_tcerj com --help para todos os parâmetros. --max-paginas é limitado a 100 por execução e o tamanho de página a 1000. A API informa que a completude e a consistência dos dados são responsabilidade das unidades jurisdicionadas que os cadastram.
+
 ### Análise descritiva PNCP
 
 ```powershell
