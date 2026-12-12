@@ -128,3 +128,46 @@ class AlertSerializer(serializers.ModelSerializer):
             "review_events", "created_at", "updated_at",
         ]
         read_only_fields = fields
+
+
+from .models import CaseEvent, CaseNote, InvestigationCase
+
+
+class CaseNoteSerializer(serializers.ModelSerializer):
+    author_username = serializers.CharField(source="author.username", read_only=True)
+
+    class Meta:
+        model = CaseNote
+        fields = ["id", "case", "author", "author_username", "body", "created_at"]
+        read_only_fields = ["id", "author", "author_username", "created_at"]
+
+
+class CaseEventSerializer(serializers.ModelSerializer):
+    actor_username = serializers.CharField(source="actor.username", read_only=True)
+
+    class Meta:
+        model = CaseEvent
+        fields = ["id", "case", "actor", "actor_username", "event_type", "details", "created_at"]
+        read_only_fields = fields
+
+
+class InvestigationCaseSerializer(serializers.ModelSerializer):
+    created_by_username = serializers.CharField(source="created_by.username", read_only=True)
+    assigned_to_username = serializers.CharField(source="assigned_to.username", read_only=True)
+    notes = CaseNoteSerializer(many=True, read_only=True)
+    events = CaseEventSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = InvestigationCase
+        fields = [
+            "id", "reference", "title", "objective", "hypothesis", "scope",
+            "methodology", "conclusion", "limitations", "status", "priority",
+            "classification", "created_by", "created_by_username", "assigned_to",
+            "assigned_to_username", "entities", "relationships", "alerts",
+            "evidence", "notes", "events", "created_at", "updated_at", "closed_at",
+        ]
+        read_only_fields = [
+            "id", "reference", "created_by", "created_by_username",
+            "assigned_to_username", "notes", "events", "created_at",
+            "updated_at", "closed_at",
+        ]
