@@ -6,9 +6,9 @@ from rest_framework.test import APIClient
 
 from .management.commands.coletar_ibge import Command as IBGECommand
 from .models import (
-    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    Relationship, Source, State,
+    InvestigationCase, Relationship, Source, State,
 )
 
 
@@ -694,3 +694,105 @@ class CEAFIngestionTests(TestCase):
         self.assertNotIn("cpfFormatado", str(evidence.metadata))
         self.assertNotIn("cpfPunidoFormatado", str(evidence.metadata))
         self.assertIn("Portaria 123/2025", str(evidence.metadata))
+
+
+
+class InvestigationCaseManagementTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+        self.admin = user_model.objects.create_user(
+            username="case-admin", password="test-pass", is_staff=True,
+        )
+        self.reader = user_model.objects.create_user(
+            username="case-reader", password="test-pass",
+        )
+
+    def create_case(self, client, classification="internal"):
+        return client.post(
+            "/api/cases/",
+            {
+                "title": "Análise de contratação pública",
+                "objective": "Verificar evidências e vínculos documentados.",
+                "hypothesis": "Hipótese a testar, não conclusão.",
+                "classification": classification,
+                "priority": "high",
+            },
+            format="json",
+        )
+
+    def test_only_staff_can_create_and_update_cases(self):
+        reader_client = APIClient()
+        reader_client.force_authenticate(user=self.reader)
+        self.assertEqual(self.create_case(reader_client).status_code, 403)
+
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.admin)
+        response = self.create_case(admin_client)
+        self.assertEqual(response.status_code, 201)
+        case_id = response.data["id"]
+        case = InvestigationCase.objects.get(id=case_id)
+        self.assertTrue(case.reference.startswith("NEXO-"))
+        self.assertEqual(case.created_by, self.admin)
+        self.assertEqual(CaseEvent.objects.filter(case=case, event_type="case_created").count(), 1)
+
+        update = admin_client.patch(
+            f"/api/cases/{case_id}/", {"status": "closed"}, format="json",
+        )
+        self.assertEqual(update.status_code, 200)
+        case.refresh_from_db()
+        self.assertIsNotNone(case.closed_at)
+        self.assertEqual(CaseEvent.objects.filter(case=case, event_type="case_updated").count(), 1)
+
+    def test_restricted_cases_are_hidden_from_non_staff_users(self):
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.admin)
+        internal = self.create_case(admin_client, "internal")
+        restricted = self.create_case(admin_client, "restricted")
+        self.assertEqual(internal.status_code, 201)
+        self.assertEqual(restricted.status_code, 201)
+
+        reader_client = APIClient()
+        reader_client.force_authenticate(user=self.reader)
+        response = reader_client.get("/api/cases/")
+        references = {item["reference"] for item in response.data}
+        self.assertIn(internal.data["reference"], references)
+        self.assertNotIn(restricted.data["reference"], references)
+
+    def test_case_notes_are_append_only_and_audited(self):
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.admin)
+        created = self.create_case(admin_client)
+        case_id = created.data["id"]
+
+        reader_client = APIClient()
+        reader_client.force_authenticate(user=self.reader)
+        self.assertEqual(
+            reader_client.post(
+                "/api/case-notes/",
+                {"case": case_id, "body": "Nota não autorizada."},
+                format="json",
+            ).status_code,
+            403,
+        )
+
+        note_response = admin_client.post(
+            "/api/case-notes/",
+            {"case": case_id, "body": "Documento oficial conferido."},
+            format="json",
+        )
+        self.assertEqual(note_response.status_code, 201)
+        note_id = note_response.data["id"]
+        self.assertEqual(CaseNote.objects.get(id=note_id).author, self.admin)
+        self.assertEqual(CaseEvent.objects.filter(case_id=case_id, event_type="case_note_added").count(), 1)
+        self.assertEqual(admin_client.get(f"/api/case-notes/{note_id}/").status_code, 200)
+        self.assertEqual(
+            admin_client.patch(f"/api/case-notes/{note_id}/", {"body": "Alterada."}, format="json").status_code,
+            405,
+        )
+        self.assertEqual(admin_client.delete(f"/api/case-notes/{note_id}/").status_code, 405)
+
+    def test_case_endpoints_require_authentication(self):
+        self.assertEqual(APIClient().get("/api/cases/").status_code, 401)
+        self.assertEqual(APIClient().get("/api/case-events/").status_code, 401)

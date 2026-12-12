@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Source(models.Model):
@@ -342,3 +343,97 @@ class AlertReviewEvent(models.Model):
 
     def __str__(self):
         return f"{self.alert.title}: {self.previous_status} → {self.new_status}"
+
+
+class InvestigationCase(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Rascunho"
+        OPEN = "open", "Aberto"
+        UNDER_REVIEW = "under_review", "Em análise"
+        CLOSED = "closed", "Encerrado"
+        ARCHIVED = "archived", "Arquivado"
+
+    class Priority(models.TextChoices):
+        LOW = "low", "Baixa"
+        NORMAL = "normal", "Normal"
+        HIGH = "high", "Alta"
+        URGENT = "urgent", "Urgente"
+
+    class Classification(models.TextChoices):
+        INTERNAL = "internal", "Interno"
+        RESTRICTED = "restricted", "Restrito"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reference = models.CharField(max_length=40, unique=True, blank=True)
+    title = models.CharField(max_length=240)
+    objective = models.TextField()
+    hypothesis = models.TextField(blank=True)
+    scope = models.TextField(blank=True)
+    methodology = models.TextField(blank=True)
+    conclusion = models.TextField(blank=True)
+    limitations = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    priority = models.CharField(max_length=12, choices=Priority.choices, default=Priority.NORMAL)
+    classification = models.CharField(max_length=12, choices=Classification.choices, default=Classification.INTERNAL)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="nexo_created_cases",
+    )
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="nexo_assigned_cases",
+        null=True, blank=True,
+    )
+    entities = models.ManyToManyField(Entity, related_name="investigation_cases", blank=True)
+    relationships = models.ManyToManyField(Relationship, related_name="investigation_cases", blank=True)
+    alerts = models.ManyToManyField(Alert, related_name="investigation_cases", blank=True)
+    evidence = models.ManyToManyField(Evidence, related_name="investigation_cases", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        indexes = [
+            models.Index(fields=["status", "priority"], name="core_case_status_priority_idx"),
+            models.Index(fields=["assigned_to", "status"], name="core_case_assigned_status_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = f"NEXO-{timezone.now().year}-{uuid.uuid4().hex[:8].upper()}"
+        if self.status == self.Status.CLOSED and self.closed_at is None:
+            self.closed_at = timezone.now()
+        if self.status != self.Status.CLOSED:
+            self.closed_at = None
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.reference} — {self.title}"
+
+
+class CaseNote(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    case = models.ForeignKey(InvestigationCase, on_delete=models.PROTECT, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="nexo_case_notes")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Nota de {self.case.reference} em {self.created_at:%Y-%m-%d}"
+
+
+class CaseEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    case = models.ForeignKey(InvestigationCase, on_delete=models.PROTECT, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="nexo_case_events")
+    event_type = models.CharField(max_length=60)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.case.reference}: {self.event_type}"

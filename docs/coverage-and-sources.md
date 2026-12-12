@@ -137,3 +137,17 @@ O conector mantém somente nome, função, nível, órgão e datas funcionais se
 O coletor de sanções também consulta o CEAF (`--tipo ceaf`), preservando a publicação, a espécie de punição, o órgão de lotação e os campos de cargo efetivo/comissão quando publicados. O relacionamento é `consta_no_ceaf`; não é atribuído período de vigência sem datas de início/fim confiáveis no registro.
 
 O CPF da pessoa e o CPF mascarado do objeto de punição são descartados. A associação da pessoa usa o identificador interno do Portal quando disponível; sem identificador estável, o conector mantém a evidência sem fundir registros por nome. CEAF é um registro administrativo de expulsão, não uma conclusão penal.
+
+
+## Gestão de casos investigativos
+
+A API `/api/cases/` permite criar e manter casos por usuários administradores. Cada caso tem referência NEXO, objetivo, hipótese, escopo, metodologia, limitações, prioridade, classificação e responsável; pode ser vinculado a entidades, relacionamentos, alertas e evidências.
+
+- Casos internos são visíveis a usuários autenticados; casos restritos ficam limitados a administradores.
+- Criação e atualização geram eventos de auditoria com ator e alterações relevantes.
+- Notas são append-only: podem ser adicionadas, mas não alteradas ou excluídas pela API.
+- Eventos e notas têm endpoints de consulta próprios.
+- Encerramento registra data; reabertura remove a data de encerramento.
+- A gestão de casos organiza trabalho investigativo; não transforma hipótese em fato nem substitui revisão documental.
+
+Endpoints: `/api/cases/`, `/api/case-notes/` e `/api/case-events/`.
