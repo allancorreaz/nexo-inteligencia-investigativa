@@ -1,43 +1,82 @@
-# NEXO API
+# NEXO API e coletores
 
-Backend inicial em Django REST Framework. Nesta etapa, o núcleo registra fontes públicas, execuções de coleta e metadados de evidências. Ainda não existem conectores externos ativos.
+Backend em Django REST Framework para catálogo de fontes, execuções de ingestão, evidências e território nacional.
 
-## Executar localmente sem Docker
+## Requisitos
 
-Requer Python 3.12.
+- Python 3.12
+- Acesso à internet para executar coletores
+- SQLite para desenvolvimento; PostgreSQL recomendado para ambiente compartilhado
+- Chave da API do Portal da Transparência da CGU para o coletor de PEPs
 
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-A API estará em `http://127.0.0.1:8000/api/`.
-
-## Executar com PostgreSQL via Docker
+## Instalação local (PowerShell)
 
 Na raiz do repositório:
 
 ```powershell
-docker compose up --build
+cd .\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python manage.py migrate
+python manage.py check
+python manage.py test
 ```
 
-A API ficará em `http://localhost:8000/api/`; PostgreSQL ficará exposto na porta local 5433.
+Edite `.env` e configure `PORTAL_TRANSPARENCIA_API_KEY` somente se for executar o coletor da CGU. Nunca envie esse arquivo ao Git.
 
-## Endpoints iniciais
+## Executar a API
 
-- `GET /api/health/` — estado da aplicação e conexão com banco.
-- `GET /api/sources/` — fontes cadastradas.
-- `POST /api/sources/` — cadastrar fonte (marcação de termos revisados é responsabilidade administrativa).
-- `GET /api/ingestion-runs/` — histórico de coletas.
-- `GET /api/evidence/` — metadados de evidências preservadas.
+```powershell
+python manage.py runserver 8001
+```
 
-O endpoint de saúde é público e não expõe dados. Os demais usam autenticação de leitura/gravação conforme as permissões padrão do DRF: leitura pública e escrita autenticada. Antes de qualquer ambiente público, revisar política de acesso, CORS, CSRF, segredos, HTTPS e permissões.
+- `GET /api/health/` — health check técnico, público.
+- `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/` — endpoints administrativos protegidos por autenticação.
 
-## Limite importante
+## Coletores disponíveis
 
-A API não baixa nem coleta dados de terceiros nesta versão. O cadastro de uma fonte não autoriza sua coleta. Cada conector exigirá avaliação de documentação, termos, limites, finalidade e qualidade dos dados.
+### Território IBGE
+
+```powershell
+python manage.py coletar_ibge
+```
+
+Importa as 27 unidades da federação e os municípios publicados pelo serviço oficial do IBGE, relacionando cada município à sua UF por código IBGE. A execução é idempotente: atualiza os cadastros e não duplica evidências com o mesmo hash.
+
+### Contratos PNCP
+
+```powershell
+python manage.py coletar_pncp --help
+```
+
+Exemplo de coleta limitada (datas no formato AAAAMMDD):
+
+```powershell
+python manage.py coletar_pncp --data-inicial 20261201 --data-final 20261202 --pagina-inicial 1 --max-paginas 1 --tamanho-pagina 10
+```
+
+### Pessoas Expostas Politicamente — CGU
+
+Obtenha a chave por meio do Portal da Transparência e configure-a no `.env`. O coletor exige um filtro de função:
+
+```powershell
+python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
+```
+
+O endpoint de PEPs exige filtros e não equivale a uma relação completa de todos os servidores ou ocupantes de cargos públicos. O filtro "Presidente" é apenas um recorte de teste, não uma coleta nacional completa.
+
+## Evidências e integridade
+
+Cada registro coletado é armazenado como metadado JSON e recebe SHA-256 sobre uma representação JSON canônica. Esse hash permite detectar alteração do conteúdo canônico armazenado, mas não é hash dos bytes HTTP originais e, isoladamente, não comprova autoria ou veracidade. A preservação de arquivos/respostas brutas em armazenamento imutável é uma etapa operacional futura.
+
+## Segurança
+
+- Não versione `.env`, chaves ou credenciais.
+- Não consulte endpoints restritos da CGU nem tente reidentificar documentos pessoais mascarados.
+- Respeite termos, documentação, limites e disponibilidade das fontes.
+- A API de contratos é pública e somente leitura; os demais endpoints exigem autenticação.
+- Antes de publicar o serviço, configure `NEXO_SECRET_KEY`, `NEXO_DEBUG=0`, hosts, HTTPS, CORS, CSRF, banco gerenciado, backups, monitoramento e política de acesso.

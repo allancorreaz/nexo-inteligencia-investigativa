@@ -1,12 +1,11 @@
 # Verificação do backend
 
-O workflow **NEXO backend checks** executa automaticamente:
+O workflow **NEXO backend checks** executa em Python 3.12:
 
-1. instalação das dependências Python;
+1. instalação das dependências;
 2. `python manage.py check`;
-3. aplicação das migrações em banco SQLite temporário;
-4. testes automatizados da API.
+3. validação de que não há migrações pendentes;
+4. aplicação das migrações em SQLite descartável;
+5. testes automatizados de health check, autenticação, integridade de evidências e relação territorial.
 
-Os testes atuais verificam o health check e exigem autenticação nos endpoints de fontes e evidências. O CI usa SQLite descartável; o ambiente local pode usar PostgreSQL pelo Docker Compose.
-
-Um workflow verde confirma apenas os testes automatizados existentes. Não comprova integração com fontes externas, segurança de produção ou prontidão operacional.
+O CI não executa coletas reais nem precisa de chave CGU. Testes automatizados verdes não comprovam disponibilidade de APIs externas, cobertura integral de dados, segurança de produção ou implantação operacional. Os coletores devem ser validados em ambiente controlado com limites pequenos antes de ampliar a ingestão.

@@ -1,0 +1,48 @@
+# Cobertura de dados e fontes — NEXO
+
+## Princípio de cobertura
+
+O objetivo do NEXO é construir cobertura nacional progressiva a partir de fontes oficiais e legitimamente acessíveis. "Cobertura nacional" descreve a abrangência geográfica pretendida, não garante que toda pessoa, cargo, vínculo ou ato esteja publicado, padronizado ou disponível por API.
+
+O NEXO não deve preencher lacunas com inferências apresentadas como fatos. Cada registro deve manter fonte, data de coleta, identificador de origem, hash e limitações conhecidas.
+
+## Conectores implementados nesta versão
+
+| Fonte | Conteúdo | Situação | Limitação |
+|---|---|---|---|
+| PNCP | Contratos públicos | Coletor implementado; consulta depende de execução | A cobertura depende dos filtros, período e disponibilidade do PNCP |
+| Portal da Transparência / CGU | Pessoas Expostas Politicamente (PEPs) | Coletor implementado; requer chave de API e filtro | PEP não equivale a todos os servidores, assessores, suplentes ou agentes públicos |
+| IBGE | 27 UFs e municípios | Catálogo territorial implementado | Referência geográfica; não é cadastro de agentes públicos |
+
+## Taxonomia de vínculos públicos a construir
+
+Os seguintes grupos devem permanecer semanticamente distintos e ser ativados somente quando uma fonte oficial fornecer dados suficientes:
+
+- cargos eletivos: titulares, suplentes e mandatos;
+- cargos políticos e de direção: ministros, secretários, dirigentes e equivalentes;
+- cargos comissionados: assessores, chefias de gabinete e funções de confiança;
+- servidores efetivos e empregados públicos;
+- vínculos temporários;
+- aposentados e pensionistas, quando a publicação e finalidade forem juridicamente adequadas;
+- terceirizados e prestadores, somente quando houver publicação oficial pertinente;
+- gestores, fiscais, ordenadores de despesa e responsáveis por atos específicos;
+- PEPs, conforme definição e janela temporal da fonte;
+- representantes legais e sócios de empresas, em bases próprias e com resolução cautelosa.
+
+Não tratar as categorias acima como intercambiáveis. Um PEP não é necessariamente investigado; ocupar cargo público ou ter contrato com o governo não é indício de irregularidade.
+
+## Lacunas de cobertura
+
+A CGU/Portal da Transparência é uma fonte federal e não substitui portais de transparência estaduais e municipais, tribunais de contas, diários oficiais, casas legislativas, tribunais eleitorais e cadastros funcionais específicos. A cobertura de estados e municípios exige conectores próprios, avaliação de termos e validação de schema por órgão.
+
+Antes de afirmar cobertura de uma categoria, o NEXO deve documentar: órgão responsável, abrangência geográfica, período histórico, filtros, campos disponíveis, frequência, limites, taxa de falha e data da última coleta bem-sucedida.
+
+## Regras de interpretação
+
+1. PEP é classificação administrativa de exposição política, não acusação.
+2. Homônimos não podem ser fundidos automaticamente apenas pelo nome.
+3. Relações societárias, cargos e contratos precisam de vigência temporal.
+4. Alertas são hipóteses explicáveis para revisão humana.
+5. Ausência de registro não prova ausência de vínculo.
+6. Dados pessoais mascarados devem permanecer mascarados; não tentar reidentificação.
+7. Toda expansão de fonte exige avaliação de base legal, finalidade, necessidade, proporcionalidade, termos e segurança.
