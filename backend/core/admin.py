@@ -161,7 +161,7 @@ class PublicRoleAdmin(admin.ModelAdmin):
     filter_horizontal = ("evidence",)
     readonly_fields = (
         "id", "person", "organization", "role_name", "category",
-        "appointment_type", "valid_from", "valid_to", "status",
+        "appointment_type", "valid_from", "valid_to", "status", "primary_evidence",
         "metadata", "evidence", "created_at", "updated_at",
     )
 
