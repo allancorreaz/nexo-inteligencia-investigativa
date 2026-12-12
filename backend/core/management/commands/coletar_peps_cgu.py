@@ -125,7 +125,6 @@ class Command(BaseCommand):
                                 },
                             },
                         )
-                    with transaction.atomic():
                         self.save_public_role(evidence, sanitized)
                     created += int(was_created)
                     if limit and seen >= limit:
