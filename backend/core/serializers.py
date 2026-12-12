@@ -71,3 +71,60 @@ class RelationshipSerializer(serializers.ModelSerializer):
             "evidence_hashes", "created_at", "updated_at",
         ]
         read_only_fields = fields
+
+
+from .models import Alert, AlertReviewEvent, AnalysisRule, AnalysisRun
+
+
+class AnalysisRuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AnalysisRule
+        fields = [
+            "id", "key", "name", "version", "purpose", "method",
+            "limitations", "default_severity", "parameters", "is_active",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class AnalysisRunSerializer(serializers.ModelSerializer):
+    rule_key = serializers.CharField(source="rule.key", read_only=True)
+
+    class Meta:
+        model = AnalysisRun
+        fields = [
+            "id", "rule", "rule_key", "status", "parameters",
+            "records_examined", "alerts_created", "error_summary",
+            "started_at", "finished_at", "created_at",
+        ]
+        read_only_fields = fields
+
+
+class AlertReviewEventSerializer(serializers.ModelSerializer):
+    reviewer_username = serializers.CharField(source="reviewer.username", read_only=True)
+
+    class Meta:
+        model = AlertReviewEvent
+        fields = [
+            "id", "alert", "reviewer", "reviewer_username",
+            "previous_status", "new_status", "note", "created_at",
+        ]
+        read_only_fields = fields
+
+
+class AlertSerializer(serializers.ModelSerializer):
+    rule_key = serializers.CharField(source="rule.key", read_only=True)
+    evidence_hashes = serializers.SlugRelatedField(
+        source="evidence", many=True, read_only=True, slug_field="sha256",
+    )
+    review_events = AlertReviewEventSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Alert
+        fields = [
+            "id", "rule", "rule_key", "analysis_run", "title", "summary",
+            "rationale", "limitations", "severity", "score", "status",
+            "entities", "relationships", "evidence", "evidence_hashes",
+            "review_events", "created_at", "updated_at",
+        ]
+        read_only_fields = fields

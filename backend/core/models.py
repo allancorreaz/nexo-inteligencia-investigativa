@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -227,3 +228,111 @@ class Relationship(models.Model):
 
     def __str__(self):
         return f"{self.source_entity} — {self.relationship_type} — {self.target_entity}"
+
+
+class AnalysisRule(models.Model):
+    class Severity(models.TextChoices):
+        INFO = "info", "Informativo"
+        LOW = "low", "Baixa"
+        MEDIUM = "medium", "Média"
+        HIGH = "high", "Alta"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    key = models.SlugField(max_length=100, unique=True)
+    name = models.CharField(max_length=180)
+    version = models.CharField(max_length=30, default="1.0.0")
+    purpose = models.TextField()
+    method = models.TextField()
+    limitations = models.TextField()
+    default_severity = models.CharField(max_length=12, choices=Severity.choices, default=Severity.INFO)
+    parameters = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["key", "-version"]
+
+    def __str__(self):
+        return f"{self.key} v{self.version}"
+
+
+class AnalysisRun(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendente"
+        RUNNING = "running", "Em execução"
+        SUCCEEDED = "succeeded", "Concluída"
+        FAILED = "failed", "Falhou"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    rule = models.ForeignKey(AnalysisRule, on_delete=models.PROTECT, related_name="runs")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    parameters = models.JSONField(default=dict, blank=True)
+    records_examined = models.PositiveIntegerField(default=0)
+    alerts_created = models.PositiveIntegerField(default=0)
+    error_summary = models.TextField(blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.rule.key} — {self.get_status_display()}"
+
+
+class Alert(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "Novo"
+        UNDER_REVIEW = "under_review", "Em revisão"
+        FOLLOW_UP = "follow_up", "Acompanhamento autorizado"
+        DISMISSED = "dismissed", "Descartado"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    rule = models.ForeignKey(AnalysisRule, on_delete=models.PROTECT, related_name="alerts")
+    analysis_run = models.ForeignKey(AnalysisRun, on_delete=models.PROTECT, related_name="alerts")
+    title = models.CharField(max_length=240)
+    summary = models.TextField()
+    rationale = models.TextField()
+    limitations = models.TextField()
+    severity = models.CharField(max_length=12, choices=AnalysisRule.Severity.choices)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    entities = models.ManyToManyField(Entity, related_name="alerts", blank=True)
+    relationships = models.ManyToManyField(Relationship, related_name="alerts", blank=True)
+    evidence = models.ManyToManyField(Evidence, related_name="alerts")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "severity"], name="core_alert_status_sev_idx"),
+            models.Index(fields=["rule", "created_at"], name="core_alert_rule_date_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(score__isnull=True) | models.Q(score__lte=100),
+                name="alert_score_at_most_100",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class AlertReviewEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    alert = models.ForeignKey(Alert, on_delete=models.PROTECT, related_name="review_events")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="nexo_alert_reviews")
+    previous_status = models.CharField(max_length=20, choices=Alert.Status.choices)
+    new_status = models.CharField(max_length=20, choices=Alert.Status.choices)
+    note = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.alert.title}: {self.previous_status} → {self.new_status}"

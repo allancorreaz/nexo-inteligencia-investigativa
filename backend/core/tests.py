@@ -5,7 +5,8 @@ from rest_framework.test import APIClient
 
 from .management.commands.coletar_ibge import Command as IBGECommand
 from .models import (
-    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    EntityIdentifier, Evidence, IngestionRun, Municipality,
     Relationship, Source, State,
 )
 
@@ -132,3 +133,88 @@ class EntityRelationshipTests(TestCase):
         client.force_authenticate(user=self.user)
         response = client.post("/api/entities/", {"entity_type": "person", "name": "Nova"})
         self.assertEqual(response.status_code, 405)
+
+
+
+class AlertReviewWorkflowTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+        self.reviewer = user_model.objects.create_user(
+            username="reviewer", password="test-pass", is_staff=True,
+        )
+        self.regular_user = user_model.objects.create_user(
+            username="reader", password="test-pass",
+        )
+        self.source = Source.objects.create(name="Fonte para análise")
+        self.run = IngestionRun.objects.create(source=self.source)
+        self.evidence = Evidence.objects.create(
+            source=self.source,
+            ingestion_run=self.run,
+            external_id="ANALYSIS-001",
+            source_url="https://example.gov.br/evidence/1",
+            collected_at=timezone.now(),
+            sha256="d" * 64,
+            metadata={"record": {"reference": "ANALYSIS-001"}},
+        )
+        self.rule = AnalysisRule.objects.create(
+            key="sample-review-rule",
+            name="Regra demonstrativa",
+            purpose="Demonstrar o fluxo de revisão.",
+            method="Regra criada apenas para teste automatizado.",
+            limitations="Não representa detecção real de irregularidade.",
+        )
+        self.analysis_run = AnalysisRun.objects.create(
+            rule=self.rule, status=AnalysisRun.Status.SUCCEEDED,
+            records_examined=1, alerts_created=1,
+        )
+        self.alert = Alert.objects.create(
+            rule=self.rule,
+            analysis_run=self.analysis_run,
+            title="Registro para revisão",
+            summary="Padrão estruturado para revisão humana.",
+            rationale="Resultado sintético de teste.",
+            limitations="Não é uma conclusão nem acusação.",
+            severity=AnalysisRule.Severity.INFO,
+            score=10,
+        )
+        self.alert.evidence.add(self.evidence)
+
+    def test_alert_review_requires_staff_and_a_justification(self):
+        url = f"/api/alerts/{self.alert.id}/review/"
+        client = APIClient()
+        self.assertEqual(client.post(url, {"status": "dismissed", "note": "teste"}).status_code, 401)
+
+        client.force_authenticate(user=self.regular_user)
+        self.assertEqual(client.post(url, {"status": "dismissed", "note": "teste"}).status_code, 403)
+
+        client.force_authenticate(user=self.reviewer)
+        response = client.post(url, {"status": "dismissed", "note": ""}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_alert_review_updates_status_and_preserves_audit_event(self):
+        client = APIClient()
+        client.force_authenticate(user=self.reviewer)
+        response = client.post(
+            f"/api/alerts/{self.alert.id}/review/",
+            {"status": "follow_up", "note": "Revisão documental autorizou acompanhamento."},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.alert.refresh_from_db()
+        self.assertEqual(self.alert.status, Alert.Status.FOLLOW_UP)
+        event = AlertReviewEvent.objects.get(alert=self.alert)
+        self.assertEqual(event.previous_status, Alert.Status.NEW)
+        self.assertEqual(event.new_status, Alert.Status.FOLLOW_UP)
+        self.assertEqual(event.reviewer, self.reviewer)
+
+    def test_alerts_and_rules_are_read_only(self):
+        client = APIClient()
+        client.force_authenticate(user=self.reviewer)
+        self.assertEqual(client.get("/api/alerts/").status_code, 200)
+        self.assertEqual(client.get("/api/analysis-rules/").status_code, 200)
+        self.assertEqual(
+            client.post("/api/alerts/", {"title": "Não criar via API"}).status_code,
+            405,
+        )

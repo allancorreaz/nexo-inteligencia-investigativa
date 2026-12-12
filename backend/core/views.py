@@ -1,14 +1,19 @@
-from django.db import connection
+from django.db import connection, transaction
 from django.utils import timezone
-from rest_framework import viewsets
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework import status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
-from .models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
+from .models import (
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    EntityIdentifier, Evidence, IngestionRun, Relationship, Source,
+)
 from .serializers import (
-    EntityIdentifierSerializer, EntitySerializer, EvidenceSerializer,
-    IngestionRunSerializer, RelationshipSerializer, SourceSerializer,
+    AlertReviewEventSerializer, AlertSerializer, AnalysisRuleSerializer,
+    AnalysisRunSerializer, EntityIdentifierSerializer, EntitySerializer,
+    EvidenceSerializer, IngestionRunSerializer, RelationshipSerializer,
+    SourceSerializer,
 )
 
 
@@ -98,3 +103,72 @@ class RelationshipViewSet(viewsets.ReadOnlyModelViewSet):
         "source_entity", "target_entity"
     ).prefetch_related("evidence").all()
     serializer_class = RelationshipSerializer
+
+
+
+class AnalysisRuleViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AnalysisRule.objects.all()
+    serializer_class = AnalysisRuleSerializer
+
+
+class AnalysisRunViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AnalysisRun.objects.select_related("rule").all()
+    serializer_class = AnalysisRunSerializer
+
+
+class AlertViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Alert.objects.select_related(
+        "rule", "analysis_run"
+    ).prefetch_related(
+        "entities", "relationships", "evidence", "review_events__reviewer"
+    ).all()
+    serializer_class = AlertSerializer
+
+    def get_permissions(self):
+        if self.action == "review":
+            return [IsAdminUser()]
+        return super().get_permissions()
+
+    @action(detail=True, methods=["post"], url_path="review")
+    def review(self, request, pk=None):
+        new_status = request.data.get("status")
+        note = str(request.data.get("note", "")).strip()
+        allowed = {
+            Alert.Status.UNDER_REVIEW,
+            Alert.Status.FOLLOW_UP,
+            Alert.Status.DISMISSED,
+        }
+        if new_status not in allowed:
+            return Response(
+                {"detail": "status deve ser under_review, follow_up ou dismissed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not note:
+            return Response(
+                {"detail": "Uma justificativa é obrigatória para registrar a revisão."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            alert = self.get_queryset().select_for_update().get(pk=pk)
+            previous_status = alert.status
+            alert.status = new_status
+            alert.save(update_fields=["status", "updated_at"])
+            event = AlertReviewEvent.objects.create(
+                alert=alert,
+                reviewer=request.user,
+                previous_status=previous_status,
+                new_status=new_status,
+                note=note,
+            )
+        return Response(
+            {
+                "alert": AlertSerializer(alert, context=self.get_serializer_context()).data,
+                "review_event": AlertReviewEventSerializer(event).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AlertReviewEventViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AlertReviewEvent.objects.select_related("alert", "reviewer").all()
+    serializer_class = AlertReviewEventSerializer

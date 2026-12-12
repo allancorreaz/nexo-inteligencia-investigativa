@@ -60,3 +60,12 @@ O domínio inicial do NEXO agora distingue entidades canônicas de registros de 
 - APIs de consulta são autenticadas e somente leitura nesta etapa.
 
 A existência de uma entidade ou relacionamento significa apenas que há um registro estruturado. A interpretação depende da evidência, da vigência, da fonte e da revisão humana. A camada ainda não realiza resolução automática de identidade nem gera alertas analíticos.
+
+
+## Regras analíticas, alertas e revisão
+
+A fundação de governança analítica inclui cadastro versionado de regras, registro de execuções, alertas vinculados à regra/execução e referências de evidência, além de histórico imutável de revisões com usuário, estado anterior, novo estado e justificativa.
+
+Os estados de revisão são operacionais: novo, em revisão, acompanhamento autorizado e descartado. "Acompanhamento autorizado" não significa confirmação de irregularidade. A API de revisão exige usuário administrador e justificativa; consultas permanecem autenticadas e somente leitura.
+
+**Limite atual:** o repositório ainda não contém regras de detecção executáveis sobre conjuntos reais de contratos ou vínculos. O cadastro de regras e o fluxo de revisão são infraestrutura; nenhum alerta deve ser interpretado como achado real enquanto não houver regra validada, execução reproduzível e evidências verificadas.
