@@ -60,6 +60,9 @@ python manage.py coletar_pncp --help
 # Coletar um recorte de PEPs (requer chave da CGU em backend/.env)
 python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
 
+# Coletar cadastros CEIS e CNEP (exige chave CGU)
+python manage.py coletar_sancoes_cgu --tipo ambos --max-paginas 2
+
 # Coletar servidores federais de um órgão SIAPE específico (exige chave CGU)
 python manage.py coletar_servidores_federais --orgao 26276 --vinculo ambos
 
