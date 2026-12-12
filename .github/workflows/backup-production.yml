@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   backup:
+    if: vars.NEXO_BACKUP_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Validate backup configuration
