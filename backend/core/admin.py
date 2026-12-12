@@ -1,7 +1,8 @@
 from django.contrib import admin
 
 from .models import (
-    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    EntityIdentifier, Evidence, IngestionRun, Municipality,
     Relationship, Source, State,
 )
 
