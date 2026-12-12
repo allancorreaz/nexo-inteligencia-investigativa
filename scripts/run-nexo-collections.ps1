@@ -253,6 +253,14 @@ if ($RunTCE) {
                     "--limite-pagina", $TcePageSize.ToString()
                 ) | Out-Null
             }
+
+            foreach ($Endpoint in @("penalidades_ressarcimento_municipio", "penalidades_ressarcimento_estado")) {
+                Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                ) | Out-Null
+            }
         }
 
         if ($TceMunicipalities.Count -eq 0) {
