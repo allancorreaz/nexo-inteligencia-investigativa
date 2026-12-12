@@ -122,7 +122,7 @@ class EntityRelationshipTests(TestCase):
         self.assertEqual(client.get("/api/entities/").status_code, 200)
         response = client.get("/api/relationships/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["count"], 0)
+        self.assertEqual(len(response.data), 0)
 
     def test_entity_api_is_read_only(self):
         client = APIClient()
