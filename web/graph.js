@@ -1,7 +1,7 @@
 (() => {
   const API_BASE = document.querySelector('meta[name="nexo-api-base"]')?.content || "http://127.0.0.1:8001/api";
   const TOKEN_KEY = "nexo_api_token";
-  const relationshipLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por", eleito_para: "Resultado eleitoral", suplente_para: "Resultado eleitoral: suplente", candidatou_se: "Candidatou-se" };
+  const relationshipLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por", doou_para: "Doou para campanha", forneceu_para_campanha: "Fornecedor de campanha", eleito_para: "Resultado eleitoral", suplente_para: "Resultado eleitoral: suplente", candidatou_se: "Candidatou-se" };
   const status = document.querySelector("#graph-api-status");
   const searchForm = document.querySelector("#entity-search-form");
   const searchInput = document.querySelector("#entity-search");

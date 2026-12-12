@@ -13,13 +13,14 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Coletor do TCE-RJ com 40 endpoints oficiais estaduais, municipais e de transparência, com paginação, filtros e preservação de evidências.
 - Importador seletivo do Quadro de Sócios e Administradores (QSA) da Receita Federal por CNPJ-base, descartando CPF e dados de representantes.
 - Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.
-- Coletor TSE para candidaturas, resultados eleitorais e suplências, com CPF excluído.
+- Coletores TSE para candidaturas, resultados eleitorais, suplências e prestação de contas de campanha (receitas/despesas), com CPF e dados pessoais sensíveis excluídos.
 - Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
 - Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
 - Regras analíticas descritivas para fornecedores com múltiplos contratos por órgão e fornecedores presentes em múltiplos órgãos.
 - Análise de redes societárias que conecta relações QSA entre empresas e contratos PNCP, com evidências e limitações metodológicas explícitas.
+- Cruzamento de empresas doadoras de campanha com fornecedores de contratos PNCP, usando CNPJ e relações societárias documentadas, sem inferir influência ou irregularidade.
 - Fila de resolução de identidade baseada em identificadores oficiais exatos, com evidências de ambos os registros, revisão administrativa justificada e sem fusão automática.
 - Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
 - Interface web autenticada: login/logout, dashboard, gestão de casos, perfis investigativos de entidades, grafo navegável, explorador pesquisável, alertas revisáveis e exportação de dossiês em PDF.
@@ -69,6 +70,12 @@ python manage.py coletar_ibge
 
 # Importar candidaturas do TSE (arquivo nacional; limite opcional para ensaio)
 python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
+
+# Importar receitas e despesas de campanha do TSE (ZIP oficial, limitado à UF RJ)
+python manage.py importar_financas_tse --ano 2026 --familia receitas --arquivo D:\\Dados\\prestacao_de_contas_eleitorais_candidatos_2026.zip --uf RJ
+
+# Cruzar empresas doadoras com fornecedores em contratos PNCP
+python manage.py analisar_financiamento_pncp --ano-eleitoral 2026
 
 # Consultar opções do coletor PNCP
 python manage.py coletar_pncp --help
