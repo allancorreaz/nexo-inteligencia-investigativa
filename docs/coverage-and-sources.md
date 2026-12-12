@@ -84,3 +84,12 @@ A regra:
 - não classifica concentração como irregularidade, favorecimento ou cartel.
 
 A análise é limitada às evidências armazenadas no NEXO e ao limite de registros da execução. Não calcula market share, competição, preço de referência, execução financeira, aditivos ou justificativa legal. A interpretação depende de revisão documental e contextual.
+
+
+## TSE — candidaturas e cargos disputados
+
+O conector `coletar_candidaturas_tse` importa o arquivo CSV nacional de candidaturas do TSE, preservando somente campos públicos necessários para identificar a candidatura, o cargo disputado, a unidade eleitoral, o partido e a situação publicada. CPF, data de nascimento e outros campos não necessários são descartados antes de gerar a evidência.
+
+Cada candidatura é registrada como pessoa + identificador eleitoral (ano e código de candidatura) + relação `candidatou_se` com uma representação do cargo/unidade/ano. **Candidatura não significa eleição nem exercício de mandato.** O status eleitoral publicado permanece na evidência para interpretação contextual.
+
+A coleta usa o catálogo oficial de Dados Abertos do TSE e o arquivo ZIP da eleição selecionada. O conjunto de 2026 declara escopo Brasil, licença Creative Commons Atribuição e atualização quatro vezes ao dia durante a publicação ativa. A disponibilidade de cada campo e a cobertura histórica dependem do conjunto/ano.
