@@ -462,3 +462,107 @@ class TSECandidateElectionStatusTests(TestCase):
             TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
         self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="eleito_para").count(), 0)
+
+
+from .management.commands.coletar_sancoes_cgu import Command as SanctionsCommand
+
+
+class CGUSanctionsIngestionTests(TestCase):
+    def setUp(self):
+        self.ceis_record = {
+            "id": 7001,
+            "dataReferencia": "01/12/2026",
+            "dataInicioSancao": "01/02/2024",
+            "dataFimSancao": "01/02/2028",
+            "dataPublicacaoSancao": "05/02/2024",
+            "tipoSancao": {"descricaoPortal": "Impedimento de licitar"},
+            "fonteSancao": {"nomeExibicao": "Controladoria-Geral da União"},
+            "fundamentacao": [{"descricao": "Lei de referência"}],
+            "orgaoSancionador": {
+                "nome": "Órgão Sancionador Exemplo",
+                "siglaUf": "DF",
+                "poder": "E",
+                "esfera": "F",
+            },
+            "pessoa": {
+                "id": 987,
+                "nome": "Empresa Sancionada Exemplo",
+                "tipo": "JURIDICA",
+                "cnpjFormatado": "12.345.678/0001-90",
+                "cpfFormatado": "***.123.456-**",
+            },
+            "sancionado": {
+                "nome": "Empresa Sancionada Exemplo",
+                "codigoFormatado": "12.345.678/0001-90",
+            },
+            "textoPublicacao": "Publicação oficial de exemplo",
+            "linkPublicacao": "https://example.gov.br/publicacao/7001",
+            "detalhamentoPublicacao": "Detalhe público",
+            "numeroProcesso": "00000.000001/2024-00",
+        }
+        self.cnep_record = {
+            "id": 8002,
+            "dataInicioSancao": "10/03/2025",
+            "dataFimSancao": "",
+            "tipoSancao": {"descricaoResumida": "Multa"},
+            "pessoa": {
+                "id": 654,
+                "nome": "Pessoa Sancionada Exemplo",
+                "tipo": "FISICA",
+                "cpfFormatado": "***.987.654-**",
+            },
+            "sancionado": {
+                "nome": "Pessoa Sancionada Exemplo",
+                "codigoFormatado": "***.987.654-**",
+            },
+        }
+
+    def fake_get_json(self, path, params, api_key, timeout, pause):
+        if path == "/ceis":
+            return [self.ceis_record]
+        if path == "/cnep":
+            return [self.cnep_record]
+        raise AssertionError(f"Endpoint inesperado: {path}")
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_ceis_import_links_company_and_sanction_record(self):
+        with patch.object(SanctionsCommand, "get_json", side_effect=self.fake_get_json):
+            SanctionsCommand().handle(
+                tipo="ceis", max_paginas=1, limite_registros=0,
+                pausa=0, timeout=30,
+            )
+        evidence = Evidence.objects.get(source__name="Portal da Transparência — CEIS")
+        company = Entity.objects.get(entity_type=Entity.Type.COMPANY)
+        relationship = Relationship.objects.get(relationship_type="consta_no_ceis")
+        self.assertEqual(company.name, "Empresa Sancionada Exemplo")
+        self.assertEqual(relationship.source_entity, company)
+        self.assertEqual(relationship.valid_from.isoformat(), "2024-02-01")
+        self.assertEqual(relationship.valid_to.isoformat(), "2028-02-01")
+        self.assertNotIn("cpfFormatado", str(evidence.metadata))
+        self.assertNotIn("codigoFormatado", str(evidence.metadata))
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_cnep_import_uses_portal_person_id_without_cpf(self):
+        with patch.object(SanctionsCommand, "get_json", side_effect=self.fake_get_json):
+            SanctionsCommand().handle(
+                tipo="cnep", max_paginas=1, limite_registros=0,
+                pausa=0, timeout=30,
+            )
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        identifier = EntityIdentifier.objects.get(entity=person)
+        relationship = Relationship.objects.get(relationship_type="consta_no_cnep")
+        self.assertEqual(identifier.value, "654")
+        self.assertEqual(identifier.issuer, "Portal da Transparência — Pessoa ID")
+        self.assertEqual(relationship.source_entity, person)
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_repeated_ceis_import_does_not_duplicate_evidence(self):
+        with patch.object(SanctionsCommand, "get_json", side_effect=self.fake_get_json):
+            command = SanctionsCommand()
+            for _ in range(2):
+                command.handle(
+                    tipo="ceis", max_paginas=1, limite_registros=0,
+                    pausa=0, timeout=30,
+                )
+        self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — CEIS").count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="consta_no_ceis").count(), 1)
