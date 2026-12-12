@@ -15,6 +15,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.
 - Coletores TSE para candidaturas, resultados eleitorais, suplências e prestação de contas de campanha (receitas/despesas), com CPF e dados pessoais sensíveis excluídos.
 - Coletor da Câmara dos Deputados para mandatos, Cota Parlamentar e proposições legislativas, com fornecedores PJ ligados por CNPJ e CPF descartado.
+- Análise cruzada entre fornecedores da Cota Parlamentar e contratos PNCP, com evidências e limitações explícitas.
 - Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
 - Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
