@@ -19,6 +19,7 @@
 - Stack de produção executado em CI com PostgreSQL 16.
 - Backup e restauração do banco e do volume de evidências exercitados; registro e arquivo foram confirmados após a restauração.
 - Configuração Nginx validada.
+- Workflow diário de smoke tests reais para IBGE e PNCP adicionado; primeira execução ainda pendente de homologação.
 
 ## Limitações conhecidas
 
