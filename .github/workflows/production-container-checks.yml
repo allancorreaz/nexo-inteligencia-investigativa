@@ -62,7 +62,7 @@ jobs:
           BACKUP_DIR="$(find "$PWD/.ci-backups" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
           test -n "$BACKUP_DIR"
           printf 'RESTORE\n' | bash scripts/restore-nexo.sh --confirm "$BACKUP_DIR"
-          "${COMPOSE[@]}" exec -T backend python manage.py shell -c 'from core.models import Evidence; from django.core.files.storage import default_storage; evidence=Evidence.objects.get(external_id="CI-BACKUP-001"); assert evidence.storage_key and default_storage.exists(evidence.storage_key); print("Backup e restauração de banco + evidência: OK")'
+          "${COMPOSE[@]}" exec -T backend python manage.py shell -c 'from core.models import Evidence; evidence=Evidence.objects.get(external_id="CI-BACKUP-001"); assert evidence.storage_key.startswith("postgres-jsonb:"); assert evidence.metadata["_archive"]["sha256"] == evidence.sha256; print("Backup e restauração de banco + evidência JSONB: OK")'
       - name: Check backup script syntax
         run: bash -n scripts/backup-nexo.sh && bash -n scripts/restore-nexo.sh
       - name: Validate Nginx configuration

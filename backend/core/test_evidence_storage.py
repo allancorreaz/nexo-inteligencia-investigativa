@@ -28,7 +28,15 @@ class EvidenceArchiveTests(TestCase):
     def tearDown(self):
         self.tempdir.cleanup()
 
-    def test_archives_content_at_content_addressed_immutable_key(self):
+    def test_default_archive_is_persisted_in_database_metadata(self):
+        key = archive_evidence_payload(self.evidence, self.raw)
+        self.evidence.refresh_from_db()
+        self.assertEqual(key, f"postgres-jsonb:{self.evidence.sha256}")
+        self.assertEqual(self.evidence.metadata["_archive"]["backend"], "postgres-jsonb")
+        self.assertEqual(self.evidence.metadata["record"], self.payload)
+        self.assertEqual(self.evidence.byte_size, len(self.raw))
+
+    def test_explicit_storage_archives_content_at_content_addressed_key(self):
         key = archive_evidence_payload(self.evidence, self.raw, storage=self.storage)
         self.assertTrue(self.storage.exists(key))
         with self.storage.open(key, "rb") as archived:

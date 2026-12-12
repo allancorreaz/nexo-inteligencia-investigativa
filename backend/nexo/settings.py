@@ -25,6 +25,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -44,6 +45,8 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "nexo.wsgi.application"
 DATABASE_URL = os.getenv("DATABASE_URL", "")
+if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    raise ImproperlyConfigured("DATABASE_URL PostgreSQL deve ser configurada em produção; SQLite não é persistente neste ambiente.")
 if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     parsed = urllib.parse.urlparse(DATABASE_URL)
     DATABASES = {"default": {
@@ -68,6 +71,12 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.getenv("NEXO_STATIC_ROOT", str(BASE_DIR / "staticfiles"))).expanduser()
+
+default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+STORAGES = {
+    "default": default_storage,
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("NEXO_MEDIA_ROOT", str(BASE_DIR / "media"))).expanduser()
 

@@ -1,0 +1,46 @@
+name: NEXO production PostgreSQL backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * *"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate backup configuration
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Configure o secret NEXO_DATABASE_URL_UNPOOLED com a conexão direta do Neon."
+            exit 1
+          fi
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create compressed logical backup and checksum
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/nexo-backup"
+          pg_dump --no-owner --no-acl --format=custom --dbname="$DATABASE_URL" --file="$RUNNER_TEMP/nexo-backup/nexo.dump"
+          gzip -9 "$RUNNER_TEMP/nexo-backup/nexo.dump"
+          sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
+      - name: Upload backup artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-postgres-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/nexo-backup/nexo.dump.gz
+            ${{ runner.temp }}/nexo-backup/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
