@@ -3,6 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from .case_report_views import _evidence_text
 from .models import Entity, Evidence, InvestigationCase, Relationship, Source
 
 
@@ -60,6 +61,22 @@ class InvestigationDossierPdfTests(TestCase):
         response = client.get(f"/api/cases/{self.case.pk}/report/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
+
+
+    def test_evidence_summary_includes_only_allowlisted_public_fields(self):
+        self.evidence.metadata = {
+            "record": {
+                "nome_contraparte": "Empresa Doadora",
+                "valor": "1500.00",
+                "cpf": "12345678900",
+                "ds_cor_raca": "não armazenar",
+            }
+        }
+        summary = _evidence_text(self.evidence)
+        self.assertIn("Empresa Doadora", summary)
+        self.assertIn("1500.00", summary)
+        self.assertNotIn("12345678900", summary)
+        self.assertNotIn("não armazenar", summary)
 
     def test_download_requires_authentication(self):
         response = APIClient().get(f"/api/cases/{self.case.pk}/report/")
