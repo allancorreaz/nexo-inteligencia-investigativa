@@ -2,6 +2,7 @@ import json
 import tempfile
 from urllib.parse import parse_qs, urlparse
 
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -22,7 +23,7 @@ class TCERJCollectorTests(TestCase):
         self.assertEqual(Command.extract_records([]), [])
 
     def test_rejects_unknown_response_shape(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(CommandError):
             Command.extract_records({"unexpected": "shape"})
 
     def test_build_url_respects_supported_endpoint_parameters(self):
