@@ -257,6 +257,11 @@ class PublicRole(models.Model):
             ),
         ]
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.primary_evidence_id:
+            self.evidence.add(self.primary_evidence_id)
+
     def clean(self):
         from django.core.exceptions import ValidationError
 
