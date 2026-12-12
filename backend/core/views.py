@@ -1,17 +1,17 @@
 from django.db import connection, transaction
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from .models import (
-    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
-    EntityIdentifier, Evidence, IngestionRun, Relationship, Source,
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
+    EntityIdentifier, Evidence, IngestionRun, InvestigationCase, Relationship, Source,
 )
 from .serializers import (
-    AlertReviewEventSerializer, AlertSerializer, AnalysisRuleSerializer,
-    AnalysisRunSerializer, EntityIdentifierSerializer, EntitySerializer,
+    AlertReviewEventSerializer, AlertSerializer, AnalysisRuleSerializer, CaseEventSerializer,
+    AnalysisRunSerializer, CaseNoteSerializer, EntityIdentifierSerializer, EntitySerializer, InvestigationCaseSerializer,
     EvidenceSerializer, IngestionRunSerializer, RelationshipSerializer,
     SourceSerializer,
 )
@@ -172,3 +172,102 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
 class AlertReviewEventViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AlertReviewEvent.objects.select_related("alert", "reviewer").all()
     serializer_class = AlertReviewEventSerializer
+
+
+
+class InvestigationCaseViewSet(viewsets.ModelViewSet):
+    serializer_class = InvestigationCaseSerializer
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
+
+    def get_queryset(self):
+        queryset = InvestigationCase.objects.select_related(
+            "created_by", "assigned_to"
+        ).prefetch_related(
+            "entities", "relationships", "alerts", "evidence",
+            "notes__author", "events__actor",
+        )
+        if not self.request.user.is_staff:
+            queryset = queryset.filter(classification=InvestigationCase.Classification.INTERNAL)
+        return queryset
+
+    def get_permissions(self):
+        if self.action in {"create", "update", "partial_update"}:
+            return [IsAdminUser()]
+        return [IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        case = serializer.save(created_by=self.request.user)
+        CaseEvent.objects.create(
+            case=case,
+            actor=self.request.user,
+            event_type="case_created",
+            details={"reference": case.reference},
+        )
+
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        before = {
+            "status": instance.status,
+            "priority": instance.priority,
+            "classification": instance.classification,
+            "assigned_to_id": str(instance.assigned_to_id or ""),
+        }
+        case = serializer.save()
+        after = {
+            "status": case.status,
+            "priority": case.priority,
+            "classification": case.classification,
+            "assigned_to_id": str(case.assigned_to_id or ""),
+        }
+        changes = {
+            key: {"from": before[key], "to": after[key]}
+            for key in before if before[key] != after[key]
+        }
+        if changes:
+            CaseEvent.objects.create(
+                case=case,
+                actor=self.request.user,
+                event_type="case_updated",
+                details={"changes": changes},
+            )
+
+
+class CaseNoteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+    serializer_class = CaseNoteSerializer
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        queryset = CaseNote.objects.select_related("case", "author")
+        if not self.request.user.is_staff:
+            queryset = queryset.filter(case__classification=InvestigationCase.Classification.INTERNAL)
+        case_id = self.request.query_params.get("case")
+        if case_id:
+            queryset = queryset.filter(case_id=case_id)
+        return queryset
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsAdminUser()]
+        return [IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        note = serializer.save(author=self.request.user)
+        CaseEvent.objects.create(
+            case=note.case,
+            actor=self.request.user,
+            event_type="case_note_added",
+            details={"note_id": str(note.id)},
+        )
+
+
+class CaseEventViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = CaseEventSerializer
+
+    def get_queryset(self):
+        queryset = CaseEvent.objects.select_related("case", "actor")
+        if not self.request.user.is_staff:
+            queryset = queryset.filter(case__classification=InvestigationCase.Classification.INTERNAL)
+        case_id = self.request.query_params.get("case")
+        if case_id:
+            queryset = queryset.filter(case_id=case_id)
+        return queryset
