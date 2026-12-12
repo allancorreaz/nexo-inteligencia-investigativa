@@ -1108,7 +1108,8 @@ class EntityResolutionCandidateTests(TestCase):
             rationale="Mesmo CNPJ em duas fontes públicas.",
         )
         self.assertLess(str(candidate.entity_a_id), str(candidate.entity_b_id))
-        self.assertEqual(candidate.evidence_a_id, self.evidence_a.id)
+        expected_evidence_a = self.evidence_a.id if candidate.entity_a_id == self.company_a.id else self.evidence_b.id
+        self.assertEqual(candidate.evidence_a_id, expected_evidence_a)
 
         reader_client = APIClient()
         reader_client.force_authenticate(user=self.reader)
