@@ -110,9 +110,14 @@ Consulte [backend/README.md](backend/README.md) para detalhes, limites e configu
 - [Cobertura e fontes](docs/coverage-and-sources.md)
 - [Demonstração](docs/DEMO.md)
 - [Testes do backend](backend/TESTING.md)
+- [Critérios de aceite e pendências operacionais](docs/ACCEPTANCE_CHECKLIST.md)
 - [Histórico de versões](CHANGELOG.md)
 - [Implantação de produção](docs/DEPLOYMENT.md)
 - [Agendamento de coletas](docs/COLLECTION_SCHEDULING.md)
+
+## Verificação de fontes em tempo real
+
+O workflow [NEXO live public-source smoke tests](.github/workflows/live-public-sources.yml) foi adicionado para consultar as APIs oficiais do IBGE e PNCP diariamente e também pode ser iniciado manualmente pela aba Actions. Ele verifica a importação territorial real e a persistência de contratos PNCP em banco descartável do CI. A existência do workflow não significa que uma execução já tenha sido realizada; consulte o histórico de execuções antes de considerar uma fonte homologada.
 
 ## Segurança, privacidade e uso responsável
 
