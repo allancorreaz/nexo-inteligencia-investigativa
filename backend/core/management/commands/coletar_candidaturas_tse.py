@@ -303,6 +303,7 @@ class Command(BaseCommand):
                 valid_from=None,
                 valid_to=None,
                 defaults={
+                    "primary_evidence": evidence,
                     "metadata": {
                         "year": str(normalized_year),
                         "turn": str(record.get("NR_TURNO") or ""),
