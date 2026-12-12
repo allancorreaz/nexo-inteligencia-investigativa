@@ -8,13 +8,15 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Registro de fontes, execuções de coleta e evidências com SHA-256.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
 - Coletor CGU para registros públicos de Pessoas Expostas Politicamente (PEPs), com chave de API e filtro obrigatório.
-- Catálogo territorial IBGE com estados e municípios relacionados por código oficial.\n- Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
+- Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
+- Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
+- Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - API autenticada para fontes, execuções e evidências; health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
 ## O que ainda não está implementado
 
-O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. Também não possui resolução de identidade, grafo de relacionamentos, motor de alertas, gestão de casos, armazenamento imutável de arquivos originais ou implantação de produção. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
+O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. A camada atual estrutura entidades e relações, mas não realiza resolução automática de identidade. O cadastro e a revisão de alertas existem, porém ainda faltam regras analíticas executáveis sobre dados reais, gestão de casos, armazenamento imutável de arquivos originais e implantação de produção. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
 
 A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 
