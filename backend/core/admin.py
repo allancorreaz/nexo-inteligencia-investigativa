@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from .models import (\n    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,\n    Relationship, Source, State,\n)
+from .models import (
+    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,
+    Relationship, Source, State,
+)
 
 
 @admin.register(Source)
