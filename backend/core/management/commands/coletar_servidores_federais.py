@@ -464,6 +464,7 @@ class Command(BaseCommand):
             valid_from=self.parse_date(start_value),
             valid_to=self.parse_date(end_value),
             defaults={
+                "primary_evidence": evidence,
                 "appointment_type": (
                     ficha.get("regimeJuridico")
                     or ficha.get("formaIngresso")
