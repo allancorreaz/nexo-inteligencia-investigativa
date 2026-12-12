@@ -8,6 +8,7 @@ on:
       - "backend/requirements.txt"
       - "docker-compose.production.yml"
       - "deploy/**"
+      - "scripts/**"
       - ".env.production.example"
       - ".github/workflows/production-container-checks.yml"
   pull_request:
@@ -33,6 +34,8 @@ jobs:
           docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
       - name: Build production backend image
         run: docker build --file backend/Dockerfile.production --tag nexo-backend:ci ./backend
+      - name: Check backup script syntax
+        run: bash -n scripts/backup-nexo.sh
       - name: Validate Nginx configuration
         run: |
           docker run --rm --add-host backend:127.0.0.1 \
