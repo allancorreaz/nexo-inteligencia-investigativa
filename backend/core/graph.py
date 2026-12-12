@@ -94,7 +94,7 @@ def _serialize_entity(entity):
     municipality = entity.municipality
     state = entity.state or (municipality.state if municipality else None)
     identifiers = list(
-        entity.entityidentifier_set.order_by("identifier_type", "value").values(
+        entity.identifiers.order_by("identifier_type", "value").values(
             "identifier_type", "value", "issuer"
         )[:20]
     )
