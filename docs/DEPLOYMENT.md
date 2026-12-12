@@ -38,6 +38,14 @@ docker compose --env-file .env.production -f docker-compose.production.yml ps
 
 O backend aplica migrações e executa `collectstatic` antes de iniciar o Gunicorn. O Nginx fica disponível localmente em `http://127.0.0.1:8088`; encaminhe esse endereço por um proxy TLS com certificado válido. O proxy TLS deve encaminhar o cabeçalho `X-Forwarded-Proto: https` ao Nginx, que o repassa ao Django. Sem esse cabeçalho, a proteção de redirecionamento HTTPS pode gerar redirecionamentos incorretos.
 
+Crie o primeiro administrador interativamente:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml exec backend python manage.py createsuperuser
+```
+
+Use essa conta para entrar na interface e administrar fontes, casos e revisões. Não habilite cadastro público de usuários sem implementar e avaliar um fluxo próprio de autorização.
+
 A porta do PostgreSQL e a porta do backend não são publicadas no host. O Nginx escuta somente em loopback. Exponha publicamente apenas o proxy TLS.
 
 ## Segurança e operação
