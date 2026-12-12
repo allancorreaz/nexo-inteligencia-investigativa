@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -51,6 +53,8 @@ def _section(story, title, style):
     story.append(Spacer(1, 2 * mm))
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def investigation_case_report(request, case_id):
     case = get_object_or_404(
         InvestigationCase.objects.select_related("created_by", "assigned_to").prefetch_related(
