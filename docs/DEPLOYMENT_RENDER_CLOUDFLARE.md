@@ -42,7 +42,9 @@ As coletas IBGE e PNCP passam a escrever no banco de produção e a arquivar os 
 
 ## Backup e recuperação
 
-O código atual de backup local com volume Docker não configura, por si só, backup remoto de Neon. Antes de operação real, é necessário configurar backup lógico agendado, retenção no bucket e testar restauração em uma base isolada. Não considere o NEXO protegido contra perda de dados até que esse teste seja concluído. O bucket R2 de evidências e os backups do banco devem ter permissões e política de retenção separadas.
+O workflow `.github/workflows/backup-production.yml` gera diariamente um dump lógico PostgreSQL comprimido, calcula SHA-256 e envia ambos a um bucket R2 privado. Configure os secrets `NEXO_DATABASE_URL`, `NEXO_R2_BACKUP_BUCKET`, `NEXO_R2_ENDPOINT`, `NEXO_R2_BACKUP_ACCESS_KEY_ID` e `NEXO_R2_BACKUP_SECRET_ACCESS_KEY`. Use credenciais dedicadas, com acesso somente ao bucket de backup. Configure uma regra de lifecycle no R2 para retenção (por exemplo, 30 cópias diárias e 12 mensais) e proteja o bucket contra exclusão acidental. A política não é criada pelo workflow.
+
+Para restaurar, baixe `nexo.dump.gz` e `SHA256SUMS`, valide `sha256sum -c SHA256SUMS`, descomprima e execute `pg_restore --no-owner --no-acl --clean --if-exists --dbname=<DATABASE_URL_DE_RESTAURACAO> nexo.dump` em um banco isolado e vazio. Nunca faça teste de restauração sobre o banco de produção. Não considere o NEXO protegido contra perda de dados até que pelo menos uma restauração seja concluída e registrada. O bucket R2 de evidências e o bucket de backups devem ter permissões e políticas de retenção separadas.
 
 ## Cloudflare Pages
 
