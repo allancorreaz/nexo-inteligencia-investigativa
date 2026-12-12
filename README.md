@@ -7,13 +7,13 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
 - Registro de fontes, execuções de coleta e evidências com SHA-256.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
-- Coletor CGU para registros públicos de Pessoas Expostas Politicamente (PEPs), com chave de API e filtro obrigatório.
+- Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.\n- Coletores CGU para CEIS, CNEP e CEAF.\n- Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.\n- Coletor TSE para candidaturas, resultados eleitorais e suplências, com CPF excluído.
 - Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
 - Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
 - Primeira análise descritiva executável do PNCP: contagem de contratos distintos por CNPJ de fornecedor PJ e órgão, com deduplicação por número de controle e fingerprint para idempotência.
-- API autenticada para fontes, execuções e evidências; health check e consulta PNCP read-only públicos.
+- API autenticada, paginada e pesquisável para fontes, execuções, evidências, entidades, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
 ## O que ainda não está implementado

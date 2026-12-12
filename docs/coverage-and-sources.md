@@ -151,3 +151,10 @@ A API `/api/cases/` permite criar e manter casos por usuários administradores. 
 - A gestão de casos organiza trabalho investigativo; não transforma hipótese em fato nem substitui revisão documental.
 
 Endpoints: `/api/cases/`, `/api/case-notes/` e `/api/case-events/`.
+
+
+## API operacional e painel
+
+O endpoint autenticado `GET /api/dashboard/` retorna contagens calculadas no banco (fontes, evidências, entidades, relacionamentos, alertas, casos e execuções de coleta), além dos cinco alertas e coletas mais recentes. Esses números refletem o que está armazenado no NEXO; não significam que todas as fontes externas foram consultadas em tempo real.
+
+As coleções REST usam paginação por número de página: `page` e `page_size`, com 25 itens por padrão e máximo de 100. Endpoints com busca aceitam `search`. A manutenção de fontes e casos, assim como a revisão de alertas, é restrita a administradores.
