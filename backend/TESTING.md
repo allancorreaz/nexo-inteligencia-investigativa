@@ -1,11 +1,44 @@
 # Verificação do backend
 
-O workflow **NEXO backend checks** executa em Python 3.12:
+## Pipeline automatizado
 
-1. instalação das dependências;
-2. `python manage.py check`;
-3. validação de que não há migrações pendentes;
-4. aplicação das migrações em SQLite descartável;
-5. testes automatizados de health check, autenticação, integridade de evidências e relação territorial.
+O workflow **NEXO backend checks** executa em Python 3.12 e, na execução validada do commit `28774163312a84a777861e449453068580754323`, concluiu todas as etapas com sucesso:
 
-O CI não executa coletas reais nem precisa de chave CGU. Testes automatizados verdes não comprovam disponibilidade de APIs externas, cobertura integral de dados, segurança de produção ou implantação operacional. Os coletores devem ser validados em ambiente controlado com limites pequenos antes de ampliar a ingestão.
+1. validação de sintaxe do script PowerShell de coleta;
+2. validação de sintaxe dos módulos JavaScript do frontend;
+3. instalação das dependências Python;
+4. `python manage.py check`;
+5. `python manage.py makemigrations --check --dry-run`;
+6. aplicação de todas as migrações em banco SQLite descartável;
+7. execução de **122 testes automatizados**, concluídos em aproximadamente 9,3 segundos.
+
+## Cobertura exercitada
+
+A suíte cobre, entre outros fluxos:
+
+- health check e disponibilidade da conexão com o banco;
+- autenticação e proteção dos endpoints;
+- integridade e deduplicação de evidências;
+- catálogo de fontes e território IBGE;
+- ingestão simulada de PNCP, CGU, TSE, Portal da Transparência e Câmara;
+- minimização de dados pessoais em registros importados;
+- idempotência de importações;
+- regras analíticas de concentração, redes societárias e cruzamentos;
+- alertas e revisão administrativa justificada;
+- gestão de casos e trilha de auditoria;
+- cargos e vínculos públicos;
+- resolução de entidades com identificadores oficiais e revisão humana.
+
+Os testes de conectores usam respostas controladas/mocks; não representam uma coleta real nem atestam a disponibilidade atual das APIs externas.
+
+## Limites da validação
+
+O CI não executa coletas reais, não precisa de chave CGU e não comprova:
+
+- cobertura nacional integral ou completude das bases de terceiros;
+- correção de todos os mapeamentos de campos em cada endpoint externo;
+- segurança de uma implantação pública já configurada;
+- disponibilidade contínua, capacidade ou desempenho sob carga;
+- backup e restauração efetivamente testados em infraestrutura real.
+
+Antes de ampliar a ingestão, valide cada conector em ambiente controlado, com recortes pequenos, revisão das evidências e respeito aos limites publicados pelas fontes. Testes automatizados verdes são necessários, mas não substituem validação operacional e revisão humana.
