@@ -9,6 +9,7 @@
   let token = null;
   let selectedId = null;
   const kinds = { person: "Pessoa", company: "Empresa", public_body: "Órgão público", contract: "Contrato", other: "Outro" };
+  const relationLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por" };
   const labels = { pep_classification: "Classificação PEP", candidacy: "Candidatura", elected_result: "Resultado eleitoral: eleito", substitute_result: "Resultado eleitoral: suplente", career_position: "Cargo efetivo/de carreira", commissioned_position: "Cargo comissionado", political_appointment: "Cargo político", public_function: "Função pública", military_link: "Vínculo militar", temporary_position: "Vínculo temporário", outsourced_service: "Vínculo terceirizado publicado", elected_mandate: "Mandato eletivo" };
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   function safeUrl(value) {
@@ -52,7 +53,7 @@
       <p>${esc(item.organization || "Organização não identificada")} · ${esc(item.valid_from || "Início não informado")} até ${esc(item.valid_to || "vigência em aberto")}</p>
       <small>Status: ${esc(item.status)}</small>${evidenceHtml(item.evidence)}</article>`).join("");
     const relations = data.relationships.map(item => `
-      <article class="profile-item"><div class="profile-row"><strong>${esc(item.source.name)} → ${esc(item.target.name)}</strong><span class="profile-tag">${esc(item.type)}</span></div>
+      <article class="profile-item"><div class="profile-row"><strong>${esc(item.source.name)} → ${esc(item.target.name)}</strong><span class="profile-tag">${esc(relationLabels[item.type] || item.type)}</span></div>
       ${item.description ? '<p>' + esc(item.description) + '</p>' : ""}<small>${esc(item.status)} · ${esc(item.valid_from || "data não informada")}</small>${evidenceHtml(item.evidence)}</article>`).join("");
     const alerts = data.alerts.map(item => `
       <article class="profile-item"><div class="profile-row"><strong>${esc(item.title)}</strong><span class="profile-tag">${esc(item.severity)}</span></div>
