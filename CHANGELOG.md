@@ -1,0 +1,40 @@
+# Changelog
+
+Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
+
+## Em preparação — próxima versão
+
+- Health check passa a responder HTTP 503 quando o banco de dados está indisponível, permitindo que o Docker detecte degradação real.
+- Teste automatizado específico para indisponibilidade do banco.
+- Pipeline backend reforçado com compilação de todos os módulos Python e `manage.py check --deploy`.
+- Integração automatizada com PostgreSQL 16, além da suíte SQLite.
+- Pipeline de contêiner de produção acionado por qualquer alteração no backend.
+- Identidade visual da interface atualizada para grafite e sálvia, reduzindo a dependência de tons azuis e violetas.
+- Metadados visuais e versão exibida alinhados à release publicada v0.2.0.
+- Documentação da suíte de testes atualizada com os cenários e limites reais de validação.
+
+## v0.2.0 — 2026-12-12
+
+### Primeira ingestão funcional do NEXO
+
+- Coletor da API pública de consulta do PNCP.
+- Consulta paginada de contratos por período.
+- Persistência de registros como evidências com SHA-256.
+- Registro das execuções em `IngestionRun`.
+- Cadastro automático da fonte PNCP.
+- Tratamento de erros HTTP, conexão e respostas JSON inválidas.
+
+### Validação registrada na release
+
+- Coleta real de 10 contratos do PNCP.
+- 10 evidências persistidas no banco local.
+- 10 hashes SHA-256 válidos e únicos.
+- Execução registrada com status `succeeded`.
+- Verificação do Django sem erros.
+
+### Limitações da release
+
+- Coleta sob demanda.
+- Limite de até 10 páginas por execução.
+- Banco SQLite no ambiente local de desenvolvimento.
+- Sem armazenamento externo dos documentos originais ou agendamento automático.
