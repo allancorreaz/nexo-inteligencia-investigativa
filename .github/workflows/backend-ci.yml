@@ -6,6 +6,7 @@ on:
     paths:
       - "backend/**"
       - "web/**"
+      - "scripts/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
@@ -24,6 +25,9 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Check PowerShell collection script syntax
+        run: |
+          pwsh -NoProfile -Command '$tokens = $null; $errors = $null; [System.Management.Automation.Language.Parser]::ParseFile("scripts/run-nexo-collections.ps1", [ref]$tokens, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }'
       - name: Check frontend JavaScript syntax
         working-directory: .
         run: node --check web/app.js && node --check web/graph.js && node --check web/profile.js
