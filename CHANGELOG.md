@@ -6,13 +6,14 @@ Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 
 - Health check passa a responder HTTP 503 quando o banco de dados está indisponível, permitindo que o Docker detecte degradação real.
 - Teste automatizado específico para indisponibilidade do banco.
+- Coleta PNCP bem-sucedida agora marca a fonte como ativa e atualiza `last_success_at`, com teste de regressão.
 - Pipeline backend reforçado com compilação de todos os módulos Python e `manage.py check --deploy`.
 - Integração automatizada com PostgreSQL 16, além da suíte SQLite.
 - Pipeline de contêiner de produção acionado por qualquer alteração no backend.
 - Identidade visual da interface atualizada para grafite e sálvia, reduzindo a dependência de tons azuis e violetas.
 - Metadados visuais e versão exibida alinhados à release publicada v0.2.0.
 - Documentação da suíte de testes atualizada com os cenários e limites reais de validação.
-- Pipeline executa 123 testes em SQLite e os mesmos 123 testes em PostgreSQL 16; ambos aprovados.
+- Pipeline executa 124 testes em SQLite e os mesmos 124 testes em PostgreSQL 16; ambos aprovados.
 - Documentação de arquitetura, cobertura de fontes e execução local revisada para refletir a implementação real e suas limitações.
 
 ## v0.2.0 — 2026-12-12
