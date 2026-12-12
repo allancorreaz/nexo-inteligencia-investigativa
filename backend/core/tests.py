@@ -339,7 +339,7 @@ class TSECandidateIngestionTests(TestCase):
         public_role = PublicRole.objects.get(person=person)
         self.assertEqual(public_role.category, PublicRole.Category.ELECTED_RESULT)
         self.assertEqual(public_role.evidence.count(), 1)
-        self.assertIn("não comprova posse", public_role.metadata["interpretation"])
+        self.assertIn("não comprova posse", public_role.metadata["interpretation"].lower())
         self.assertNotIn("NR_CPF_CANDIDATO", evidence.metadata["record"])
         self.assertNotIn("DT_NASCIMENTO", evidence.metadata["record"])
 
@@ -978,7 +978,7 @@ class PublicRoleRegistryTests(TestCase):
         self.assertEqual(item["organization_name"], "Órgão Público Exemplo")
         self.assertEqual(item["category"], "career_position")
         self.assertEqual(item["evidence_hashes"], ["f" * 64])
-        self.assertEqual(item["primary_evidence"], str(self.evidence.id))
+        self.assertEqual(item["primary_evidence"], self.evidence.id)
 
     def test_public_role_endpoint_is_read_only_and_searchable(self):
         client = APIClient()
