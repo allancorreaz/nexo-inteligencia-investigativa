@@ -6,7 +6,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
-from .serializers import (\n    EntityIdentifierSerializer, EntitySerializer, EvidenceSerializer,\n    IngestionRunSerializer, RelationshipSerializer, SourceSerializer,\n)
+from .serializers import (
+    EntityIdentifierSerializer, EntitySerializer, EvidenceSerializer,
+    IngestionRunSerializer, RelationshipSerializer, SourceSerializer,
+)
 
 
 @api_view(["GET"])
