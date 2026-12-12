@@ -12,7 +12,7 @@ O workflow **NEXO backend checks** executa em Python 3.12 e, na execução valid
 6. aplicação de todas as migrações em banco SQLite descartável;
 7. compilação de todos os módulos Python com `compileall`;
 8. verificação de segurança de produção com `python manage.py check --deploy`, usando configuração de CI;
-9. execução de **123 testes automatizados**, concluídos em aproximadamente 9 segundos.
+9. execução de **124 testes automatizados**, concluídos em aproximadamente 9 segundos.
 
 ## Cobertura exercitada
 
