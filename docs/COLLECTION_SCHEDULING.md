@@ -13,7 +13,7 @@ Na raiz do repositório:
 Exemplo com IBGE, CGU e TCE-RJ para Itaguaí:
 
 ```powershell
-.\scripts\run-nexo-collections.ps1 -RunIBGE -RunCGU -RunTCE -TceMunicipalities itaguai -TceYear 2026 -TceMaxPages 2 -TceExtended -RunTSEFinance -TseFinanceArchive D:\\Dados\\prestacao_de_contas_eleitorais_candidatos_2026.zip -TseFinanceUF RJ -TseFinanceYear 2026 -RunAnalysis
+.\scripts\run-nexo-collections.ps1 -RunIBGE -RunCGU -RunTCE -TceMunicipalities itaguai -TceYear 2026 -TceMaxPages 2 -TceExtended -RunCamara -CamaraUF RJ -CamaraYear 2026 -CamaraIncludeProposicoes -RunTSEFinance -TseFinanceArchive D:\\Dados\\prestacao_de_contas_eleitorais_candidatos_2026.zip -TseFinanceUF RJ -TseFinanceYear 2026 -RunAnalysis
 ```
 
 O script procura automaticamente o ambiente virtual em .venv\Scripts\python.exe na raiz e em backend\.venv\Scripts\python.exe; se não encontrar, usa python do PATH. A chave CGU deve estar em backend/.env ou no ambiente do processo. O arquivo de ambiente não é copiado nem exibido pelo script.
@@ -25,6 +25,7 @@ Parâmetros relevantes:
 - RunFederalServers: coleta até dez órgãos SIAPE por execução.
 - RunTSE: importa o conjunto eleitoral de candidaturas do ano indicado, com limite padrão de 10.000 registros.
 - RunTSEFinance: importa receitas, despesas contratadas e despesas pagas do ZIP financeiro oficial do TSE. Exige TseFinanceArchive e TseFinanceUF para limitar a ingestão.
+- RunCamara: coleta deputados federais, Cota Parlamentar e, opcionalmente, proposições. Pode limitar por CamaraUF e CamaraMaxDeputies.
 - RunTCE: coleta endpoints estaduais básicos e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
 - TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência; é uma rotina mais longa e deve ser ativada de forma deliberada.
 - RunAnalysis: executa as regras PNCP de concentração por órgão, fornecedores em múltiplos órgãos e redes societárias conectadas a fornecedores.

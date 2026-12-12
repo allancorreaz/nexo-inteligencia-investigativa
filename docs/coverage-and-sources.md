@@ -214,3 +214,13 @@ O comando `analisar_rede_societaria` constrói componentes conectados por relaç
 O comando `importar_financas_tse` importa receitas, despesas contratadas e despesas pagas de candidaturas, a partir dos ZIPs oficiais de prestação de contas. A ingestão pode ser limitada por UF ou identificador de candidatura. CNPJ de doadores/fornecedores PJ é preservado para cruzamento com empresas do PNCP; CPF, dados de gênero/raça, endereços, contatos e dados bancários são descartados. Pessoas físicas não são consolidadas por nome.
 
 O comando `analisar_financiamento_pncp` cruza empresas que receberam receitas ou forneceram serviços a campanhas com empresas fornecedoras em contratos PNCP, incluindo conexões societárias documentadas. O alerta é informativo e não avalia legalidade da doação, influência, contrapartida ou irregularidade. O TSE informa a licença Creative Commons Attribution (CC BY) para o conjunto de prestação de contas.
+
+
+## Câmara dos Deputados — mandatos, cota parlamentar e proposições
+
+O comando `coletar_camara_deputados` consulta a API oficial para identificar deputados por legislatura, registrar mandato eletivo documentado, coletar despesas da Cota Parlamentar e, opcionalmente, proposições de autoria. Fornecedores PJ são relacionados por CNPJ; CPF de fornecedores PF e dados pessoais não necessários são descartados. As datas gerais da legislatura não são apresentadas como datas individuais de exercício. A API informa atualização diária e oferece arquivos históricos de despesas desde 2008. Votações nominais e Senado permanecem fora desta etapa.
+
+
+## Cruzamento da Cota Parlamentar com contratos PNCP
+
+O comando `analisar_cota_pncp` identifica empresas que aparecem como fornecedoras em despesas da Cota Parlamentar e em contratos PNCP, considerando relações societárias/estabelecimento documentadas. O alerta reúne deputados, empresas, contratos, órgãos e evidências. Fornecedores PF não são vinculados por nome; CPF é descartado. A coincidência não demonstra irregularidade, favorecimento, conflito de interesses ou contrapartida.
