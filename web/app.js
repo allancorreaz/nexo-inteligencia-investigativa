@@ -350,6 +350,7 @@ function showCaseDetail(item) {
   const notes = item.notes || [];
   const events = item.events || [];
   document.querySelector("#case-detail-content").innerHTML = `
+    <div class="case-detail-actions"><button type="button" class="case-report-button" data-case-report="${escapeHtml(item.id)}">Baixar dossiê PDF</button></div>
     <div class="case-detail-grid">
       <p><strong>Situação:</strong> ${escapeHtml(statusLabels[item.status] || item.status)}</p>
       <p><strong>Prioridade:</strong> ${escapeHtml(priorityLabels[item.priority] || item.priority)}</p>
@@ -603,6 +604,35 @@ document.querySelector("#new-case").addEventListener("click", () => {
 document.querySelector("#close-case").addEventListener("click", () => document.querySelector("#case-dialog").close());
 document.querySelector("#close-case-detail").addEventListener("click", () => document.querySelector("#case-detail-dialog").close());
 document.querySelector("#case-search").addEventListener("input", () => renderCases(currentCases));
+
+document.querySelector("#case-detail-content").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-case-report]");
+  if (!button || !token) return;
+  button.disabled = true;
+  const caseId = button.dataset.caseReport;
+  try {
+    const response = await fetch(`${API_BASE}/cases/${encodeURIComponent(caseId)}/report/`, {
+      headers: { Authorization: `Token ${token}`, Accept: "application/pdf" },
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || `Falha HTTP ${response.status}`);
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `dossie-${currentCase?.reference || "nexo"}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+  } catch (error) {
+    window.alert("Não foi possível gerar o dossiê: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 document.querySelector("#case-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-case-id]");
