@@ -13,6 +13,7 @@ param(
     [int]$TseLimit = 10000,
     [switch]$RunTCE,
     [switch]$TceExtended,
+    [switch]$RunAnalysis,
     [string[]]$TceMunicipalities = @(),
     [int]$TceYear = (Get-Date).Year,
     [int]$TceMaxPages = 2,
@@ -213,6 +214,19 @@ try {
         if ($TceMunicipalities.Count -eq 0) {
             Write-Warning "Nenhum município informado; endpoints municipais TCE-RJ foram ignorados."
         }
+    }
+
+
+    if ($RunAnalysis) {
+        Invoke-NexoCollector -Name "Análise PNCP — concentração por órgão" -Arguments @(
+            "analisar_concentracao_pncp", "--minimo-contratos", "3"
+        ) | Out-Null
+        Invoke-NexoCollector -Name "Análise PNCP — fornecedor em múltiplos órgãos" -Arguments @(
+            "analisar_rede_fornecedores_pncp", "--minimo-orgaos", "2"
+        ) | Out-Null
+        Invoke-NexoCollector -Name "Análise societária — empresas fornecedoras conectadas" -Arguments @(
+            "analisar_rede_societaria", "--minimo-fornecedores", "2"
+        ) | Out-Null
     }
 
     Write-Host ""
