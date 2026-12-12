@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: vars.NEXO_ENABLE_GITHUB_PAGES == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
