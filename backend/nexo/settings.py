@@ -69,8 +69,39 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.getenv("NEXO_STATIC_ROOT", str(BASE_DIR / "staticfiles"))).expanduser()
+
+OBJECT_STORAGE_BUCKET = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
+OBJECT_STORAGE_REQUIRED = os.getenv("NEXO_REQUIRE_OBJECT_STORAGE", "0") == "1"
+if OBJECT_STORAGE_REQUIRED and not OBJECT_STORAGE_BUCKET:
+    raise ImproperlyConfigured("Armazenamento externo obrigatório: configure AWS_STORAGE_BUCKET_NAME.")
+if OBJECT_STORAGE_BUCKET:
+    required_storage_settings = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_S3_ENDPOINT_URL")
+    missing_storage_settings = [key for key in required_storage_settings if not os.getenv(key)]
+    if missing_storage_settings:
+        raise ImproperlyConfigured(
+            "Configuração S3/R2 incompleta: " + ", ".join(missing_storage_settings)
+        )
+    default_storage = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": OBJECT_STORAGE_BUCKET,
+            "endpoint_url": os.environ["AWS_S3_ENDPOINT_URL"],
+            "access_key": os.environ["AWS_ACCESS_KEY_ID"],
+            "secret_key": os.environ["AWS_SECRET_ACCESS_KEY"],
+            "region_name": os.getenv("AWS_S3_REGION_NAME", "auto"),
+            "default_acl": None,
+            "querystring_auth": True,
+            "file_overwrite": False,
+            "signature_version": "s3v4",
+            "addressing_style": "path",
+            "object_parameters": {"CacheControl": "private, no-store"},
+        },
+    }
+else:
+    default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": default_storage,
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 MEDIA_URL = "/media/"
