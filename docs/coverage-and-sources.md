@@ -46,3 +46,17 @@ Antes de afirmar cobertura de uma categoria, o NEXO deve documentar: órgão res
 5. Ausência de registro não prova ausência de vínculo.
 6. Dados pessoais mascarados devem permanecer mascarados; não tentar reidentificação.
 7. Toda expansão de fonte exige avaliação de base legal, finalidade, necessidade, proporcionalidade, termos e segurança.
+
+
+## Camada de entidades e relacionamentos (em implementação)
+
+O domínio inicial do NEXO agora distingue entidades canônicas de registros de origem:
+
+- entidades tipadas como pessoa, empresa, órgão público, contrato ou outro;
+- identificadores tipados, sempre associados à evidência que os publicou;
+- relacionamentos direcionais, tipados e com período de validade opcional;
+- evidências vinculadas às entidades e obrigatórias no formulário administrativo de relacionamentos;
+- nomes não são únicos e não autorizam fusão automática de homônimos;
+- APIs de consulta são autenticadas e somente leitura nesta etapa.
+
+A existência de uma entidade ou relacionamento significa apenas que há um registro estruturado. A interpretação depende da evidência, da vigência, da fonte e da revisão humana. A camada ainda não realiza resolução automática de identidade nem gera alertas analíticos.

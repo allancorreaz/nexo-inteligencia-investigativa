@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from .models import Evidence, IngestionRun, Municipality, Source, State
+from .models import (
+    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,
+    Relationship, Source, State,
+)
 
 
 @admin.register(Source)
@@ -37,3 +40,37 @@ class MunicipalityAdmin(admin.ModelAdmin):
     list_filter = ("state__abbreviation",)
     search_fields = ("name", "state__name", "state__abbreviation")
     readonly_fields = ("created_at", "updated_at")
+
+
+
+class EntityIdentifierInline(admin.TabularInline):
+    model = EntityIdentifier
+    extra = 0
+    readonly_fields = ("id", "created_at")
+
+
+@admin.register(Entity)
+class EntityAdmin(admin.ModelAdmin):
+    list_display = ("name", "entity_type", "state", "municipality", "is_active")
+    list_filter = ("entity_type", "is_active", "state")
+    search_fields = ("name", "description")
+    filter_horizontal = ("source_evidence",)
+    inlines = (EntityIdentifierInline,)
+    readonly_fields = ("id", "created_at", "updated_at")
+
+
+@admin.register(EntityIdentifier)
+class EntityIdentifierAdmin(admin.ModelAdmin):
+    list_display = ("identifier_type", "value", "entity", "issuer", "source_evidence")
+    list_filter = ("identifier_type", "issuer")
+    search_fields = ("value", "entity__name", "issuer")
+    readonly_fields = ("id", "created_at")
+
+
+@admin.register(Relationship)
+class RelationshipAdmin(admin.ModelAdmin):
+    list_display = ("source_entity", "relationship_type", "target_entity", "status", "valid_from", "valid_to")
+    list_filter = ("relationship_type", "status")
+    search_fields = ("source_entity__name", "target_entity__name", "description")
+    filter_horizontal = ("evidence",)
+    readonly_fields = ("id", "created_at", "updated_at")

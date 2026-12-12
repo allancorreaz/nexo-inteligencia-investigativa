@@ -112,3 +112,118 @@ class Municipality(models.Model):
 
     def __str__(self):
         return f"{self.name}/{self.state.abbreviation}"
+
+
+class Entity(models.Model):
+    """Canonical entity; names are deliberately not unique to avoid unsafe merges."""
+
+    class Type(models.TextChoices):
+        PERSON = "person", "Pessoa"
+        COMPANY = "company", "Empresa"
+        PUBLIC_BODY = "public_body", "Órgão público"
+        CONTRACT = "contract", "Contrato"
+        OTHER = "other", "Outro"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entity_type = models.CharField(max_length=20, choices=Type.choices)
+    name = models.CharField(max_length=300)
+    description = models.TextField(blank=True)
+    municipality = models.ForeignKey(
+        Municipality, on_delete=models.PROTECT, related_name="entities",
+        null=True, blank=True,
+    )
+    state = models.ForeignKey(
+        State, on_delete=models.PROTECT, related_name="entities",
+        null=True, blank=True,
+    )
+    source_evidence = models.ManyToManyField(Evidence, related_name="entities", blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "entity_type"]
+        indexes = [
+            models.Index(fields=["entity_type", "name"], name="core_entity_type_name_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.get_entity_type_display()})"
+
+
+class EntityIdentifier(models.Model):
+    """An identifier asserted by a source; never merge entities from name alone."""
+
+    class Type(models.TextChoices):
+        CNPJ = "cnpj", "CNPJ"
+        ELECTORAL = "electoral", "Identificador eleitoral"
+        IBGE = "ibge", "Código IBGE"
+        OFFICIAL = "official", "Identificador oficial"
+        OTHER = "other", "Outro"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="identifiers")
+    identifier_type = models.CharField(max_length=20, choices=Type.choices)
+    value = models.CharField(max_length=160)
+    issuer = models.CharField(max_length=180, blank=True)
+    source_evidence = models.ForeignKey(Evidence, on_delete=models.PROTECT, related_name="entity_identifiers")
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["identifier_type", "value"]
+        indexes = [
+            models.Index(fields=["identifier_type", "value"], name="core_ident_type_value_idx"),
+            models.Index(fields=["entity", "identifier_type"], name="core_ident_entity_type_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(valid_to__isnull=True) | models.Q(valid_from__isnull=True) | models.Q(valid_to__gte=models.F("valid_from")),
+                name="entity_identifier_valid_dates",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_identifier_type_display()}: {self.value}"
+
+
+class Relationship(models.Model):
+    """A sourced, typed and optionally time-bounded relationship between entities."""
+
+    class Status(models.TextChoices):
+        OBSERVED = "observed", "Documentada na fonte"
+        REVIEWED = "reviewed", "Revisada"
+        REJECTED = "rejected", "Rejeitada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    source_entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="outgoing_relationships")
+    target_entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="incoming_relationships")
+    relationship_type = models.CharField(max_length=80)
+    description = models.TextField(blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OBSERVED)
+    evidence = models.ManyToManyField(Evidence, related_name="relationships")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["relationship_type", "status"], name="core_rel_type_status_idx"),
+            models.Index(fields=["source_entity", "target_entity"], name="core_rel_entities_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(source_entity=models.F("target_entity")),
+                name="relationship_entities_must_differ",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(valid_to__isnull=True) | models.Q(valid_from__isnull=True) | models.Q(valid_to__gte=models.F("valid_from")),
+                name="relationship_valid_dates",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.source_entity} — {self.relationship_type} — {self.target_entity}"
