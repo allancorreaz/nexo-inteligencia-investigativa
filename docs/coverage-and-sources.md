@@ -176,3 +176,10 @@ O comando `propor_resolucao_entidades` gera candidatos somente quando identifica
 Cada candidato preserva as duas evidências que sustentam a correspondência, o identificador, o emissor, a confiança e a justificativa. A fila é consultável em `/api/entity-resolution-candidates/`. Administradores podem registrar uma decisão justificada (`same_entity` ou `distinct_entities`), gerando evento de auditoria.
 
 A decisão não funde registros, não apaga entidades e não propaga vínculos automaticamente. A consolidação de identidades é uma operação futura separada e exige política de reversão e auditoria.
+
+
+## Segunda regra executável: fornecedores em múltiplos órgãos
+
+O comando `analisar_rede_fornecedores_pncp` agrupa contratos PNCP por CNPJ de fornecedor PJ e identifica fornecedores com contratos publicados em dois ou mais órgãos distintos, identificados pelo CNPJ do órgão. O resultado gera alerta informativo, relações fornecedor–órgão e referências às evidências de cada contrato.
+
+A regra não classifica atuação em vários órgãos como irregularidade. Não mede competição, market share, preços, execução financeira ou justificativa legal. A amostra é limitada aos registros coletados e ao limite de evidências configurado. A interpretação exige análise documental e contextual.
