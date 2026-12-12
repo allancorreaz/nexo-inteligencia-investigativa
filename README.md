@@ -23,7 +23,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, cargos/vínculos públicos, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
-## O que ainda não está implementado
+## Grafo investigativo\n\nA página `web/graph.html` permite pesquisar entidades e explorar vizinhanças de relacionamentos documentados. A API autenticada `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` percorre relações em ambas as direções, limita a profundidade a 3 níveis e a quantidade de nós a 200, exclui relações rejeitadas ou sem evidência e retorna fonte, URL, hash e data das evidências. A proximidade no grafo não implica causalidade nem irregularidade.\n\n## O que ainda não está implementado
 
 O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. A camada atual estrutura entidades e relações, mas não realiza resolução automática de identidade. O cadastro e a revisão de alertas existem, porém a primeira regra PNCP é apenas descritiva e depende do recorte já coletado. Ainda faltam outras regras validadas, expansão de fontes, armazenamento imutável de arquivos originais e implantação de produção. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
 
