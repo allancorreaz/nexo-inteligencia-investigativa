@@ -17,10 +17,10 @@
       <a class="nav-link active" href="#visao-geral"><span>◫</span> Visão geral</a>
       <a class="nav-link" href="#investigacoes"><span>▣</span> Investigações</a>
       <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count" id="nav-alert-count">0</b></a>
-      <a class="nav-link" href="#entidades"><span>◇</span> Entidades</a>
-      <a class="nav-link" href="#relacionamentos"><span>⌘</span> Relacionamentos</a>
-      <a class="nav-link" href="#fontes"><span>▤</span> Fontes de dados</a>
-      <a class="nav-link" href="#evidencias"><span>▧</span> Evidências</a>
+      <a class="nav-link" href="#base-dados" data-view="entities"><span>◇</span> Entidades</a>
+      <a class="nav-link" href="#base-dados" data-view="relationships"><span>⌘</span> Relacionamentos</a>
+      <a class="nav-link" href="#base-dados" data-view="sources"><span>▤</span> Fontes de dados</a>
+      <a class="nav-link" href="#base-dados" data-view="evidence"><span>▧</span> Evidências</a>
     </nav>
     <div class="sidebar-bottom"><div class="status-dot"></div><span id="api-status" data-state="checking">Verificando API...</span><small>v0.1.1</small></div>
   </aside>
@@ -61,6 +61,23 @@
         <div class="evidence-list" id="evidence-list"><div class="empty-state">Entre para carregar as evidências.</div></div>
         <p class="panel-footnote">SHA-256 identifica o conteúdo canônico armazenado; não comprova, isoladamente, autoria ou veracidade.</p>
       </article>
+    </section>
+    <section class="panel data-explorer" id="base-dados">
+      <div class="panel-heading"><div><span class="eyebrow">CONSULTA DOCUMENTAL</span><h2>Explorar base de dados</h2></div><span class="subtle-tag" id="explorer-total">0 registros</span></div>
+      <div class="explorer-toolbar">
+        <label for="dataset-select">Coleção</label>
+        <select id="dataset-select">
+          <option value="entities">Entidades</option>
+          <option value="relationships">Relacionamentos</option>
+          <option value="sources">Fontes</option>
+          <option value="evidence">Evidências</option>
+          <option value="ingestion-runs">Execuções de coleta</option>
+          <option value="alerts">Alertas</option>
+        </select>
+        <form id="explorer-search-form"><input id="explorer-search" type="search" placeholder="Pesquisar na coleção"><button type="submit" class="login-submit">Pesquisar</button></form>
+      </div>
+      <div class="explorer-table-wrap" id="explorer-table"><div class="empty-state">Entre para consultar os registros.</div></div>
+      <div class="explorer-pagination"><button type="button" id="explorer-prev" disabled>Anterior</button><span id="explorer-page">Página 1</span><button type="button" id="explorer-next" disabled>Próxima</button></div>
     </section>
     <section class="panel investigation-panel" id="investigacoes">
       <div class="panel-heading"><div><span class="eyebrow">GESTÃO DE CASOS</span><h2>Investigações</h2></div><button class="login-submit new-case-button" id="new-case" type="button" hidden>Novo caso +</button></div>
