@@ -58,6 +58,10 @@ python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 python manage.py coletar_pncp --help
 
 # Coletar um recorte de PEPs (requer chave da CGU em backend/.env)
+# Coletar PEPs sem filtro de função (paginação completa)
+python manage.py coletar_peps_cgu --todos
+
+# Ou consultar uma função específica
 python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
 
 # Coletar cadastros CEIS e CNEP (exige chave CGU)
