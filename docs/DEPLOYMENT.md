@@ -71,7 +71,7 @@ chmod +x scripts/backup-nexo.sh
 ./scripts/backup-nexo.sh
 ```
 
-Por padrão, os backups ficam em backups/ com diretório UTC por execução. Para outro destino, defina NEXO_BACKUP_DIR antes de executar. O script não apaga backups antigos. Copie os diretórios para armazenamento externo criptografado, com controle de acesso e retenção. O arquivo .env.production contém segredos e deve ser guardado separadamente em cofre de segredos; não o inclua no backup comum.
+Por padrão, os backups ficam em backups/ com diretório UTC por execução. Para outro destino, defina NEXO_BACKUP_DIR antes de executar. O script não apaga backups antigos. Copie os diretórios para armazenamento externo criptografado, com controle de acesso e retenção. Em host Linux, uma execução diária pode ser agendada pelo cron, por exemplo: `0 2 * * * cd /opt/nexo && ./scripts/backup-nexo.sh >> /var/log/nexo-backup.log 2>&1`. O arquivo .env.production contém segredos e deve ser guardado separadamente em cofre de segredos; não o inclua no backup comum.
 
 O manifesto SHA256SUMS permite verificar integridade dos artefatos antes da restauração. A rotina de backup não substitui teste periódico de restauração em ambiente isolado. Restaure primeiro PostgreSQL e volume de evidências, depois inicie o backend e valide dashboard, downloads e histórico de coletas.
 
