@@ -13,7 +13,7 @@ Na raiz do repositório:
 Exemplo com IBGE, CGU e TCE-RJ para Itaguaí:
 
 ```powershell
-.\scripts\run-nexo-collections.ps1 -RunIBGE -RunCGU -RunTCE -TceMunicipalities itaguai -TceYear 2026 -TceMaxPages 2
+.\scripts\run-nexo-collections.ps1 -RunIBGE -RunCGU -RunTCE -TceMunicipalities itaguai -TceYear 2026 -TceMaxPages 2 -TceExtended
 ```
 
 O script procura automaticamente o ambiente virtual em .venv\Scripts\python.exe na raiz e em backend\.venv\Scripts\python.exe; se não encontrar, usa python do PATH. A chave CGU deve estar em backend/.env ou no ambiente do processo. O arquivo de ambiente não é copiado nem exibido pelo script.
@@ -24,7 +24,8 @@ Parâmetros relevantes:
 - RunCGU: executa PEPs (até 20 páginas) e CEIS/CNEP/CEAF (até 10 páginas).
 - RunFederalServers: coleta até dez órgãos SIAPE por execução.
 - RunTSE: importa o conjunto eleitoral do ano indicado, com limite padrão de 10.000 registros.
-- RunTCE: coleta endpoints estaduais e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
+- RunTCE: coleta endpoints estaduais básicos e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
+- TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência; é uma rotina mais longa e deve ser ativada de forma deliberada.
 - TceMaxPages e TcePageSize: controlam volume TCE-RJ.
 
 Cada coletor registra sua própria execução em IngestionRun. O script grava transcript em logs/coletas/, continua após falhas individuais e retorna código de saída 1 se alguma coleta falhar. Reexecuções são seguras para evidências com hash idêntico.
