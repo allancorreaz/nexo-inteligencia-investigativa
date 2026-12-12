@@ -387,7 +387,7 @@ class Command(BaseCommand):
                 record.get("nomeRazaoSocialFornecedor") or supplier_cnpj,
                 EntityIdentifier.Type.CNPJ,
                 supplier_cnpj,
-                "PNCP — CNPJ de fornecedor",
+                "PNCP",
                 evidence,
             )
             agency = self.resolve_entity(
@@ -395,7 +395,7 @@ class Command(BaseCommand):
                 agency_data.get("razaoSocial") or agency_cnpj,
                 EntityIdentifier.Type.CNPJ,
                 agency_cnpj,
-                "PNCP — CNPJ de órgão contratante",
+                "PNCP",
                 evidence,
             )
             contract = self.resolve_entity(
