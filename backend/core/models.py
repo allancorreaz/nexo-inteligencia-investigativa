@@ -190,6 +190,84 @@ class EntityIdentifier(models.Model):
         return f"{self.get_identifier_type_display()}: {self.value}"
 
 
+class PublicRole(models.Model):
+    """A time-bounded public role or public-status record backed by source evidence."""
+
+    class Category(models.TextChoices):
+        ELECTED_MANDATE = "elected_mandate", "Mandato eletivo"
+        POLITICAL_APPOINTMENT = "political_appointment", "Cargo político"
+        COMMISSIONED_POSITION = "commissioned_position", "Cargo comissionado"
+        CAREER_POSITION = "career_position", "Cargo efetivo/de carreira"
+        TEMPORARY_POSITION = "temporary_position", "Vínculo temporário"
+        MILITARY_LINK = "military_link", "Vínculo militar"
+        PUBLIC_FUNCTION = "public_function", "Função pública"
+        OUTSOURCED_SERVICE = "outsourced_service", "Vínculo terceirizado publicado"
+        CANDIDACY = "candidacy", "Candidatura"
+        ELECTED_RESULT = "elected_result", "Resultado eleitoral: eleito"
+        SUBSTITUTE_RESULT = "substitute_result", "Resultado eleitoral: suplente"
+        PEP_CLASSIFICATION = "pep_classification", "Classificação PEP"
+        CONTRACT_MANAGER = "contract_manager", "Gestor de contrato"
+        CONTRACT_INSPECTOR = "contract_inspector", "Fiscal de contrato"
+        BUDGET_AUTHORITY = "budget_authority", "Ordenador de despesa"
+        BOARD_MEMBER = "board_member", "Membro de conselho"
+        OTHER = "other", "Outro vínculo público"
+
+    class Status(models.TextChoices):
+        DOCUMENTED = "documented", "Documentado na fonte"
+        REVIEWED = "reviewed", "Revisado"
+        REJECTED = "rejected", "Rejeitado"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    person = models.ForeignKey(
+        Entity, on_delete=models.PROTECT, related_name="public_roles",
+    )
+    organization = models.ForeignKey(
+        Entity, on_delete=models.PROTECT, related_name="organization_public_roles",
+        null=True, blank=True,
+    )
+    role_name = models.CharField(max_length=240)
+    category = models.CharField(max_length=32, choices=Category.choices)
+    appointment_type = models.CharField(max_length=160, blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.DOCUMENTED,
+    )
+    evidence = models.ManyToManyField(Evidence, related_name="public_roles")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-valid_from", "person__name", "role_name"]
+        indexes = [
+            models.Index(fields=["category", "status"], name="core_pubrole_cat_status_idx"),
+            models.Index(fields=["person", "valid_from"], name="core_pubrole_person_start_idx"),
+            models.Index(fields=["organization", "valid_from"], name="core_pubrole_org_start_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(valid_to__isnull=True)
+                | models.Q(valid_from__isnull=True)
+                | models.Q(valid_to__gte=models.F("valid_from")),
+                name="public_role_valid_dates",
+            ),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.person_id and self.person.entity_type != Entity.Type.PERSON:
+            raise ValidationError({"person": "O titular do vínculo deve ser uma entidade do tipo pessoa."})
+        if self.organization_id and self.organization.entity_type != Entity.Type.PUBLIC_BODY:
+            raise ValidationError({"organization": "A organização deve ser uma entidade do tipo órgão público."})
+        if self.valid_from and self.valid_to and self.valid_to < self.valid_from:
+            raise ValidationError({"valid_to": "A data final não pode anteceder a data inicial."})
+
+    def __str__(self):
+        return f"{self.person.name} — {self.role_name}"
+
+
 class Relationship(models.Model):
     """A sourced, typed and optionally time-bounded relationship between entities."""
 
