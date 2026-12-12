@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
