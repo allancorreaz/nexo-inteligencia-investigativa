@@ -228,7 +228,7 @@ function showCaseDetail(item) {
 }
 
 async function loadDashboard() {
-  const [dashboard, sources, evidence, entities, relationships] = await Promise.all([
+  const [dashboard, sources, evidence, entities, relationships, alerts, cases] = await Promise.all([
     api("/dashboard/"),
     api("/sources/?page_size=6"),
     api("/evidence/?page_size=5"),
