@@ -192,10 +192,11 @@ class Command(BaseCommand):
             return ""
 
     def save_record(self, source, run, parsed, source_url, source_file, row_number, competence):
-        canonical = canonical_json_bytes(parsed)
+        archived_record = {**parsed, "competencia": competence}
+        canonical = canonical_json_bytes(archived_record)
         digest = hashlib.sha256(canonical).hexdigest()
         metadata = {
-            "record": parsed,
+            "record": archived_record,
             "connector": "Receita Federal — Dados Abertos CNPJ (QSA)",
             "connector_version": CONNECTOR_VERSION,
             "competencia": competence,
@@ -310,9 +311,15 @@ class Command(BaseCommand):
         if matches:
             company = matches[0].entity
         else:
+            existing_branch = EntityIdentifier.objects.filter(
+                identifier_type=EntityIdentifier.Type.CNPJ,
+                value__startswith=cnpj_base,
+                entity__entity_type=Entity.Type.COMPANY,
+            ).select_related("entity").first()
+            inferred_name = name or (existing_branch.entity.name if existing_branch else None)
             company = Entity.objects.create(
                 entity_type=Entity.Type.COMPANY,
-                name=str(name or f"Empresa — CNPJ base {cnpj_base}")[:300],
+                name=str(inferred_name or f"Empresa — CNPJ base {cnpj_base}")[:300],
                 description=(
                     "Entidade raiz de pessoa jurídica identificada pelo CNPJ-base de oito posições "
                     "na base pública QSA da Receita Federal."
