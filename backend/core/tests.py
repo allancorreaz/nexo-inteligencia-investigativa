@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -344,3 +345,95 @@ class TSECandidateIngestionTests(TestCase):
         self.assertEqual(Evidence.objects.filter(source__name="TSE — Dados Abertos de Candidaturas").count(), 1)
         self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
+
+
+from django.test import override_settings
+from .management.commands.coletar_servidores_federais import Command as FederalServantsCommand
+
+
+class FederalServantsIngestionTests(TestCase):
+    def setUp(self):
+        self.server_record = {
+            "servidor": {
+                "idServidorAposentadoPensionista": 445566,
+                "pessoa": {
+                    "id": 999,
+                    "nome": "Servidor Público Exemplo",
+                    "cpfFormatado": "***.123.456-**",
+                },
+                "situacao": "Ativo",
+                "tipoServidor": "Civil",
+                "orgaoServidorLotacao": {"codigo": "123", "nome": "Órgão Exemplo"},
+                "orgaoServidorExercicio": {"codigo": "123", "nome": "Órgão Exemplo"},
+                "funcao": {"codigoFuncaoCargo": "FCE-1", "descricaoFuncaoCargo": "Função de exemplo"},
+            },
+            "fichasCargoEfetivo": [{
+                "cargo": "Analista",
+                "orgaoExercicio": "Órgão Exemplo",
+                "dataIngressoCargo": "01/02/2020",
+                "situacaoServidor": "Ativo",
+                "regimeJuridico": "Estatutário",
+                "cpfDescaracterizado": "***.123.456-**",
+                "matriculaDescaracterizada": "****123",
+            }],
+            "fichasFuncao": [{
+                "funcao": "Chefe de Divisão",
+                "orgaoExercicio": "Órgão Exemplo",
+                "dataIngressoFuncao": "01/03/2022",
+                "situacaoServidor": "Ativo",
+                "cpfDescaracterizado": "***.123.456-**",
+            }],
+            "fichasMilitar": [],
+        }
+
+    def fake_get_json(self, path, params, api_key, timeout, pause):
+        if path == "/orgaos-siape":
+            return [{"codigo": "123", "descricao": "Órgão Exemplo"}] if params["pagina"] == 1 else []
+        if path == "/servidores":
+            if params.get("orgaoServidorLotacao") == "123" and params["pagina"] == 1:
+                return [self.server_record]
+            return []
+        raise AssertionError(f"Endpoint inesperado: {path}")
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_import_creates_person_roles_and_minimized_evidence(self):
+        with patch.object(FederalServantsCommand, "get_json", side_effect=self.fake_get_json):
+            FederalServantsCommand().handle(
+                orgao=None, todos_orgaos=True, limite_orgaos=1,
+                max_paginas=1, limite_registros=0, vinculo="lotacao",
+                pausa=0, timeout=30,
+            )
+
+        source = Source.objects.get(name="Portal da Transparência — Servidores do Poder Executivo Federal")
+        evidence = Evidence.objects.get(source=source)
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        identifier = EntityIdentifier.objects.get(entity=person)
+        self.assertEqual(identifier.value, "445566")
+        self.assertEqual(person.name, "Servidor Público Exemplo")
+        self.assertEqual(Relationship.objects.filter(source_entity=person).count(), 2)
+        self.assertNotIn("cpfFormatado", evidence.metadata["record"])
+        self.assertNotIn("cpfDescaracterizado", str(evidence.metadata))
+        self.assertNotIn("matriculaDescaracterizada", str(evidence.metadata))
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_repeated_import_does_not_duplicate_evidence_or_relationships(self):
+        with patch.object(FederalServantsCommand, "get_json", side_effect=self.fake_get_json):
+            command = FederalServantsCommand()
+            for _ in range(2):
+                command.handle(
+                    orgao=None, todos_orgaos=True, limite_orgaos=1,
+                    max_paginas=1, limite_registros=0, vinculo="lotacao",
+                    pausa=0, timeout=30,
+                )
+        self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Servidores do Poder Executivo Federal").count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="ocupa_cargo_efetivo").count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="exerce_funcao").count(), 1)
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="")
+    def test_import_requires_api_key(self):
+        with self.assertRaises(CommandError):
+            FederalServantsCommand().handle(
+                orgao="123", todos_orgaos=False, limite_orgaos=1,
+                max_paginas=1, limite_registros=0, vinculo="lotacao",
+                pausa=0, timeout=30,
+            )

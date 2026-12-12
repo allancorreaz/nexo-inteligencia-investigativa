@@ -60,6 +60,12 @@ python manage.py coletar_pncp --help
 # Coletar um recorte de PEPs (requer chave da CGU em backend/.env)
 python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
 
+# Coletar servidores federais de um órgão SIAPE específico (exige chave CGU)
+python manage.py coletar_servidores_federais --orgao 26276 --vinculo ambos
+
+# Coletar todos os órgãos SIAPE (operação longa; limite 10 por padrão)
+python manage.py coletar_servidores_federais --todos-orgaos --limite-orgaos 10
+
 # Analisar a amostra PNCP já armazenada (limite padrão: 3 contratos por fornecedor/órgão)
 python manage.py analisar_concentracao_pncp --minimo-contratos 3
 ```

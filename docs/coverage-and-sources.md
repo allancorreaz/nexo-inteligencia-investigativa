@@ -93,3 +93,20 @@ O conector `coletar_candidaturas_tse` importa o arquivo CSV nacional de candidat
 Cada candidatura é registrada como pessoa + identificador eleitoral (ano e código de candidatura) + relação `candidatou_se` com uma representação do cargo/unidade/ano. **Candidatura não significa eleição nem exercício de mandato.** O status eleitoral publicado permanece na evidência para interpretação contextual.
 
 A coleta usa o catálogo oficial de Dados Abertos do TSE e o arquivo ZIP da eleição selecionada. O conjunto de 2026 declara escopo Brasil, licença Creative Commons Atribuição e atualização quatro vezes ao dia durante a publicação ativa. A disponibilidade de cada campo e a cobertura histórica dependem do conjunto/ano.
+
+
+## Portal da Transparência — servidores do Poder Executivo Federal
+
+O comando `coletar_servidores_federais` consulta os endpoints oficiais de órgãos SIAPE e cadastro de servidores. Permite coletar um órgão por vez (`--orgao`) ou percorrer a lista de órgãos (`--todos-orgaos`). Por segurança operacional, a coleta nacional é limitada a dez órgãos por padrão; `--limite-orgaos 0` remove esse limite e pode gerar uma execução longa, sujeita aos limites da API.
+
+O conector estrutura:
+- pessoa vinculada a identificador interno SIAPE/Portal da Transparência;
+- órgão de lotação e órgão de exercício;
+- ficha de cargo efetivo;
+- ficha de função/cargo de confiança;
+- ficha de vínculo militar, quando publicada;
+- evidências associadas a cada vínculo.
+
+**Minimização:** não armazena CPF, CPF mascarado, matrícula, remuneração, dados de pensionistas/representantes ou dados familiares. Os campos funcionais selecionados são armazenados com hash canônico e contexto da consulta.
+
+**Escopo:** somente servidores do Poder Executivo Federal cobertos pelo cadastro SIAPE. Isso não cobre automaticamente Legislativo, Judiciário, estados, municípios, terceirizados ou todos os ocupantes de cargos políticos. A existência de uma ficha não prova, isoladamente, exercício atual; datas e situação devem ser verificadas na evidência. A API exige chave no cabeçalho `chave-api-dados`, configurada por `PORTAL_TRANSPARENCIA_API_KEY`.
