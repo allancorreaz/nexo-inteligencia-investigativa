@@ -201,7 +201,7 @@ A regra não classifica atuação em vários órgãos como irregularidade. Não 
 
 ## Dossiês investigativos
 
-O endpoint autenticado `GET /api/cases/{id}/report/` gera PDF com objetivo, hipótese, escopo, metodologia, conclusão, limitações, entidades, relações, alertas, evidências, notas e eventos de auditoria do caso. Casos classificados como restritos permanecem invisíveis a usuários que não sejam staff. O dossiê inclui referências de origem e hashes, além de ressalva explícita de que alertas e hipóteses não são provas ou conclusões de culpa.
+O endpoint autenticado `GET /api/cases/{id}/report/` gera PDF com objetivo, hipótese, escopo, metodologia, conclusão, limitações, entidades, identificadores públicos, cargos/vínculos, relações, alertas, evidências, notas e eventos de auditoria do caso. Casos classificados como restritos permanecem invisíveis a usuários que não sejam staff. O dossiê inclui referências de origem e hashes, além de ressalva explícita de que alertas e hipóteses não são provas ou conclusões de culpa.
 
 
 ## Análise de redes societárias
