@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
 
 from .management.commands.coletar_ibge import Command as IBGECommand
+from .management.commands.registrar_fontes_publicas import Command as SourceCatalogCommand, SOURCE_CATALOG
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
@@ -1001,3 +1002,25 @@ class PublicRoleRegistryTests(TestCase):
         from django.core.exceptions import ValidationError
         with self.assertRaises(ValidationError):
             invalid.full_clean()
+
+
+class PublicSourceCatalogTests(TestCase):
+    def test_catalog_registration_is_idempotent_and_preserves_existing_source_state(self):
+        existing_name = SOURCE_CATALOG[0]["name"]
+        existing = Source.objects.create(
+            name=existing_name,
+            status=Source.Status.ACTIVE,
+            terms_reviewed=True,
+        )
+        command = SourceCatalogCommand()
+        command.handle()
+        command.handle()
+
+        self.assertEqual(Source.objects.count(), len(SOURCE_CATALOG))
+        existing.refresh_from_db()
+        self.assertEqual(existing.status, Source.Status.ACTIVE)
+        self.assertTrue(existing.terms_reviewed)
+        self.assertEqual(
+            Source.objects.filter(status=Source.Status.PREPARATION).count(),
+            len(SOURCE_CATALOG) - 1,
+        )
