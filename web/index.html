@@ -69,6 +69,7 @@
         <select id="dataset-select">
           <option value="entities">Entidades</option>
           <option value="public-roles">Cargos e vínculos públicos</option>
+          <option value="entity-resolution-candidates">Revisão de identidade</option>
           <option value="relationships">Relacionamentos</option>
           <option value="sources">Fontes</option>
           <option value="evidence">Evidências</option>
@@ -126,6 +127,16 @@
     <form id="case-note-form" class="workflow-form" hidden>
       <label for="case-note-body">Adicionar nota ao histórico</label><textarea id="case-note-body" name="body" rows="3" required></textarea>
       <button type="submit" class="login-submit">Registrar nota</button>
+    </form>
+  </dialog>
+  <dialog id="resolution-review-dialog" class="login-dialog">
+    <div class="dialog-heading"><span class="eyebrow">REVISÃO DE IDENTIDADE</span><button type="button" class="dialog-close" id="close-resolution" aria-label="Fechar">×</button></div>
+    <h2 id="resolution-review-title"></h2><div id="resolution-review-context"></div>
+    <form id="resolution-review-form" class="workflow-form">
+      <label for="resolution-review-status">Conclusão da revisão</label><select id="resolution-review-status" name="status"><option value="same_entity">Confirmar mesma entidade</option><option value="distinct_entities">Confirmar entidades distintas</option></select>
+      <label for="resolution-review-note">Justificativa obrigatória</label><textarea id="resolution-review-note" name="note" rows="4" required></textarea>
+      <p id="resolution-review-error" class="login-error" role="alert" hidden></p>
+      <button type="submit" class="login-submit">Registrar decisão</button>
     </form>
   </dialog>
   <script src="./app.js"></script>
