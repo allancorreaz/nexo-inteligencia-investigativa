@@ -233,6 +233,9 @@ class PublicRole(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.DOCUMENTED,
     )
+    primary_evidence = models.ForeignKey(
+        Evidence, on_delete=models.PROTECT, related_name="primary_public_roles",
+    )
     evidence = models.ManyToManyField(Evidence, related_name="public_roles")
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
