@@ -500,6 +500,35 @@ class CGUSanctionsIngestionTests(TestCase):
             "detalhamentoPublicacao": "Detalhe público",
             "numeroProcesso": "00000.000001/2024-00",
         }
+        self.ceaf_record = {
+            "id": 9003,
+            "dataPublicacao": "15/06/2025",
+            "dataReferencia": "01/06/2025",
+            "punicao": {
+                "nomePunido": "Servidor Expulso Exemplo",
+                "cpfPunidoFormatado": "***.123.456-**",
+                "portaria": "Portaria 123/2025",
+                "processo": "00000.000003/2025-00",
+                "paginaDOU": "10",
+                "secaoDOU": "2",
+            },
+            "tipoPunicao": {"descricao": "Demissão"},
+            "pessoa": {
+                "id": 789,
+                "nome": "Servidor Expulso Exemplo",
+                "tipo": "FISICA",
+                "cpfFormatado": "***.123.456-**",
+            },
+            "orgaoLotacao": {
+                "nome": "Órgão Federal Exemplo",
+                "sigla": "OFE",
+                "siglaDaPasta": "MEX",
+            },
+            "cargoEfetivo": "Analista",
+            "codigoCargoComissao": "DAS-4",
+            "cargoComissao": "Diretor",
+            "fundamentacao": [{"descricao": "Fundamento legal"}],
+        }
         self.cnep_record = {
             "id": 8002,
             "dataInicioSancao": "10/03/2025",
@@ -522,6 +551,8 @@ class CGUSanctionsIngestionTests(TestCase):
             return [self.ceis_record]
         if path == "/cnep":
             return [self.cnep_record]
+        if path == "/ceaf":
+            return [self.ceaf_record]
         raise AssertionError(f"Endpoint inesperado: {path}")
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
@@ -617,3 +648,23 @@ class PEPIngestionTests(TestCase):
                 descricao_funcao=None, todos=False, pagina_inicial=1,
                 max_paginas=1, limite_registros=0, pausa=0, timeout=30,
             )
+
+
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_ceaf_import_preserves_public_role_and_excludes_cpf(self):
+        with patch.object(SanctionsCommand, "get_json", side_effect=self.fake_get_json):
+            SanctionsCommand().handle(
+                tipo="ceaf", max_paginas=1, limite_registros=0,
+                pausa=0, timeout=30,
+            )
+        evidence = Evidence.objects.get(source__name="Portal da Transparência — CEAF")
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        relationship = Relationship.objects.get(relationship_type="consta_no_ceaf")
+        self.assertEqual(person.name, "Servidor Expulso Exemplo")
+        self.assertIsNone(relationship.valid_from)
+        self.assertIn("Analista", relationship.description)
+        self.assertIn("Diretor", relationship.description)
+        self.assertNotIn("cpfFormatado", str(evidence.metadata))
+        self.assertNotIn("cpfPunidoFormatado", str(evidence.metadata))
+        self.assertIn("Portaria 123/2025", str(evidence.metadata))
