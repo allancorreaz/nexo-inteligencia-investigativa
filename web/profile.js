@@ -9,7 +9,7 @@
   let token = null;
   let selectedId = null;
   const kinds = { person: "Pessoa", company: "Empresa", public_body: "Órgão público", contract: "Contrato", other: "Outro" };
-  const relationLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por" };
+  const relationLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por", doou_para: "Doou para campanha", forneceu_para_campanha: "Fornecedor de campanha" };
   const labels = { pep_classification: "Classificação PEP", candidacy: "Candidatura", elected_result: "Resultado eleitoral: eleito", substitute_result: "Resultado eleitoral: suplente", career_position: "Cargo efetivo/de carreira", commissioned_position: "Cargo comissionado", political_appointment: "Cargo político", public_function: "Função pública", military_link: "Vínculo militar", temporary_position: "Vínculo temporário", outsourced_service: "Vínculo terceirizado publicado", elected_mandate: "Mandato eletivo" };
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   function safeUrl(value) {
