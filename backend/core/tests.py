@@ -439,20 +439,6 @@ class FederalServantsIngestionTests(TestCase):
             )
 
 
-    def test_tse_marks_substitute_without_claiming_current_office(self):
-        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive("SUPLENTE")):
-            TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
-        relationship = Relationship.objects.get(relationship_type="suplente_para")
-        self.assertIn("SUPLENTE", relationship.description)
-        self.assertIn("Candidatura:", relationship.target_entity.name)
-
-    def test_non_elected_candidate_remains_only_a_candidate(self):
-        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive("NÃO ELEITO")):
-            TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
-        self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
-        self.assertEqual(Relationship.objects.filter(relationship_type="eleito_para").count(), 0)
-
-
 
 class TSECandidateElectionStatusTests(TestCase):
     def make_archive(self, result_status):
