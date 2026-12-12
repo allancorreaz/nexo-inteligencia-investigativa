@@ -61,6 +61,14 @@ SOURCE_CATALOG = (
         "expected_frequency": "Conforme atualização e limites da CGU.",
     },
     {
+        "name": "Receita Federal — Dados Abertos CNPJ (QSA)",
+        "publisher": "Secretaria Especial da Receita Federal do Brasil",
+        "description": "Quadro de Sócios e Administradores do Cadastro Nacional da Pessoa Jurídica; importação seletiva por CNPJ-base com CPF e dados de representantes descartados.",
+        "base_url": "https://www.gov.br/receitafederal/dados",
+        "access_method": "bulk_download",
+        "expected_frequency": "Mensal, conforme publicação da Receita Federal.",
+    },
+    {
         "name": "TCE-RJ — API de Dados Abertos",
         "publisher": "Tribunal de Contas do Estado do Rio de Janeiro",
         "description": "Contratos, licitações, situação funcional, cargos efetivos e terceirizados dos órgãos e municípios jurisdicionados, conforme dados informados pelas unidades.",

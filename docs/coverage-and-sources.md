@@ -14,6 +14,13 @@ O NEXO não deve preencher lacunas com inferências apresentadas como fatos. Cad
 | Portal da Transparência / CGU | Pessoas Expostas Politicamente (PEPs) | Coletor implementado; requer chave de API e filtro | PEP não equivale a todos os servidores, assessores, suplentes ou agentes públicos |
 | IBGE | 27 UFs e municípios | Catálogo territorial implementado | Referência geográfica; não é cadastro de agentes públicos |
 | TCE-RJ | Contratos municipais/estaduais, licitações, licitantes vencedores, situação funcional, terceirizados e cargos efetivos | Coletor implementado por endpoint; execução sob demanda | Abrange dados publicados por jurisdicionados do RJ; completude e consistência dependem das unidades informantes. Licença ODbL. |
+| Receita Federal — QSA | Sócios e administradores de CNPJs selecionados | Importador de arquivos oficiais Socios*.zip, filtrado por CNPJ-base | Importação seletiva; CPF, dados de representantes e faixa etária são descartados. PFs não são consolidadas por nome. |
+
+## Receita Federal — Quadro de Sócios e Administradores (QSA)
+
+O comando `importar_qsa_rfb` processa arquivos oficiais `Socios*.zip` do repositório de dados abertos da Receita Federal. A importação exige CNPJ-base de oito posições e competência mensal, evitando uma ingestão nacional irrestrita de milhões de linhas. Os campos de CPF de sócio pessoa física, CPF de representante, nome de representante e faixa etária são descartados. Para sócio PJ, preserva-se o CNPJ público; pessoas físicas são registradas por evidência individual e não são consolidadas por nome. A relação societária é marcada como observada na competência da base, sem presumir vigência atual.
+
+A RFB publica um layout oficial dos campos QSA. A base é um retrato da competência e pode exigir consulta às tabelas de domínio para interpretar qualificações. O NEXO mantém a evidência e a data de entrada informada, mas não infere percentual de participação ou beneficiário final.
 
 ## TCE-RJ — dados abertos estaduais e municipais
 
