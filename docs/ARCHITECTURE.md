@@ -230,34 +230,34 @@ Toda falha de coleta deve indicar fonte, execução, etapa e causa conhecida. Da
 
 ## 9. Estado das fases e evolução
 
-### Fase 0 — Fundação <badge>Implementada</badge>
+### Fase 0 — Fundação — Implementada
 - repositório, documentação, convenções, ambiente local;
 - configuração segura e testes automatizados;
 - modelo inicial de fontes, coletas e evidências.
 
-### Fase 1 — Primeiro fluxo vertical <badge>Implementada</badge>
+### Fase 1 — Primeiro fluxo vertical — Implementada
 - selecionar uma fonte pública com API/documentação estável;
 - implementar um conector;
 - preservar resposta original e hash;
 - normalizar um conjunto pequeno de registros;
 - expor consulta e proveniência pela API.
 
-### Fase 2 — Entidades e relações <badge>Implementada parcialmente</badge>
+### Fase 2 — Entidades e relações — Implementada parcialmente
 - introduzir resolução cautelosa;
 - modelar relações temporais;
 - permitir revisão manual e correções auditáveis.
 
-### Fase 3 — Primeiras análises <badge>Implementada parcialmente</badge>
+### Fase 3 — Primeiras análises — Implementada parcialmente
 - implementar poucas regras transparentes;
 - testar com dados históricos e casos conhecidos;
 - medir falsos positivos e limitações;
 - criar alertas neutros e explicáveis.
 
-### Fase 4 — Gestão de casos <badge>Implementada</badge>
+### Fase 4 — Gestão de casos — Implementada
 - timeline, evidências, notas, revisão e exportação;
 - controles de acesso e trilha de auditoria.
 
-### Fase 5 — Expansão nacional <badge>Em evolução</badge>
+### Fase 5 — Expansão nacional — Em evolução
 - adicionar fontes gradualmente;
 - medir qualidade, cobertura e custo;
 - escalar componentes somente quando necessário;
