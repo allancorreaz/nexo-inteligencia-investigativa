@@ -5,7 +5,10 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
-from .models import (\n    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,\n    EntityIdentifier, Evidence, IngestionRun, Relationship, Source,\n)
+from .models import (
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    EntityIdentifier, Evidence, IngestionRun, Relationship, Source,
+)
 from .serializers import (
     EntityIdentifierSerializer, EntitySerializer, EvidenceSerializer,
     IngestionRunSerializer, RelationshipSerializer, SourceSerializer,
