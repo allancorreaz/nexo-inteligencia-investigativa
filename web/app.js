@@ -224,7 +224,8 @@ function showCaseDetail(item) {
   updateForm.elements.status.value = item.status;
   updateForm.elements.priority.value = item.priority;
   document.querySelector("#case-note-body").value = "";
-  document.querySelector("#case-detail-dialog").showModal();
+  const detailDialog = document.querySelector("#case-detail-dialog");
+  if (!detailDialog.open) detailDialog.showModal();
 }
 
 async function loadDashboard() {
