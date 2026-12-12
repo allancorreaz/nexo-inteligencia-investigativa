@@ -1,10 +1,10 @@
 # NEXO — Arquitetura do Sistema
 
-> Documento de arquitetura inicial. As decisões aqui registradas são propostas técnicas sujeitas a validação por protótipos, requisitos legais, disponibilidade das fontes e testes de carga.
+> Documento de arquitetura e evolução. Este texto combina a arquitetura implementada com a arquitetura-alvo. O estado operacional e as limitações comprovadas estão em [README.md](../README.md) e [coverage-and-sources.md](coverage-and-sources.md).
 
 ## 1. Objetivo arquitetural
 
-O NEXO será uma plataforma de inteligência investigativa baseada em dados públicos e verificáveis. Seu trabalho é coletar, preservar, normalizar, relacionar e analisar informações para produzir **pistas explicáveis para revisão humana**.
+O NEXO é uma plataforma em evolução para coleta, preservação, organização e análise de dados públicos oficiais e verificáveis. Seu trabalho é coletar, preservar, normalizar, relacionar e analisar informações para produzir **pistas explicáveis para revisão humana**.
 
 O sistema não determina culpa, não substitui autoridades ou profissionais de investigação e não deve apresentar correlações como prova de ilícito.
 
@@ -23,18 +23,18 @@ O sistema não determina culpa, não substitui autoridades ou profissionais de i
 
 ## 3. Visão de alto nível
 
-A arquitetura será organizada em módulos com contratos claros:
+A arquitetura lógica está organizada nos módulos abaixo; o grau de implementação varia e as limitações estão descritas neste documento:
 
 - **Source Registry:** catálogo de fontes, endpoints, formatos, periodicidade, licenças/termos, limites e responsáveis.
 - **Ingestion Engine:** conectores para APIs, arquivos e publicações oficiais; agendamento, paginação, retentativas e controle de checkpoint.
-- **Raw Evidence Store:** preservação de arquivos e respostas originais, com hash SHA-256, metadados de coleta e política de retenção.
-- **Normalization Pipeline:** validação de schema, padronização de datas, documentos, moedas, endereços e códigos; manutenção do valor original.
-- **Entity Resolution:** resolução probabilística e auditável de pessoas jurídicas, órgãos, contratos e, quando justificável, pessoas naturais.
-- **Relationship Layer:** relações temporais e tipadas entre entidades, sempre vinculadas a evidências.
-- **Analytical Engine:** regras determinísticas, estatística descritiva e detecção de anomalias; resultados reproduzíveis e explicáveis.
+- **Evidence Archive:** armazenamento privado de representações JSON canônicas dos registros selecionados, com SHA-256, metadados de coleta e verificação no download. Não é cópia byte a byte da resposta HTTP ou do documento original.
+- **Normalização por conector:** seleção e padronização dos campos necessários em cada importador, mantendo referência à evidência e descartando dados pessoais desnecessários. Ainda não existe um pipeline genérico de schema para todas as fontes.
+- **Entity Resolution:** geração de candidatos por correspondência exata de identificadores oficiais suportados, com evidências de ambos os lados e revisão administrativa justificada. Não há resolução probabilística nem fusão automática.
+- **Relationship Layer:** relações tipadas, direcionais e opcionalmente temporais, vinculadas a evidências e com estado documentado/revisado/rejeitado.
+- **Analytical Engine:** regras determinísticas e descritivas para concentração PNCP, fornecedores em múltiplos órgãos, redes societárias QSA, cruzamentos TSE/PNCP e Cota Parlamentar/PNCP. Não há modelo preditivo nem classificação automática de ilícitos.
 - **Case Management:** revisão, triagem, anotação, contestação, histórico e exportação de dossiês com referências.
 - **API e Interface:** consulta, visualização de relações, timelines, alertas e gestão de fontes.
-- **Observability & Governance:** logs, métricas, auditoria, qualidade dos dados, custos e conformidade.
+- **Observability & Governance:** execuções de coleta, contagens, erros, health check, painel e trilhas de auditoria. Métricas avançadas, monitoramento de custos e SLOs ainda dependem da infraestrutura de implantação.
 
 Fluxo lógico:
 
@@ -60,7 +60,7 @@ Uma fonte não deve ser ativada antes de sua forma de acesso e suas condições 
 
 ### 4.2 Ingestion Engine
 
-Responsável por obter dados sem alterar a evidência original.
+Responsável por obter registros públicos, selecionar campos necessários e preservar a representação canônica resultante. O NEXO não afirma preservar os bytes originais das respostas HTTP.
 
 Requisitos:
 - conectores isolados por fonte;
@@ -75,7 +75,7 @@ A coleta deve respeitar políticas de acesso, robots/termos aplicáveis, limites
 
 ### 4.3 Raw Evidence Store
 
-Armazena o conteúdo original obtido, sem sobrescrever versões anteriores.
+Armazena o JSON canônico do registro selecionado pelo conector. O arquivo arquivado corresponde ao hash SHA-256 registrado; isso detecta alteração do arquivo canônico, mas não comprova autoria ou veracidade da publicação original.
 
 Metadados mínimos:
 - `evidence_id`;
@@ -89,11 +89,11 @@ Metadados mínimos:
 - execução de coleta associada;
 - estado de validação e política de retenção.
 
-O hash permite verificar integridade; não prova, isoladamente, autoria ou veracidade do documento. A evidência deve preservar contexto e cadeia de transformações.
+O hash permite verificar integridade da representação canônica arquivada; não prova, isoladamente, autoria ou veracidade do documento de origem. A evidência mantém fonte, URL, data, identificador externo e versão do conector quando disponível.
 
 ### 4.4 Normalization Pipeline
 
-Converte formatos heterogêneos em estruturas internas consistentes, mantendo:
+Cada conector converte o formato da fonte em campos selecionados e estruturas internas consistentes, mantendo:
 - valor bruto;
 - valor normalizado;
 - regra e versão de transformação;
@@ -106,12 +106,12 @@ Datas devem manter fuso/precisão conhecidos. Valores monetários devem registra
 
 O sistema não deve assumir que registros com nomes iguais representam a mesma entidade.
 
-Estratégia inicial:
+Estratégia implementada nesta etapa:
 1. correspondência exata por identificador oficial confiável, quando disponível;
-2. combinação de atributos independentes e compatíveis;
-3. pontuação de confiança acompanhada dos fatores que contribuíram;
-4. revisão humana para casos ambíguos ou de alto impacto;
-5. histórico de fusões, separações e correções, com possibilidade de reversão.
+2. geração de candidatos somente por identificadores exatos suportados e compatíveis;
+3. armazenamento das evidências, emissor, confiança e justificativa;
+4. revisão administrativa com decisão e justificativa auditadas;
+5. nenhuma fusão, exclusão ou propagação automática de vínculos.
 
 Não realizar fusão automática de pessoas naturais com base apenas em nome, município, parentesco alegado ou coincidência contextual. Identificadores pessoais devem ser minimizados e protegidos.
 
@@ -127,20 +127,13 @@ Exemplos de tipos:
 - pagamento está associado a contrato/empenho;
 - registro menciona determinada entidade.
 
-Toda relação deve conter:
-- entidade de origem e destino;
-- tipo de relação;
-- período de validade, quando conhecido;
-- evidência(s) que sustentam a relação;
-- método de extração;
-- confiança/qualidade e limitações;
-- estado de revisão.
+Toda relação implementada contém entidade de origem e destino, tipo, evidências, estado e período de validade opcional. Método, confiança e limitações são documentados no contexto da regra/registro quando aplicável; ainda não são campos universais do modelo Relationship.
 
 Uma aresta no grafo significa que há uma relação documentada ou inferida segundo método declarado; não significa irregularidade.
 
 ### 4.7 Analytical Engine
 
-Começar com regras transparentes e indicadores descritivos antes de modelos complexos.
+A implementação atual prioriza regras transparentes e indicadores descritivos. Regras disponíveis incluem concentração de contratos por fornecedor/órgão, fornecedores em múltiplos órgãos, redes societárias conectadas a fornecedores PNCP, cruzamentos de prestação de contas TSE/PNCP e Cota Parlamentar/PNCP.
 
 Cada regra deve possuir:
 - identificador e versão;
@@ -175,40 +168,34 @@ Um caso reúne perguntas, entidades, eventos, evidências e análises. Deve perm
 
 ## 5. Modelo de dados inicial
 
-PostgreSQL será a fonte de verdade transacional. O primeiro modelo conceitual inclui:
+O modelo implementado inclui:
 
-- `sources`: cadastro e política das fontes;
-- `ingestion_runs`: execuções de coleta;
-- `raw_evidence`: metadados e localização do conteúdo preservado;
-- `normalized_records`: registros normalizados e vínculo com evidências;
-- `entities`: entidades canônicas;
-- `entity_identifiers`: identificadores tipados, com origem e validade;
-- `entity_matches`: candidatos, pontuações e decisões de resolução;
-- `relationships`: relações tipadas, temporais e rastreáveis;
-- `analytical_rules`: regras e versões;
-- `analysis_runs`: execuções analíticas;
-- `alerts`: resultados para triagem;
-- `cases`, `case_items`, `case_notes`: gestão de casos;
-- `audit_events`: trilha de auditoria.
+- `Source`, `IngestionRun` e `Evidence`: catálogo, execuções e evidências;
+- `State` e `Municipality`: território IBGE;
+- `Entity`, `EntityIdentifier` e `EntityResolutionCandidate`: entidades, identificadores e fila de revisão;
+- `PublicRole` e `Relationship`: vínculos públicos e relações documentadas;
+- `AnalysisRule`, `AnalysisRun`, `Alert` e `AlertReviewEvent`: regras, execuções, alertas e revisão;
+- `InvestigationCase`, `CaseNote` e `CaseEvent`: casos, notas append-only e auditoria.
 
 As tabelas devem usar chaves estáveis, timestamps UTC, restrições de integridade e índices orientados às consultas reais. Dados de origem e dados derivados não devem ser confundidos.
 
 ## 6. Persistência e tecnologias
 
-### Decisão inicial
+### Stack implementada
 
-- **Python 3.12:** linguagem principal dos conectores e processamento.
-- **Django + Django REST Framework:** backend, API, autenticação e administração.
-- **PostgreSQL:** banco transacional e fonte de verdade.
-- **Armazenamento S3 compatível:** documentos e arquivos brutos, com versionamento quando disponível.
-- **React + TypeScript:** interface web.
-- **Docker Compose:** ambiente local reproduzível no Windows.
+- **Python 3.12, Django 5.2 e Django REST Framework:** backend, API, autenticação e administração.
+- **SQLite:** banco padrão de desenvolvimento e testes rápidos.
+- **PostgreSQL 16:** banco configurado para produção e validado em CI.
+- **Armazenamento de arquivos Django:** volume privado para JSON canônico de evidências, verificado por SHA-256.
+- **HTML, CSS e JavaScript sem build:** interface web.
+- **Docker Compose, Gunicorn e Nginx:** composição de produção preparada e validada em CI, ainda sem implantação em servidor real.
 
-### Tecnologias condicionais
+### Tecnologias não adotadas nesta etapa
 
-- **Neo4j:** avaliar após o modelo relacional e consultas de relacionamento estarem implementados. Não é requisito para o primeiro MVP; PostgreSQL pode representar relações iniciais.
-- **OpenSearch:** adotar apenas se busca textual, volume e desempenho justificarem a operação adicional.
-- **Prefect:** avaliar para orquestração quando houver múltiplos conectores e dependências; no protótipo, tarefas gerenciadas pelo próprio backend podem ser suficientes.
+- **Neo4j:** não é necessário para o grafo inicial; as relações são consultadas no PostgreSQL.
+- **OpenSearch:** não adotado; a busca atual usa filtros do Django REST Framework.
+- **Prefect:** não adotado; coletas são executadas por comandos Django e scripts PowerShell agendáveis.
+- **React/TypeScript:** não fazem parte da interface atual.
 
 Evitar distribuir serviços antes de existir necessidade comprovada. O MVP deve priorizar simplicidade operacional e auditabilidade.
 
@@ -241,36 +228,36 @@ Indicadores mínimos:
 
 Toda falha de coleta deve indicar fonte, execução, etapa e causa conhecida. Dados desatualizados devem ser exibidos com a data da última atualização.
 
-## 9. Estratégia de implantação incremental
+## 9. Estado das fases e evolução
 
-### Fase 0 — Fundação
+### Fase 0 — Fundação <badge>Implementada</badge>
 - repositório, documentação, convenções, ambiente local;
 - configuração segura e testes automatizados;
 - modelo inicial de fontes, coletas e evidências.
 
-### Fase 1 — Primeiro fluxo vertical
+### Fase 1 — Primeiro fluxo vertical <badge>Implementada</badge>
 - selecionar uma fonte pública com API/documentação estável;
 - implementar um conector;
 - preservar resposta original e hash;
 - normalizar um conjunto pequeno de registros;
 - expor consulta e proveniência pela API.
 
-### Fase 2 — Entidades e relações
+### Fase 2 — Entidades e relações <badge>Implementada parcialmente</badge>
 - introduzir resolução cautelosa;
 - modelar relações temporais;
 - permitir revisão manual e correções auditáveis.
 
-### Fase 3 — Primeiras análises
+### Fase 3 — Primeiras análises <badge>Implementada parcialmente</badge>
 - implementar poucas regras transparentes;
 - testar com dados históricos e casos conhecidos;
 - medir falsos positivos e limitações;
 - criar alertas neutros e explicáveis.
 
-### Fase 4 — Gestão de casos
+### Fase 4 — Gestão de casos <badge>Implementada</badge>
 - timeline, evidências, notas, revisão e exportação;
 - controles de acesso e trilha de auditoria.
 
-### Fase 5 — Expansão nacional
+### Fase 5 — Expansão nacional <badge>Em evolução</badge>
 - adicionar fontes gradualmente;
 - medir qualidade, cobertura e custo;
 - escalar componentes somente quando necessário;
@@ -278,26 +265,21 @@ Toda falha de coleta deve indicar fonte, execução, etapa e causa conhecida. Da
 
 ## 10. Critérios de aceite do MVP
 
-O MVP só será considerado funcional quando:
-1. uma fonte pública documentada puder ser coletada de forma reproduzível;
-2. a resposta original for preservada e tiver hash verificável;
-3. cada registro normalizado apontar para sua evidência;
-4. falhas e reexecuções forem rastreáveis e idempotentes;
-5. consultas exibirem data, origem e limitações;
-6. uma regra analítica produzir resultado reproduzível e explicável;
-7. um revisor puder aceitar, rejeitar ou corrigir um alerta sem apagar o histórico;
-8. testes cobrirem os caminhos críticos e os controles de acesso.
+Os critérios de aceite do primeiro MVP foram implementados em nível de código e cobertos por testes automatizados. A validação operacional continua condicionada a:
+1. executar coletas reais controladas e conferir registros com as fontes oficiais;
+2. validar cada mapeamento de endpoint, principalmente os 40 endpoints TCE-RJ;
+3. testar backup e restauração em ambiente isolado;
+4. implantar em servidor real com HTTPS, segredos, banco e armazenamento persistentes;
+5. avaliar segurança, carga, retenção, acesso por função e requisitos legais antes de uso operacional.
 
 ## 11. Decisões em aberto
 
-As decisões abaixo devem ser tomadas com evidência técnica, não por preferência antecipada:
-- primeira fonte e primeiro conjunto de dados;
-- formato e política de retenção do armazenamento bruto;
-- necessidade real de Neo4j e OpenSearch;
-- orquestrador de coletas;
-- política de acesso e publicação de relatórios;
-- requisitos de hospedagem, disponibilidade, backup e recuperação;
-- avaliação jurídica e de impacto para cada nova categoria de dado.
+Os principais pontos ainda dependentes de decisão ou execução operacional são:
+- ampliar cobertura geográfica e temporal com novos conectores oficiais;
+- validar individualmente schemas e relações dos endpoints TCE-RJ;
+- definir hospedagem, domínio, proxy TLS e política de acesso por equipe;
+- testar backup e restauração em ambiente isolado e configurar cópias externas;
+- estabelecer retenção, monitoramento, resposta a incidentes e revisão jurídica por categoria de dado.
 
 ## 12. Regra central
 
