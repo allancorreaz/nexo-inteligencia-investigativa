@@ -51,6 +51,16 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
+## Catálogo de fontes públicas
+
+Antes de explorar a saúde das fontes no painel, registre os conectores implementados:
+
+```powershell
+python manage.py registrar_fontes_publicas
+```
+
+O comando cadastra as fontes em preparação sem sobrescrever status, revisão de termos ou data da última coleta de fontes já existentes. Uma fonte só passa a ativa após uma coleta bem-sucedida.
+
 ## Coletores disponíveis
 
 ### Território IBGE
