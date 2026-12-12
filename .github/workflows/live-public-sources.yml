@@ -23,34 +23,32 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DB_SSLMODE: require
-      AWS_STORAGE_BUCKET_NAME: ${{ secrets.NEXO_R2_BUCKET }}
-      AWS_S3_ENDPOINT_URL: ${{ secrets.NEXO_R2_ENDPOINT }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.NEXO_R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.NEXO_R2_SECRET_ACCESS_KEY }}
-      AWS_S3_REGION_NAME: auto
-      NEXO_REQUIRE_OBJECT_STORAGE: "1"
       NEXO_DEBUG: "0"
       NEXO_SECRET_KEY: "github-actions-ephemeral-collection-key-not-for-production"
       NEXO_ALLOWED_HOSTS: "localhost"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Validate persistent database credentials
+        run: |
+          for key in DATABASE_URL DATABASE_URL_UNPOOLED; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Configure NEXO_DATABASE_URL (pooled) e NEXO_DATABASE_URL_UNPOOLED (conexão direta) para o mesmo banco Neon."
+              exit 1
+            fi
+          done
+      - name: Install Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
           cache-dependency-path: backend/requirements.txt
-      - name: Validate persistent production credentials
-        run: |
-          for key in DATABASE_URL AWS_STORAGE_BUCKET_NAME AWS_S3_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
-            if [ -z "${!key}" ]; then
-              echo "::error::GitHub Actions secret ausente para persistência: $key (configure NEXO_DATABASE_URL e NEXO_R2_*)."
-              exit 1
-            fi
-          done
       - name: Install backend dependencies
         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
       - name: Apply migrations and register source catalog
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
         run: |
           python manage.py migrate --noinput
           python manage.py registrar_fontes_publicas
