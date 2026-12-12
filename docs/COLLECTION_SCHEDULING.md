@@ -38,7 +38,7 @@ Cada coletor registra sua própria execução em IngestionRun. O script grava tr
 Exemplo de importação seletiva do QSA (ajuste arquivo, competência e CNPJ-base):
 
 ```powershell
-.\scripts\run-nexo-collections.ps1 -RunQSA -QsaArchives "D:\\Dados\\Socios0.zip" -QsaCnpjBases "12345678" -QsaCompetencia "2026-11"
+.\scripts\run-nexo-collections.ps1 -RunQSA -QsaArchives "D:\Dados\Socios0.zip" -QsaCnpjBases "12345678" -QsaCompetencia "2026-11"
 ```
 
 ## Agendar no Windows
