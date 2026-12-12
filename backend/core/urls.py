@@ -3,6 +3,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from .auth import CurrentUserView, LogoutView
+from .graph_views import entity_graph
 from .views import (
     AlertReviewEventViewSet,
     CaseEventViewSet,
@@ -20,7 +21,6 @@ from .views import (
     RelationshipViewSet,
     SourceViewSet,
     dashboard,
-    entity_graph,
     health,
     pncp_contracts,
 )
