@@ -269,7 +269,32 @@ if ($RunTCE) {
         if ($QsaCnpjBases.Count -eq 0) {
             throw "-RunQSA exige ao menos um CNPJ-base em -QsaCnpjBases."
         }
-        if ($QsaCompetencia -notmatch '^\d{4}-\d{2}
+        if ($QsaCompetencia -notmatch '^\d{4}-\d{2}$') {
+            throw "-RunQSA exige -QsaCompetencia no formato AAAA-MM."
+        }
+        if ($QsaMaxRecords -lt 0) {
+            throw "-QsaMaxRecords não pode ser negativo."
+        }
+        foreach ($Archive in $QsaArchives) {
+            if (-not (Test-Path $Archive -PathType Leaf)) {
+                throw "Arquivo QSA não encontrado: $Archive"
+            }
+        }
+        $QsaArguments = @(
+            "importar_qsa_rfb", "--competencia", $QsaCompetencia,
+            "--max-registros", $QsaMaxRecords.ToString()
+        )
+        foreach ($Archive in $QsaArchives) {
+            $QsaArguments += @("--arquivo", $Archive)
+        }
+        foreach ($Base in $QsaCnpjBases) {
+            $QsaArguments += @("--cnpj-base", $Base)
+        }
+        Invoke-NexoCollector -Name "Receita Federal — QSA seletivo" -Arguments $QsaArguments | Out-Null
+    }
+
+    if ($RunTSEFinance) {
+        if ([string]::IsNullOrWhiteSpace($TseFinanceArchive) -or -not (Test-Path $TseFinanceArchive)) {
             throw "Informe -TseFinanceArchive com o ZIP oficial de prestação de contas do TSE."
         }
         if ([string]::IsNullOrWhiteSpace($TseFinanceUF)) {
