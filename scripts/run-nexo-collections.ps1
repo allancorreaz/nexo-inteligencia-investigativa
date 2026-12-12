@@ -9,6 +9,11 @@ param(
     [switch]$RunCGU,
     [switch]$RunFederalServers,
     [switch]$RunTSE,
+    [switch]$RunTSEFinance,
+    [string]$TseFinanceArchive = "",
+    [string]$TseFinanceUF = "",
+    [int]$TseFinanceYear = (Get-Date).Year,
+    [int]$TseFinanceLimit = 0,
     [int]$TseYear = (Get-Date).Year,
     [int]$TseLimit = 10000,
     [switch]$RunTCE,
@@ -216,6 +221,23 @@ try {
         }
     }
 
+
+
+    if ($RunTSEFinance) {
+        if ([string]::IsNullOrWhiteSpace($TseFinanceArchive) -or -not (Test-Path $TseFinanceArchive)) {
+            throw "Informe -TseFinanceArchive com o ZIP oficial de prestação de contas do TSE."
+        }
+        if ([string]::IsNullOrWhiteSpace($TseFinanceUF)) {
+            throw "Informe -TseFinanceUF para limitar a coleta financeira a uma UF."
+        }
+        foreach ($Family in @("receitas", "despesas-contratadas", "despesas-pagas")) {
+            Invoke-NexoCollector -Name ("TSE — prestação de contas — {0}" -f $Family) -Arguments @(
+                "importar_financas_tse", "--ano", $TseFinanceYear.ToString(),
+                "--familia", $Family, "--arquivo", $TseFinanceArchive,
+                "--uf", $TseFinanceUF, "--max-registros", $TseFinanceLimit.ToString()
+            ) | Out-Null
+        }
+    }
 
     if ($RunAnalysis) {
         Invoke-NexoCollector -Name "Análise PNCP — concentração por órgão" -Arguments @(
