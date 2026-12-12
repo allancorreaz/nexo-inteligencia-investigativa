@@ -123,3 +123,10 @@ O comando `coletar_sancoes_cgu` importa os cadastros oficiais CEIS e CNEP do Por
 - O relacionamento indica que há um registro no cadastro; não substitui consulta à publicação original, análise de vigência, recurso, decisão judicial ou atualização do órgão responsável.
 
 CEIS/CNEP não são cadastros de culpabilidade criminal. O significado jurídico varia conforme a espécie de sanção e a decisão de origem. A API exige chave no cabeçalho `chave-api-dados`.
+
+
+### Cobertura da coleta PEP
+
+O comando `coletar_peps_cgu` aceita `--todos` para percorrer a paginação sem filtro de função, ou `--descricao-funcao` para consultas específicas. `--max-paginas 0` (padrão) percorre até a API retornar uma página vazia; limites explícitos podem ser usados para ensaios.
+
+O conector mantém somente nome, função, nível, órgão e datas funcionais selecionadas do registro PEP. O campo CPF é excluído antes da serialização e do hash. A classificação PEP continua sendo apenas uma categoria de exposição pública, não uma suspeita ou alerta de irregularidade.
