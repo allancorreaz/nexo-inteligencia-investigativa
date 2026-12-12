@@ -70,16 +70,16 @@ class Command(BaseCommand):
         dataset_url = f"https://dadosabertos.tse.jus.br/dataset/prestacao-de-contas-eleitorais-{year}"
         download_url = f"{CDN_BASE}/prestacao_de_contas_eleitorais_candidatos_{year}.zip"
         source_url = options.get("source_url") or dataset_url
-        source_name = f"TSE — Prestação de Contas Eleitorais — {family} ({year})"
+        source_name = f"TSE — Prestação de Contas Eleitorais — {family}"
         source, _ = Source.objects.get_or_create(
             name=source_name,
             defaults={
                 "publisher": "Tribunal Superior Eleitoral — ASEPA",
                 "description": (
-                    f"Prestação de contas eleitorais de candidatos, família {family}, "
-                    f"ano {year}; dados de receitas/despesas publicados pelo SPCE."
+                    f"Prestação de contas eleitorais de candidatos, família {family}; "
+                    "dados de receitas/despesas publicados pelo SPCE."
                 ),
-                "base_url": dataset_url,
+                "base_url": "https://dadosabertos.tse.jus.br/group/prestacao-de-contas-eleitorais",
                 "access_method": "bulk_download",
                 "expected_frequency": "Por eleição; atualização conforme geração de arquivos do SPCE.",
             },
