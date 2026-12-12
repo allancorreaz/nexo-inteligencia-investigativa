@@ -2,15 +2,21 @@ import os
 import urllib.parse
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("NEXO_SECRET_KEY", "dev-only-change-this-key-before-deployment")
 DEBUG = os.getenv("NEXO_DEBUG", "1") == "1"
+SECRET_KEY = os.getenv("NEXO_SECRET_KEY", "dev-only-change-this-key-before-deployment")
+if not DEBUG and SECRET_KEY == "dev-only-change-this-key-before-deployment":
+    raise ImproperlyConfigured("NEXO_SECRET_KEY deve ser configurada quando NEXO_DEBUG=0.")
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("NEXO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
 PORTAL_TRANSPARENCIA_API_KEY = os.getenv("PORTAL_TRANSPARENCIA_API_KEY", "")
+NEXO_TOKEN_TTL_SECONDS = int(os.getenv("NEXO_TOKEN_TTL_SECONDS", "43200"))
+if NEXO_TOKEN_TTL_SECONDS <= 0:
+    raise ImproperlyConfigured("NEXO_TOKEN_TTL_SECONDS deve ser maior que zero.")
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -60,14 +66,34 @@ LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = Path(os.getenv("NEXO_STATIC_ROOT", str(BASE_DIR / "staticfiles"))).expanduser()
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("NEXO_MEDIA_ROOT", str(BASE_DIR / "media"))).expanduser()
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = os.getenv("NEXO_SECURE_SSL_REDIRECT", "0") == "1"
+SESSION_COOKIE_SECURE = os.getenv("NEXO_SESSION_COOKIE_SECURE", "0") == "1"
+CSRF_COOKIE_SECURE = os.getenv("NEXO_CSRF_COOKIE_SECURE", "0") == "1"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_HSTS_SECONDS = int(os.getenv("NEXO_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv("NEXO_HSTS_INCLUDE_SUBDOMAINS", "0") == "1"
+SECURE_HSTS_PRELOAD = os.getenv("NEXO_HSTS_PRELOAD", "0") == "1"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("NEXO_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "core.authentication.ExpiringTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

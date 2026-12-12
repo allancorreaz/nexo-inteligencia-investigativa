@@ -98,6 +98,7 @@ Consulte [backend/README.md](backend/README.md) para detalhes, limites e configu
 - [Cobertura e fontes](docs/coverage-and-sources.md)
 - [Demonstração](docs/DEMO.md)
 - [Testes do backend](backend/TESTING.md)
+- [Implantação de produção](docs/DEPLOYMENT.md)
 
 ## Segurança, privacidade e uso responsável
 

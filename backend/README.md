@@ -44,7 +44,7 @@ python -m http.server 8080 --directory web
 
 Abra `http://127.0.0.1:8080`. A interface usa a API em `http://127.0.0.1:8001/api` por padrão. Se mudar a origem da interface, inclua a origem exata em `NEXO_CORS_ALLOWED_ORIGINS` no `.env` e reinicie o backend.
 
-Não existe cadastro público de usuários. Crie contas pelo comando `createsuperuser` ou pelo Django Admin. A autenticação da interface deve usar `Authorization: Token <token>`; o token deve ser mantido apenas em sessão segura do cliente e transmitido exclusivamente por HTTPS em produção. O endpoint de logout revoga o token atual.
+Não existe cadastro público de usuários. Crie contas pelo comando `createsuperuser` ou pelo Django Admin. A autenticação da interface deve usar `Authorization: Token <token>`; o token deve ser mantido apenas em sessão segura do cliente e transmitido exclusivamente por HTTPS em produção. Os tokens têm validade padrão de 12 horas (`NEXO_TOKEN_TTL_SECONDS`) e são revogados no logout ou quando expiram.
 
 - `GET /api/health/` — health check técnico, público.
 - `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
@@ -107,6 +107,10 @@ O coletor exclui CPF dos campos armazenados. A base PEP não equivale a uma rela
 ## Evidências e integridade
 
 Cada evidência dos coletores PNCP, IBGE, PEP, CEIS/CNEP/CEAF, servidores federais e TSE também possui um arquivo JSON canônico endereçado pelo conteúdo em `MEDIA_ROOT/evidence/`. O caminho relativo fica em `Evidence.storage_key`; o SHA-256 do arquivo é conferido antes de gravar e a gravação é idempotente. O conteúdo arquivado corresponde aos campos públicos normalizados selecionados pelo conector. **Não é uma cópia byte a byte da resposta HTTP, do ZIP/CSV original ou do documento publicado na origem**, e não comprova autoria ou veracidade. Em produção, `NEXO_MEDIA_ROOT` deve apontar para volume persistente com backup e controles de acesso; o diretório não é exposto como mídia pública pelo Django.
+
+## Implantação de produção
+
+Consulte [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md) para a composição Docker de produção, PostgreSQL, Gunicorn, Nginx, volume privado de evidências, HTTPS e backups.
 
 ## Segurança
 
