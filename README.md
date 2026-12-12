@@ -65,7 +65,7 @@ python manage.py coletar_peps_cgu --todos
 python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
 
 # Coletar cadastros CEIS e CNEP (exige chave CGU)
-python manage.py coletar_sancoes_cgu --tipo ambos --max-paginas 2
+python manage.py coletar_sancoes_cgu --tipo todos --max-paginas 2
 
 # Coletar servidores federais de um órgão SIAPE específico (exige chave CGU)
 python manage.py coletar_servidores_federais --orgao 26276 --vinculo ambos
