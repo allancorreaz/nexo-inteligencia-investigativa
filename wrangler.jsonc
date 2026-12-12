@@ -1,5 +1,5 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "nexo-inteligencia-investigativa",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
