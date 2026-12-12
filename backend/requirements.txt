@@ -1,1 +1,9 @@
-Django>=5.2,<5.3\ndjangorestframework>=3.16,<3.17\npsycopg[binary]>=3.2,<4\ndjango-cors-headers>=4.7,<5\npython-dotenv>=1.0,<2.0\ngunicorn>=23,<24\nreportlab>=4.2,<5\nwhitenoise>=6.9,<7\ndjango-storages[s3]>=1.14,<2\n
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
+psycopg[binary]>=3.2,<4
+django-cors-headers>=4.7,<5
+python-dotenv>=1.0,<2.0
+gunicorn>=23,<24
+reportlab>=4.2,<5
+whitenoise>=6.9,<7
+django-storages[s3]>=1.14,<2
