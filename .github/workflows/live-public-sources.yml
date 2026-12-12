@@ -1,0 +1,49 @@
+name: NEXO live public-source smoke tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 8 * * *"
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/live-public-sources.yml"
+      - "backend/core/management/commands/coletar_ibge.py"
+      - "backend/core/management/commands/coletar_pncp.py"
+      - "backend/core/evidence_storage.py"
+
+permissions:
+  contents: read
+
+jobs:
+  live-public-sources:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Apply migrations and register source catalog
+        run: |
+          python manage.py migrate --noinput
+          python manage.py registrar_fontes_publicas
+      - name: Collect real IBGE territorial data
+        run: python manage.py coletar_ibge
+      - name: Verify IBGE live collection
+        run: |
+          python manage.py shell -c 'from core.models import State, Municipality, IngestionRun; assert State.objects.count() == 27, f"UFs: {State.objects.count()}"; assert Municipality.objects.count() >= 5000, f"Municípios: {Municipality.objects.count()}"; run=IngestionRun.objects.filter(source__name="IBGE — Divisão territorial brasileira").latest("created_at"); assert run.status == "succeeded" and run.records_seen >= 5027, f"Execução IBGE inválida: {run.status}, {run.records_seen}"; print(f"IBGE real validado: {State.objects.count()} UFs, {Municipality.objects.count()} municípios, {run.records_created} novas evidências")'
+      - name: Collect real PNCP contract data (rolling 90-day window)
+        run: |
+          START_DATE="$(date -u -d '90 days ago' +%Y%m%d)"
+          END_DATE="$(date -u +%Y%m%d)"
+          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas 1 --tamanho-pagina 10
+      - name: Verify PNCP live collection and evidence
+        run: |
+          python manage.py shell -c 'from core.models import Evidence, IngestionRun; run=IngestionRun.objects.filter(source__name="Portal Nacional de Contratações Públicas (PNCP)").latest("created_at"); assert run.status == "succeeded", f"PNCP falhou: {run.error_summary}"; assert run.records_seen > 0, "PNCP não retornou contratos no recorte de 90 dias"; evidence=Evidence.objects.filter(ingestion_run=run).count(); assert evidence > 0, "PNCP não persistiu evidências"; print(f"PNCP real validado: {run.records_seen} registros recebidos, {evidence} evidências persistidas")'
