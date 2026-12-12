@@ -173,7 +173,7 @@ Famílias suportadas: receitas, despesas-contratadas e despesas-pagas. Para baix
 A análise cruzada com contratos públicos é executada separadamente:
 
 ```powershell
-python manage.py analisar_financiamento_pncp --ano-eleitoral 2026 --minimo-doacoes 1 --minimo-contratos 1
+python manage.py analisar_financiamento_pncp --ano-eleitoral 2026 --minimo-movimentacoes 1 --minimo-contratos 1
 ```
 
 A presença de uma empresa em registros de doação e contratos públicos é apenas uma conexão documental, não uma conclusão de influência ou irregularidade.

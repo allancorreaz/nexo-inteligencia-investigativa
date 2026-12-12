@@ -23,32 +23,32 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--ano-eleitoral", type=int)
-        parser.add_argument("--minimo-doacoes", type=int, default=1)
+        parser.add_argument("--minimo-movimentacoes", "--minimo-doacoes", dest="minimo_movimentacoes", type=int, default=1)
         parser.add_argument("--minimo-contratos", type=int, default=1)
         parser.add_argument("--limite-relacoes", type=int, default=50000)
 
     def handle(self, *args, **options):
-        donation_min = options["minimo_doacoes"]
+        movement_min = options["minimo_movimentacoes"]
         contract_min = options["minimo_contratos"]
         limit = options["limite_relacoes"]
-        if not 1 <= donation_min <= 1000 or not 1 <= contract_min <= 1000:
-            raise CommandError("Os mínimos de doações e contratos devem ficar entre 1 e 1000.")
+        if not 1 <= movement_min <= 1000 or not 1 <= contract_min <= 1000:
+            raise CommandError("Os mínimos de movimentações de campanha e contratos devem ficar entre 1 e 1000.")
         if not 1 <= limit <= 200000:
             raise CommandError("--limite-relacoes deve ficar entre 1 e 200000.")
 
         rule, _ = AnalysisRule.objects.get_or_create(
             key=RULE_KEY,
             defaults={
-                "name": "Doador de campanha também aparece como fornecedor público",
+                "name": "Empresa com movimentação de campanha também aparece como fornecedora pública",
                 "version": RULE_VERSION,
                 "purpose": (
-                    "Relacionar registros de financiamento eleitoral do TSE com contratos PNCP "
-                    "de empresas identificadas pelo mesmo CNPJ ou por relações societárias documentadas."
+                    "Relacionar receitas recebidas e despesas/fornecimentos declarados por campanhas no TSE com "
+                    "contratos PNCP de empresas identificadas pelo mesmo CNPJ ou por relações societárias documentadas."
                 ),
                 "method": (
                     "Construir componentes de empresas por relações QSA socio_de e estabelecimento_de; "
-                    "identificar componentes com relações doou_para para candidaturas e fornecedor_em "
-                    "para contratos PNCP, usando somente relações sustentadas por evidências."
+                    "identificar componentes com relações doou_para ou forneceu_para_campanha para candidaturas "
+                    "e fornecedor_em para contratos PNCP, usando somente relações sustentadas por evidências."
                 ),
                 "limitations": (
                     "A coexistência de doações eleitorais e contratos públicos não demonstra influência, "
@@ -59,7 +59,7 @@ class Command(BaseCommand):
                 ),
                 "default_severity": AnalysisRule.Severity.INFO,
                 "parameters": {
-                    "minimum_donations": donation_min,
+                    "minimum_campaign_movements": movement_min,
                     "minimum_contracts": contract_min,
                     "max_relationships": limit,
                 },
@@ -73,7 +73,7 @@ class Command(BaseCommand):
             rule=rule,
             status=AnalysisRun.Status.RUNNING,
             parameters={
-                "minimum_donations": donation_min,
+                "minimum_campaign_movements": movement_min,
                 "minimum_contracts": contract_min,
                 "max_relationships": limit,
                 "election_year": options.get("ano_eleitoral"),
@@ -93,6 +93,15 @@ class Command(BaseCommand):
             donation_edges = list(
                 Relationship.objects.filter(
                     relationship_type="doou_para",
+                    status__in=VALID_STATUSES,
+                    evidence__isnull=False,
+                    source_entity__entity_type=Entity.Type.COMPANY,
+                    target_entity__entity_type=Entity.Type.PERSON,
+                ).distinct().select_related("source_entity", "target_entity").prefetch_related("evidence")[:limit]
+            )
+            campaign_expense_edges = list(
+                Relationship.objects.filter(
+                    relationship_type="forneceu_para_campanha",
                     status__in=VALID_STATUSES,
                     evidence__isnull=False,
                     source_entity__entity_type=Entity.Type.COMPANY,
@@ -120,13 +129,12 @@ class Command(BaseCommand):
 
             election_year = options.get("ano_eleitoral")
             if election_year:
-                donation_edges = [
-                    edge for edge in donation_edges
-                    if any(
-                        str(item.metadata.get("record", {}).get("ano")) == str(election_year)
-                        for item in edge.evidence.all()
-                    )
-                ]
+                year_matches = lambda edge: any(
+                    str(item.metadata.get("record", {}).get("ano")) == str(election_year)
+                    for item in edge.evidence.all()
+                )
+                donation_edges = [edge for edge in donation_edges if year_matches(edge)]
+                campaign_expense_edges = [edge for edge in campaign_expense_edges if year_matches(edge)]
 
             adjacency = defaultdict(set)
             edges_by_node = defaultdict(list)
@@ -138,14 +146,14 @@ class Command(BaseCommand):
                 edges_by_node[left].append(edge)
                 edges_by_node[right].append(edge)
                 all_company_ids.update((left, right))
-            for edge in donation_edges + supplier_edges:
+            for edge in donation_edges + campaign_expense_edges + supplier_edges:
                 company_id = edge.source_entity_id
                 adjacency[company_id]
                 all_company_ids.add(company_id)
 
-            donations_by_company = defaultdict(list)
-            for edge in donation_edges:
-                donations_by_company[edge.source_entity_id].append(edge)
+            campaign_edges_by_company = defaultdict(list)
+            for edge in donation_edges + campaign_expense_edges:
+                campaign_edges_by_company[edge.source_entity_id].append(edge)
             suppliers_by_company = defaultdict(list)
             for edge in supplier_edges:
                 suppliers_by_company[edge.source_entity_id].append(edge)
@@ -169,21 +177,21 @@ class Command(BaseCommand):
                             visited.add(neighbor)
                             queue.append(neighbor)
 
-                group_donations = [
+                group_campaign_edges = [
                     edge for company_id in component
-                    for edge in donations_by_company.get(company_id, [])
+                    for edge in campaign_edges_by_company.get(company_id, [])
                 ]
                 group_suppliers = [
                     edge for company_id in component
                     for edge in suppliers_by_company.get(company_id, [])
                 ]
-                if len(group_donations) < donation_min or len(group_suppliers) < contract_min:
+                if len(group_campaign_edges) < movement_min or len(group_suppliers) < contract_min:
                     continue
                 groups_found += 1
 
                 candidates = list({
                     edge.target_entity_id: edge.target_entity
-                    for edge in group_donations
+                    for edge in group_campaign_edges
                 }.values())
                 contract_ids = {edge.target_entity_id for edge in group_suppliers}
                 group_agency_edges = {
@@ -204,7 +212,7 @@ class Command(BaseCommand):
                 }
                 all_relationships = (
                     list(group_ownership_edges.values())
-                    + group_donations
+                    + group_campaign_edges
                     + group_suppliers
                     + list(group_agency_edges.values())
                 )
@@ -236,14 +244,15 @@ class Command(BaseCommand):
                         fingerprint=fingerprint,
                         defaults={
                             "analysis_run": run,
-                            "title": "Empresa doadora de campanha também aparece em contratos públicos",
+                            "title": "Empresa com movimentação financeira de campanha também aparece em contratos públicos",
                             "summary": (
                                 f"O componente reúne {len(company_entities)} empresas, "
-                                f"{len(group_donations)} relações de doação para {len(candidates)} candidaturas "
+                                f"{sum(1 for edge in group_campaign_edges if edge.relationship_type == 'doou_para')} relações de doação e "
+                                f"{sum(1 for edge in group_campaign_edges if edge.relationship_type == 'forneceu_para_campanha')} relações de fornecimento de campanha para {len(candidates)} candidaturas "
                                 f"e {len(contracts)} contratos PNCP."
                             ),
                             "rationale": (
-                                f"Empresas conectadas: {company_names}. Candidaturas que receberam receitas: "
+                                f"Empresas conectadas: {company_names}. Candidaturas com movimentação financeira: "
                                 f"{candidate_names}. Órgãos dos contratos PNCP: {agency_names}. "
                                 "A conexão usa CNPJ e relações societárias/estabelecimento documentadas."
                             ),
@@ -258,7 +267,7 @@ class Command(BaseCommand):
 
             run.status = AnalysisRun.Status.SUCCEEDED
             run.records_examined = (
-                len(ownership_edges) + len(donation_edges) + len(supplier_edges) + len(agency_edges)
+                len(ownership_edges) + len(donation_edges) + len(campaign_expense_edges) + len(supplier_edges) + len(agency_edges)
             )
             run.alerts_created = alerts_created
             run.finished_at = timezone.now()

@@ -71,6 +71,24 @@ class CampaignFinancePNCPAnalysisTests(TestCase):
         call_command("analisar_financiamento_pncp", ano_eleitoral=2024, limite_relacoes=100)
         self.assertEqual(Alert.objects.count(), 0)
 
+
+    def test_campaign_service_provider_also_linked_to_pncp_contract_is_detected(self):
+        company = Entity.objects.create(entity_type=Entity.Type.COMPANY, name="Prestador de Campanha")
+        candidate = Entity.objects.create(entity_type=Entity.Type.PERSON, name="Candidato")
+        contract = Entity.objects.create(entity_type=Entity.Type.CONTRACT, name="Contrato Público")
+        agency = Entity.objects.create(entity_type=Entity.Type.PUBLIC_BODY, name="Órgão Público")
+        campaign_evidence = self.evidence(self.tse, "TSE-CAMPAIGN-EXPENSE", 2026)
+        contract_evidence = self.evidence(self.pncp, "PNCP-CAMPAIGN-EXPENSE")
+        self.relation(company, candidate, "forneceu_para_campanha", campaign_evidence)
+        self.relation(company, contract, "fornecedor_em", contract_evidence)
+        self.relation(agency, contract, "orgao_contratante_de", contract_evidence)
+
+        call_command("analisar_financiamento_pncp", limite_relacoes=100)
+
+        alert = Alert.objects.get()
+        self.assertIn("fornecimento de campanha", alert.summary)
+        self.assertIn(company.name, alert.rationale)
+
     def test_personal_donor_is_not_automatically_matched_to_company_supplier(self):
         person = Entity.objects.create(entity_type=Entity.Type.PERSON, name="Doador Pessoa Física")
         candidate = Entity.objects.create(entity_type=Entity.Type.PERSON, name="Candidata")

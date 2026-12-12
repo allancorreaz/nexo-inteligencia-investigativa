@@ -20,7 +20,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
 - Regras analíticas descritivas para fornecedores com múltiplos contratos por órgão e fornecedores presentes em múltiplos órgãos.
 - Análise de redes societárias que conecta relações QSA entre empresas e contratos PNCP, com evidências e limitações metodológicas explícitas.
-- Cruzamento de empresas doadoras de campanha com fornecedores de contratos PNCP, usando CNPJ e relações societárias documentadas, sem inferir influência ou irregularidade.
+- Cruzamento de empresas com movimentação financeira de campanha com fornecedores de contratos PNCP, usando CNPJ e relações societárias documentadas, sem inferir influência ou irregularidade.
 - Fila de resolução de identidade baseada em identificadores oficiais exatos, com evidências de ambos os registros, revisão administrativa justificada e sem fusão automática.
 - Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
 - Interface web autenticada: login/logout, dashboard, gestão de casos, perfis investigativos de entidades, grafo navegável, explorador pesquisável, alertas revisáveis e exportação de dossiês em PDF.
