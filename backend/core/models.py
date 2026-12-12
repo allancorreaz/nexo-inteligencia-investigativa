@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -324,7 +325,7 @@ class Alert(models.Model):
 class AlertReviewEvent(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     alert = models.ForeignKey(Alert, on_delete=models.PROTECT, related_name="review_events")
-    reviewer = models.ForeignKey("auth.User", on_delete=models.PROTECT, related_name="nexo_alert_reviews")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="nexo_alert_reviews")
     previous_status = models.CharField(max_length=20, choices=Alert.Status.choices)
     new_status = models.CharField(max_length=20, choices=Alert.Status.choices)
     note = models.TextField()
