@@ -82,7 +82,7 @@ class Command(BaseCommand):
         }
         alerts = {
             "total": Alert.objects.count(),
-            "pending_review": Alert.objects.filter(status=Alert.Status.PENDING_REVIEW).count(),
+            "pending_review": Alert.objects.filter(status__in=[Alert.Status.NEW, Alert.Status.UNDER_REVIEW]).count(),
             "without_evidence": Alert.objects.annotate(
                 evidence_count=Count("evidence"),
             ).filter(evidence_count=0).count(),
