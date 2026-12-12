@@ -33,6 +33,10 @@ A suíte cobre, entre outros fluxos:
 
 Os testes de conectores usam respostas controladas/mocks; não representam uma coleta real nem atestam a disponibilidade atual das APIs externas.
 
+## Smoke tests com fontes oficiais reais
+
+O workflow `.github/workflows/live-public-sources.yml` executa diariamente e pode ser iniciado manualmente pela aba Actions. Ele consulta a API oficial do IBGE, valida as 27 UFs e pelo menos 5.000 municípios, e coleta uma amostra recente da API do PNCP, exigindo registros e evidências persistidos. Diferentemente dos testes unitários, esse workflow depende da disponibilidade das fontes externas e pode falhar por indisponibilidade, mudança de API ou ausência de dados no período. A homologação deve considerar o histórico de execuções reais; a simples existência do workflow não comprova que ele já passou.
+
 ## Limites da validação
 
 O workflow adicional **NEXO production container checks** valida a configuração Docker Compose, constrói a imagem de backend, sobe o stack real com PostgreSQL 16, cria uma evidência de teste, executa backup do banco e do volume de mídia, restaura ambos e confirma que o registro e o arquivo continuam acessíveis. Também verifica a sintaxe dos scripts e a configuração do Nginx. Ele é acionado por mudanças em qualquer arquivo do backend. O CI não executa coletas reais, não precisa de chave CGU e não comprova:
