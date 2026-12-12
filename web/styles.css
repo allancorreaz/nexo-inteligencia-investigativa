@@ -54,3 +54,24 @@
 .subtle-copy{font-size:9px;color:#8291a6}
 .new-case-button{width:auto;padding:0 12px}
 @media(max-width:650px){.case-row{grid-template-columns:1fr auto}.case-reference{grid-column:1/-1}.case-row small{grid-column:1/-1}.case-meta{grid-column:1/-1;text-align:left}.case-detail-grid{grid-template-columns:1fr}.case-toolbar{align-items:stretch;flex-direction:column}}
+
+
+.data-explorer{margin:16px 0}
+.explorer-toolbar{display:grid;grid-template-columns:auto 180px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:15px}
+.explorer-toolbar label{font-size:9px;color:#9ba9bc;font-weight:700}
+.explorer-toolbar select,.explorer-toolbar input{height:36px;border:1px solid #34445a;border-radius:6px;background:#0b1421;color:#e8edf5;padding:0 10px;font:10px 'DM Sans';min-width:0}
+.explorer-toolbar form{display:flex;gap:8px;min-width:0}
+.explorer-toolbar form input{flex:1}
+.explorer-toolbar .login-submit{height:36px;margin:0;padding:0 13px}
+.explorer-table-wrap{width:100%;overflow:auto;border:1px solid #26364a;border-radius:7px;min-height:120px}
+.data-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+.data-table th{background:#172538;color:#9eafc4;font-size:8px;letter-spacing:.5px;text-transform:uppercase;padding:12px 13px;border-bottom:1px solid #2b3a4e}
+.data-table td{font-size:9px;color:#c4cedc;padding:12px 13px;border-bottom:1px solid #202c3d;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.data-table tr:last-child td{border-bottom:0}
+.data-table tbody tr:hover{background:#152437}
+.data-table code{font-size:8px;color:#8dd2b5}
+.explorer-pagination{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 0 0}
+.explorer-pagination button{border:1px solid #34445a;border-radius:5px;background:#172538;color:#b9c8d9;padding:7px 12px;font:9px 'DM Sans';cursor:pointer}
+.explorer-pagination button:disabled{opacity:.35;cursor:not-allowed}
+.explorer-pagination span{font-size:9px;color:#8c9bb0}
+@media(max-width:650px){.explorer-toolbar{grid-template-columns:1fr 1fr}.explorer-toolbar label{grid-column:1/-1}.explorer-toolbar form{grid-column:1/-1}.explorer-toolbar select{grid-column:1/-1}}
