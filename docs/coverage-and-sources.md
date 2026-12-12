@@ -202,3 +202,8 @@ A regra não classifica atuação em vários órgãos como irregularidade. Não 
 ## Dossiês investigativos
 
 O endpoint autenticado `GET /api/cases/{id}/report/` gera PDF com objetivo, hipótese, escopo, metodologia, conclusão, limitações, entidades, relações, alertas, evidências, notas e eventos de auditoria do caso. Casos classificados como restritos permanecem invisíveis a usuários que não sejam staff. O dossiê inclui referências de origem e hashes, além de ressalva explícita de que alertas e hipóteses não são provas ou conclusões de culpa.
+
+
+## Análise de redes societárias
+
+O comando `analisar_rede_societaria` constrói componentes conectados por relações QSA entre empresas e relações de estabelecimento, e procura componentes que contenham ao menos duas empresas com contratos PNCP publicados. O alerta vincula as relações QSA, os contratos e os órgãos que aparecem nas evidências. É uma triagem documental: o QSA não informa percentuais de participação nem comprova controle, beneficiário final, vigência atual ou irregularidade.
