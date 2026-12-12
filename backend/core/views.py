@@ -2,6 +2,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
@@ -75,6 +76,13 @@ def pncp_contracts(request):
 class SourceViewSet(viewsets.ModelViewSet):
     queryset = Source.objects.all()
     serializer_class = SourceSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "publisher", "description"]
+
+    def get_permissions(self):
+        if self.action in {"create", "update", "partial_update", "destroy"}:
+            return [IsAdminUser()]
+        return [IsAuthenticated()]
 
 
 class IngestionRunViewSet(viewsets.ReadOnlyModelViewSet):
@@ -85,12 +93,16 @@ class IngestionRunViewSet(viewsets.ReadOnlyModelViewSet):
 class EvidenceViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Evidence.objects.select_related("source", "ingestion_run").all()
     serializer_class = EvidenceSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["external_id", "sha256", "source__name"]
 
 
 
 class EntityViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Entity.objects.select_related("municipality", "state").prefetch_related("source_evidence").all()
     serializer_class = EntitySerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "description", "entity_type"]
 
 
 class EntityIdentifierViewSet(viewsets.ReadOnlyModelViewSet):
@@ -103,12 +115,16 @@ class RelationshipViewSet(viewsets.ReadOnlyModelViewSet):
         "source_entity", "target_entity"
     ).prefetch_related("evidence").all()
     serializer_class = RelationshipSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["relationship_type", "description", "source_entity__name", "target_entity__name"]
 
 
 
 class AnalysisRuleViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AnalysisRule.objects.all()
     serializer_class = AnalysisRuleSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["key", "name", "purpose"]
 
 
 class AnalysisRunViewSet(viewsets.ReadOnlyModelViewSet):
@@ -123,6 +139,19 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
         "entities", "relationships", "evidence", "review_events__reviewer"
     ).all()
     serializer_class = AlertSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["title", "summary", "rationale", "rule__key"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        for field in ("status", "severity"):
+            value = self.request.query_params.get(field)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        rule = self.request.query_params.get("rule")
+        if rule:
+            queryset = queryset.filter(rule__key=rule)
+        return queryset
 
     def get_permissions(self):
         if self.action == "review":
@@ -177,6 +206,8 @@ class AlertReviewEventViewSet(viewsets.ReadOnlyModelViewSet):
 
 class InvestigationCaseViewSet(viewsets.ModelViewSet):
     serializer_class = InvestigationCaseSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["reference", "title", "objective", "hypothesis"]
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def get_queryset(self):
@@ -271,3 +302,45 @@ class CaseEventViewSet(viewsets.ReadOnlyModelViewSet):
         if case_id:
             queryset = queryset.filter(case_id=case_id)
         return queryset
+
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dashboard(request):
+    pending_alerts = Alert.objects.filter(status__in=[
+        Alert.Status.NEW, Alert.Status.UNDER_REVIEW,
+    ])
+    open_cases = InvestigationCase.objects.filter(status__in=[
+        InvestigationCase.Status.DRAFT,
+        InvestigationCase.Status.OPEN,
+        InvestigationCase.Status.UNDER_REVIEW,
+    ])
+    recent_alerts = Alert.objects.select_related(
+        "rule", "analysis_run"
+    ).prefetch_related(
+        "entities", "relationships", "evidence", "review_events__reviewer"
+    ).order_by("-created_at")[:5]
+    recent_runs = IngestionRun.objects.select_related("source").order_by("-created_at")[:5]
+    return Response({
+        "generated_at": timezone.now().isoformat(),
+        "counts": {
+            "sources": Source.objects.count(),
+            "active_sources": Source.objects.filter(status=Source.Status.ACTIVE).count(),
+            "evidence": Evidence.objects.count(),
+            "entities": Entity.objects.count(),
+            "relationships": Relationship.objects.count(),
+            "alerts": Alert.objects.count(),
+            "alerts_pending_review": pending_alerts.count(),
+            "cases": InvestigationCase.objects.count(),
+            "open_cases": open_cases.count(),
+            "ingestion_runs": IngestionRun.objects.count(),
+            "failed_ingestion_runs": IngestionRun.objects.filter(status=IngestionRun.Status.FAILED).count(),
+        },
+        "recent_alerts": AlertSerializer(recent_alerts, many=True).data,
+        "recent_ingestion_runs": IngestionRunSerializer(recent_runs, many=True).data,
+        "note": (
+            "Indicadores calculados sobre registros armazenados no NEXO. "
+            "Não representam consulta em tempo real a todas as fontes externas."
+        ),
+    })
