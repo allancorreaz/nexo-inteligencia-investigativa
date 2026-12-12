@@ -371,7 +371,7 @@ class Command(BaseCommand):
         role_name = ficha.get(role_field) or ""
         if not role_name:
             return
-        organization = None
+        organization_entity = None
         organization_data = organization_data or {}
         organization_code = str(organization_data.get("codigo") or "").strip()
         organization_name = str(organization_data.get("nome") or "").strip()
@@ -385,21 +385,21 @@ class Command(BaseCommand):
             if len(matches) > 1:
                 raise CommandError(f"Código SIAPE de órgão duplicado: {organization_code}.")
             if matches:
-                organization = matches[0].entity
+                organization_entity = matches[0].entity
             else:
-                organization = Entity.objects.create(
+                organization_entity = Entity.objects.create(
                     entity_type=Entity.Type.PUBLIC_BODY,
                     name=organization_name,
                     description="Órgão identificado no cadastro oficial de servidores do Poder Executivo Federal.",
                 )
                 EntityIdentifier.objects.create(
-                    entity=organization,
+                    entity=organization_entity,
                     identifier_type=EntityIdentifier.Type.OFFICIAL,
                     value=organization_code,
                     issuer="Portal da Transparência — Código SIAPE de órgão",
                     source_evidence=evidence,
                 )
-            organization.source_evidence.add(evidence)
+            organization_entity.source_evidence.add(evidence)
         organization = (
             ficha.get("orgaoExercicio")
             or ficha.get("orgaoLotacao")
@@ -458,7 +458,7 @@ class Command(BaseCommand):
         )
         public_role, _ = PublicRole.objects.get_or_create(
             person=person,
-            organization=organization,
+            organization=organization_entity,
             role_name=role_name,
             category=category,
             valid_from=self.parse_date(start_value),
