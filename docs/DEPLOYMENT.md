@@ -60,3 +60,17 @@ docker compose --env-file .env.production -f docker-compose.production.yml up -d
 ```
 
 Antes de atualizar, faça backup do banco e dos arquivos de evidência. Não remova volumes com `docker compose down -v`.
+
+
+## Backups
+
+O script scripts/backup-nexo.sh gera um backup PostgreSQL em formato custom, um arquivo compactado do volume de evidências e um manifesto SHA-256. Execute no host Docker após configurar .env.production:
+
+```bash
+chmod +x scripts/backup-nexo.sh
+./scripts/backup-nexo.sh
+```
+
+Por padrão, os backups ficam em backups/ com diretório UTC por execução. Para outro destino, defina NEXO_BACKUP_DIR antes de executar. O script não apaga backups antigos. Copie os diretórios para armazenamento externo criptografado, com controle de acesso e retenção. O arquivo .env.production contém segredos e deve ser guardado separadamente em cofre de segredos; não o inclua no backup comum.
+
+O manifesto SHA256SUMS permite verificar integridade dos artefatos antes da restauração. A rotina de backup não substitui teste periódico de restauração em ambiente isolado. Restaure primeiro PostgreSQL e volume de evidências, depois inicie o backend e valide dashboard, downloads e histórico de coletas.
