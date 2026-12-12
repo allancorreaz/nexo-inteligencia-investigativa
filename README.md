@@ -71,3 +71,31 @@ As decisões arquiteturais serão registradas em `docs/`. Mudanças relevantes d
 ## Aviso
 
 O NEXO é uma ferramenta de análise de informações públicas para controle social e pesquisa. Um alerta representa apenas uma indicação de que determinado conjunto de dados merece revisão. A existência de vínculo, contrato, investigação, processo ou variação patrimonial não demonstra, por si só, prática criminosa.
+
+## Estado atual do desenvolvimento
+
+O projeto já possui uma primeira interface demonstrativa em `web/` e um backend inicial em Django REST Framework.
+
+### Ver a interface
+
+Abra `web/index.html` no navegador ou execute na raiz:
+
+```powershell
+py -m http.server 8000 --directory web
+```
+
+Acesse `http://localhost:8000`.
+
+> A interface usa dados inteiramente fictícios. Nenhuma fonte externa está conectada nesta etapa.
+
+### Backend
+
+Consulte [backend/README.md](backend/README.md) para instalar e executar a API. O backend inicial registra fontes, execuções de coleta e metadados de evidências. Os endpoints de dados exigem autenticação.
+
+### Documentação
+
+- [Arquitetura do sistema](docs/ARCHITECTURE.md)
+- [Demonstração visual e publicação](docs/DEMO.md)
+- [Verificação do backend](backend/TESTING.md)
+
+A publicação via GitHub Pages está preparada por workflow, mas depende de habilitar Pages nas configurações do repositório. Como o repositório é privado, confirme a elegibilidade do plano e a visibilidade pretendida antes de publicar: a demonstração pode ficar acessível publicamente.
