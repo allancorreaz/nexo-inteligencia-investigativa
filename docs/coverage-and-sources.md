@@ -190,3 +190,8 @@ A decisão não funde registros, não apaga entidades e não propaga vínculos a
 O comando `analisar_rede_fornecedores_pncp` agrupa contratos PNCP por CNPJ de fornecedor PJ e identifica fornecedores com contratos publicados em dois ou mais órgãos distintos, identificados pelo CNPJ do órgão. O resultado gera alerta informativo, relações fornecedor–órgão e referências às evidências de cada contrato.
 
 A regra não classifica atuação em vários órgãos como irregularidade. Não mede competição, market share, preços, execução financeira ou justificativa legal. A amostra é limitada aos registros coletados e ao limite de evidências configurado. A interpretação exige análise documental e contextual.
+
+
+## Dossiês investigativos
+
+O endpoint autenticado `GET /api/cases/{id}/report/` gera PDF com objetivo, hipótese, escopo, metodologia, conclusão, limitações, entidades, relações, alertas, evidências, notas e eventos de auditoria do caso. Casos classificados como restritos permanecem invisíveis a usuários que não sejam staff. O dossiê inclui referências de origem e hashes, além de ressalva explícita de que alertas e hipóteses não são provas ou conclusões de culpa.
