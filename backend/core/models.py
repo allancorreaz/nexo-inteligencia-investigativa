@@ -298,6 +298,7 @@ class Alert(models.Model):
     limitations = models.TextField()
     severity = models.CharField(max_length=12, choices=AnalysisRule.Severity.choices)
     score = models.PositiveSmallIntegerField(null=True, blank=True)
+    fingerprint = models.CharField(max_length=64, blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
     entities = models.ManyToManyField(Entity, related_name="alerts", blank=True)
     relationships = models.ManyToManyField(Relationship, related_name="alerts", blank=True)
@@ -315,6 +316,11 @@ class Alert(models.Model):
             models.CheckConstraint(
                 condition=models.Q(score__isnull=True) | models.Q(score__lte=100),
                 name="alert_score_at_most_100",
+            ),
+            models.UniqueConstraint(
+                fields=["rule", "fingerprint"],
+                condition=~models.Q(fingerprint=""),
+                name="unique_alert_rule_fingerprint",
             ),
         ]
 
