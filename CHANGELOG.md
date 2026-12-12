@@ -7,6 +7,7 @@ Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 - Health check passa a responder HTTP 503 quando o banco de dados está indisponível, permitindo que o Docker detecte degradação real.
 - Teste automatizado específico para indisponibilidade do banco.
 - Coleta PNCP bem-sucedida agora marca a fonte como ativa e atualiza `last_success_at`, com teste de regressão.
+- Rotina PowerShell agora executa também o cruzamento TSE/PNCP e permite importar QSA seletivo por arquivos, CNPJ-base e competência.
 - Pipeline backend reforçado com compilação de todos os módulos Python e `manage.py check --deploy`.
 - Integração automatizada com PostgreSQL 16, além da suíte SQLite.
 - Pipeline de contêiner de produção acionado por qualquer alteração no backend.
