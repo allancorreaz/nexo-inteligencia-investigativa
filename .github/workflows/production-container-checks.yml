@@ -4,8 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "backend/Dockerfile.production"
-      - "backend/requirements.txt"
+      - "backend/**"
       - "docker-compose.production.yml"
       - "deploy/**"
       - "scripts/**"
