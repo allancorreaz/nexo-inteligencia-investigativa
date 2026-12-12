@@ -9,7 +9,11 @@ fi
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$ROOT_DIR/.env.production"
 COMPOSE_FILE="$ROOT_DIR/docker-compose.production.yml"
-BACKUP_DIR="$(cd "$2" && pwd)"
+if [[ "$2" = /* ]]; then
+  BACKUP_DIR="$(cd "$2" && pwd)"
+else
+  BACKUP_DIR="$(cd "$ROOT_DIR/$2" && pwd)"
+fi
 
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "Arquivo .env.production não encontrado." >&2
