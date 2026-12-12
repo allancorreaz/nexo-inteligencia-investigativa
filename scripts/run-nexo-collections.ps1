@@ -12,6 +12,7 @@ param(
     [int]$TseYear = (Get-Date).Year,
     [int]$TseLimit = 10000,
     [switch]$RunTCE,
+    [switch]$TceExtended,
     [string[]]$TceMunicipalities = @(),
     [int]$TceYear = (Get-Date).Year,
     [int]$TceMaxPages = 2,
@@ -140,6 +141,75 @@ try {
                 ) | Out-Null
             }
         }
+
+        if ($TceExtended) {
+            $StateExtendedEndpoints = @(
+                "prestacao_contas_estado", "compras_diretas_estado", "compras_covid_estado",
+                "contratos_estado", "convenios_estado", "obras_paralisadas_estado",
+                "situacao_funcional_estado", "receitas_estado", "empenho_estado", "dotacao_estado"
+            )
+            foreach ($Endpoint in $StateExtendedEndpoints) {
+                $EndpointArguments = @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                )
+                if ($Endpoint -in @("receitas_estado", "empenho_estado", "dotacao_estado")) {
+                    $EndpointArguments += @("--ano", $TceYear.ToString())
+                }
+                Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments $EndpointArguments | Out-Null
+            }
+
+            $MunicipalGlobalEndpoints = @(
+                "prestacao_contas_municipio", "concessoes_publicas", "convenios_municipio",
+                "obras_paralisadas", "gastos_com_pessoal", "despesas_educacao",
+                "indicadores_educacao", "despesas_saude", "indicadores_saude"
+            )
+            foreach ($Endpoint in $MunicipalGlobalEndpoints) {
+                $EndpointArguments = @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                )
+                if ($Endpoint -eq "obras_paralisadas") {
+                    $EndpointArguments += @("--ano", $TceYear.ToString())
+                }
+                Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments $EndpointArguments | Out-Null
+            }
+
+            foreach ($Municipality in $TceMunicipalities) {
+                foreach ($Endpoint in @(
+                    "compras_diretas_municipio", "compras_covid_municipio",
+                    "receitas_municipio", "receita_despesa", "dotacao_municipio",
+                    "empenho_municipio", "licitante_perdedor_municipio"
+                )) {
+                    Invoke-NexoCollector -Name ("TCE-RJ — {0} — {1}" -f $Endpoint, $Municipality) -Arguments @(
+                        "coletar_tcerj", "--endpoint", $Endpoint,
+                        "--ano", $TceYear.ToString(),
+                        "--municipio", $Municipality,
+                        "--max-paginas", $TceMaxPages.ToString(),
+                        "--limite-pagina", $TcePageSize.ToString()
+                    ) | Out-Null
+                }
+            }
+
+            foreach ($Endpoint in @("pagamento_convenio_tce", "despesa_total_tce", "duodecimo_tce")) {
+                Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--ano", $TceYear.ToString(),
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                ) | Out-Null
+            }
+            foreach ($Endpoint in @("diaria_complementar_tce", "estagiarios_tce")) {
+                Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                ) | Out-Null
+            }
+        }
+
         if ($TceMunicipalities.Count -eq 0) {
             Write-Warning "Nenhum município informado; endpoints municipais TCE-RJ foram ignorados."
         }
