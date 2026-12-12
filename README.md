@@ -51,6 +51,9 @@ No diretório `backend`:
 # Importar as 27 UFs e os municípios disponíveis no serviço oficial do IBGE
 python manage.py coletar_ibge
 
+# Importar candidaturas do TSE (arquivo nacional; limite opcional para ensaio)
+python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
+
 # Consultar opções do coletor PNCP
 python manage.py coletar_pncp --help
 
