@@ -10,7 +10,7 @@ from .management.commands.coletar_ibge import Command as IBGECommand
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    InvestigationCase, Relationship, Source, State,
+    InvestigationCase, PublicRole, Relationship, Source, State,
 )
 
 
@@ -915,3 +915,72 @@ class ApiTokenAuthenticationTests(TestCase):
 
     def test_current_user_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/auth/me/").status_code, 401)
+
+
+class PublicRoleRegistryTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_user(
+            username="public-role-reader", password="test-pass",
+        )
+        self.source = Source.objects.create(name="Fonte oficial de cargos")
+        self.run = IngestionRun.objects.create(source=self.source)
+        self.evidence = Evidence.objects.create(
+            source=self.source,
+            ingestion_run=self.run,
+            external_id="ROLE-001",
+            source_url="https://example.gov.br/roles/1",
+            collected_at=timezone.now(),
+            sha256="f" * 64,
+            metadata={"record": {"role": "Analista"}},
+        )
+        self.person = Entity.objects.create(
+            entity_type=Entity.Type.PERSON, name="Pessoa Pública Exemplo",
+        )
+        self.organization = Entity.objects.create(
+            entity_type=Entity.Type.PUBLIC_BODY, name="Órgão Público Exemplo",
+        )
+        self.role = PublicRole.objects.create(
+            person=self.person,
+            organization=self.organization,
+            role_name="Analista de políticas públicas",
+            category=PublicRole.Category.CAREER_POSITION,
+            valid_from="2020-01-01",
+        )
+        self.role.evidence.add(self.evidence)
+
+    def test_public_role_requires_authenticated_read_access(self):
+        self.assertEqual(APIClient().get("/api/public-roles/").status_code, 401)
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get("/api/public-roles/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        item = response.data["results"][0]
+        self.assertEqual(item["person_name"], "Pessoa Pública Exemplo")
+        self.assertEqual(item["organization_name"], "Órgão Público Exemplo")
+        self.assertEqual(item["category"], "career_position")
+        self.assertEqual(item["evidence_hashes"], ["f" * 64])
+
+    def test_public_role_endpoint_is_read_only_and_searchable(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        self.assertEqual(client.get("/api/public-roles/?search=Analista").data["count"], 1)
+        self.assertEqual(
+            client.post("/api/public-roles/", {"role_name": "Inventado"}, format="json").status_code,
+            405,
+        )
+
+    def test_public_role_rejects_non_person_holder(self):
+        company = Entity.objects.create(
+            entity_type=Entity.Type.COMPANY, name="Empresa não é pessoa",
+        )
+        invalid = PublicRole(
+            person=company,
+            role_name="Cargo",
+            category=PublicRole.Category.OTHER,
+        )
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            invalid.full_clean()
