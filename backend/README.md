@@ -158,6 +158,26 @@ python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 
 O coletor importa o arquivo ZIP oficial, preserva campos eleitorais selecionados e exclui CPF/data de nascimento. Candidatura, resultado eleitoral, suplência, posse e exercício de mandato são conceitos distintos.
 
+### Prestação de contas eleitorais — receitas e despesas do TSE
+
+O importador lê o ZIP oficial do TSE em streaming, sem extrair o CSV inteiro para memória. É possível fornecer o arquivo local ou solicitar download explícito. Selecione uma UF ou IDs de candidaturas para limitar o volume.
+
+```powershell
+python manage.py importar_financas_tse --ano 2026 --familia receitas --arquivo D:\Dados\prestacao_de_contas_eleitorais_candidatos_2026.zip --uf RJ --max-registros 50000
+python manage.py importar_financas_tse --ano 2026 --familia despesas-contratadas --arquivo D:\Dados\prestacao_de_contas_eleitorais_candidatos_2026.zip --uf RJ
+python manage.py importar_financas_tse --ano 2026 --familia despesas-pagas --arquivo D:\Dados\prestacao_de_contas_eleitorais_candidatos_2026.zip --uf RJ
+```
+
+Famílias suportadas: receitas, despesas-contratadas e despesas-pagas. Para baixar o ZIP diretamente do CDN oficial, substitua --arquivo pelo parâmetro --download; os arquivos podem ser muito grandes. A importação nacional irrestrita exige --todos-registros. O identificador de candidatura é associado ao registro TSE existente por ano e SQ_CANDIDATO. Empresas são relacionadas por CNPJ; CPFs, dados de gênero/raça, endereços, contatos e dados bancários são descartados. Pessoas físicas não são consolidadas por nome.
+
+A análise cruzada com contratos públicos é executada separadamente:
+
+```powershell
+python manage.py analisar_financiamento_pncp --ano-eleitoral 2026 --minimo-doacoes 1 --minimo-contratos 1
+```
+
+A presença de uma empresa em registros de doação e contratos públicos é apenas uma conexão documental, não uma conclusão de influência ou irregularidade.
+
 ### Receita Federal — Quadro de Sócios e Administradores (QSA)
 
 O importador processa arquivos ZIP oficiais Socios*.zip, mas exige CNPJ-base para limitar a operação a empresas de interesse. Baixe os arquivos da competência desejada no repositório de dados abertos da Receita Federal e informe os arquivos necessários (a competência é um retrato mensal).
