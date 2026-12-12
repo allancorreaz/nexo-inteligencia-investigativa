@@ -26,13 +26,14 @@ def health(request):
         database = "ok"
     except Exception:
         database = "unavailable"
-    return Response({
+    payload = {
         "application": "NEXO",
         "status": "ok" if database == "ok" else "degraded",
         "database": database,
         "timestamp": timezone.now().isoformat(),
         "note": "Health check técnico; não representa status de fontes externas.",
-    })
+    }
+    return Response(payload, status=200 if database == "ok" else 503)
 
 
 @api_view(["GET"])
