@@ -10,11 +10,16 @@ O NEXO não deve preencher lacunas com inferências apresentadas como fatos. Cad
 
 | Fonte | Conteúdo | Situação | Limitação |
 |---|---|---|---|
-| PNCP | Contratos públicos | Coletor implementado; consulta depende de execução | A cobertura depende dos filtros, período e disponibilidade do PNCP |
-| Portal da Transparência / CGU | Pessoas Expostas Politicamente (PEPs) | Coletor implementado; requer chave de API e filtro | PEP não equivale a todos os servidores, assessores, suplentes ou agentes públicos |
-| IBGE | 27 UFs e municípios | Catálogo territorial implementado | Referência geográfica; não é cadastro de agentes públicos |
-| TCE-RJ | Contratos municipais/estaduais, licitações, licitantes vencedores, situação funcional, terceirizados e cargos efetivos | Coletor implementado por endpoint; execução sob demanda | Abrange dados publicados por jurisdicionados do RJ; completude e consistência dependem das unidades informantes. Licença ODbL. |
-| Receita Federal — QSA | Sócios e administradores de CNPJs selecionados | Importador de arquivos oficiais Socios*.zip, filtrado por CNPJ-base | Importação seletiva; CPF, dados de representantes e faixa etária são descartados. PFs não são consolidadas por nome. |
+| PNCP | Contratos públicos | Coletor implementado; consulta sob demanda e rotina agendada opcional | Cobertura depende do período, paginação e disponibilidade do PNCP |
+| CGU — PEP | Pessoas Expostas Politicamente | Coletor implementado; requer chave de API | PEP não equivale a todos os agentes públicos |
+| CGU — CEIS/CNEP/CEAF | Sanções e expulsões administrativas | Coletor implementado; requer chave de API | Registros administrativos; não são conclusões criminais |
+| IBGE | 27 UFs e municípios | Coletor territorial implementado | Referência geográfica; não é cadastro de agentes públicos |
+| TCE-RJ | Compras, contratos, licitações, dados funcionais e transparência em 40 endpoints | Coletor implementado por endpoint; execução sob demanda | Preserva evidências; mapeamento de campos e relações depende de validação por endpoint. Licença ODbL. |
+| Receita Federal — QSA | Sócios e administradores de CNPJs selecionados | Importador de ZIP oficial filtrado por CNPJ-base | Importação seletiva; CPF e dados de representantes/faixa etária são descartados; PFs não são consolidadas por nome |
+| Portal da Transparência | Servidores do Poder Executivo Federal | Coletor implementado por órgão SIAPE | Requer chave de API; não cobre automaticamente estados, municípios, Legislativo ou Judiciário |
+| TSE — candidaturas e resultados | Candidaturas, situação e resultados eleitorais | Importador de arquivos oficiais por ano | Resultado eleitoral não comprova posse ou exercício de mandato |
+| TSE — prestação de contas | Receitas, despesas contratadas e despesas pagas de campanha | Importador de ZIP oficial, com filtro por UF/candidatura | Grandes arquivos exigem seleção explícita; CPFs e dados pessoais não necessários são descartados |
+| Câmara dos Deputados | Mandatos, Cota Parlamentar e proposições | Coletor via API oficial; proposições opcionais | Não inclui Senado nem votações nominais nesta etapa |
 
 ## Receita Federal — Quadro de Sócios e Administradores (QSA)
 
@@ -28,9 +33,9 @@ O comando `coletar_tcerj` consulta a API oficial do Portal de Dados Abertos do T
 
 A API informa que os dados refletem os registros enviados pelos jurisdicionados e que completude e consistência são responsabilidade das unidades que os cadastraram. Portanto, o NEXO preserva endpoint, parâmetros, fonte, data, hash e licença, mas não interpreta ausência de registro como ausência de contrato, servidor ou vínculo. Os campos de cada endpoint devem ser mapeados individualmente antes de criar relações automáticas; nesta etapa, o conector preserva os registros como evidências.
 
-## Taxonomia de vínculos públicos a construir
+## Taxonomia de vínculos públicos implementada
 
-Os seguintes grupos devem permanecer semanticamente distintos e ser ativados somente quando uma fonte oficial fornecer dados suficientes:
+O modelo `PublicRole` já distingue as categorias abaixo. A disponibilidade efetiva de cada categoria depende de haver coletor e evidência oficial suficiente:
 
 - cargos eletivos: titulares, suplentes e mandatos;
 - cargos políticos e de direção: ministros, secretários, dirigentes e equivalentes;
@@ -62,7 +67,7 @@ Antes de afirmar cobertura de uma categoria, o NEXO deve documentar: órgão res
 7. Toda expansão de fonte exige avaliação de base legal, finalidade, necessidade, proporcionalidade, termos e segurança.
 
 
-## Camada de entidades e relacionamentos (em implementação)
+## Camada de entidades, identificadores e relacionamentos
 
 O domínio inicial do NEXO agora distingue entidades canônicas de registros de origem:
 
@@ -73,7 +78,7 @@ O domínio inicial do NEXO agora distingue entidades canônicas de registros de 
 - nomes não são únicos e não autorizam fusão automática de homônimos;
 - APIs de consulta são autenticadas e somente leitura nesta etapa.
 
-A existência de uma entidade ou relacionamento significa apenas que há um registro estruturado. A interpretação depende da evidência, da vigência, da fonte e da revisão humana. A camada ainda não realiza resolução automática de identidade nem gera alertas analíticos.
+A existência de uma entidade ou relacionamento significa apenas que há um registro estruturado. A interpretação depende da evidência, da vigência, da fonte e da revisão humana. A resolução inicial de identidade já propõe correspondências por identificadores oficiais exatos e exige revisão administrativa justificada. Não há fusão automática. Regras analíticas descritivas também estão implementadas; seus resultados dependem das evidências realmente coletadas.
 
 
 ## Regras analíticas, alertas e revisão
@@ -82,7 +87,7 @@ A fundação de governança analítica inclui cadastro versionado de regras, reg
 
 Os estados de revisão são operacionais: novo, em revisão, acompanhamento autorizado e descartado. "Acompanhamento autorizado" não significa confirmação de irregularidade. A API de revisão exige usuário administrador e justificativa; consultas permanecem autenticadas e somente leitura.
 
-**Limite atual:** o repositório ainda não contém regras de detecção executáveis sobre conjuntos reais de contratos ou vínculos. O cadastro de regras e o fluxo de revisão são infraestrutura; nenhum alerta deve ser interpretado como achado real enquanto não houver regra validada, execução reproduzível e evidências verificadas.
+**Limite atual:** existem regras executáveis para concentração de contratos por fornecedor/órgão, fornecedores em múltiplos órgãos, redes societárias QSA conectadas a fornecedores PNCP, cruzamento entre prestação de contas TSE e contratos PNCP e cruzamento entre Cota Parlamentar e PNCP. São análises descritivas e informativas, não detectores de crime. Os testes automatizados usam dados sintéticos/mocks; antes de interpretar um alerta operacional, confirme a coleta, a evidência e o contexto nas fontes oficiais.
 
 
 ## Primeira regra executável: contratos por fornecedor e órgão
