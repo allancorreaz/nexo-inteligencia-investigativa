@@ -99,6 +99,7 @@ Consulte [backend/README.md](backend/README.md) para detalhes, limites e configu
 - [Demonstração](docs/DEMO.md)
 - [Testes do backend](backend/TESTING.md)
 - [Implantação de produção](docs/DEPLOYMENT.md)
+- [Agendamento de coletas](docs/COLLECTION_SCHEDULING.md)
 
 ## Segurança, privacidade e uso responsável
 

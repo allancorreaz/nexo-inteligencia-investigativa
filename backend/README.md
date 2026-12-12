@@ -109,6 +109,10 @@ O coletor exclui CPF dos campos armazenados. A base PEP não equivale a uma rela
 
 Cada evidência dos coletores PNCP, IBGE, PEP, CEIS/CNEP/CEAF, servidores federais e TSE também possui um arquivo JSON canônico endereçado pelo conteúdo em `MEDIA_ROOT/evidence/`. O caminho relativo fica em `Evidence.storage_key`; o SHA-256 do arquivo é conferido antes de gravar e a gravação é idempotente. O conteúdo arquivado corresponde aos campos públicos normalizados selecionados pelo conector. **Não é uma cópia byte a byte da resposta HTTP, do ZIP/CSV original ou do documento publicado na origem**, e não comprova autoria ou veracidade. Em produção, `NEXO_MEDIA_ROOT` deve apontar para volume persistente com backup e controles de acesso; o diretório não é exposto como mídia pública pelo Django.
 
+## Agendamento de coletas
+
+Consulte [docs/COLLECTION_SCHEDULING.md](../docs/COLLECTION_SCHEDULING.md) para automatizar coletas recorrentes no Windows e registrar logs e falhas.
+
 ## Implantação de produção
 
 Consulte [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md) para a composição Docker de produção, PostgreSQL, Gunicorn, Nginx, volume privado de evidências, HTTPS e backups.

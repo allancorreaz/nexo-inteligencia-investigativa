@@ -1,0 +1,166 @@
+[CmdletBinding()]
+param(
+    [string]$PythonExecutable = "",
+    [string]$PncpStartDate = (Get-Date).AddDays(-1).ToString("yyyyMMdd"),
+    [string]$PncpEndDate = (Get-Date).ToString("yyyyMMdd"),
+    [int]$PncpMaxPages = 10,
+    [int]$PncpPageSize = 100,
+    [switch]$RunIBGE,
+    [switch]$RunCGU,
+    [switch]$RunFederalServers,
+    [switch]$RunTSE,
+    [int]$TseYear = (Get-Date).Year,
+    [int]$TseLimit = 10000,
+    [switch]$RunTCE,
+    [string[]]$TceMunicipalities = @(),
+    [int]$TceYear = (Get-Date).Year,
+    [int]$TceMaxPages = 2,
+    [int]$TcePageSize = 500,
+    [string]$LogDirectory = ""
+)
+
+$ErrorActionPreference = "Stop"
+$RepositoryRoot = Split-Path -Parent $PSScriptRoot
+$BackendDirectory = Join-Path $RepositoryRoot "backend"
+
+if ([string]::IsNullOrWhiteSpace($PythonExecutable)) {
+    $Candidates = @(
+        (Join-Path $RepositoryRoot ".venv\Scripts\python.exe"),
+        (Join-Path $BackendDirectory ".venv\Scripts\python.exe")
+    )
+    $PythonExecutable = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ([string]::IsNullOrWhiteSpace($PythonExecutable)) {
+        $PythonExecutable = "python"
+    }
+}
+
+if ($PncpStartDate -notmatch '^\d{8}$' -or $PncpEndDate -notmatch '^\d{8}$') {
+    throw "Datas PNCP devem usar o formato AAAAMMDD."
+}
+if ($PncpStartDate -gt $PncpEndDate) {
+    throw "A data inicial do PNCP não pode ser posterior à data final."
+}
+if ($PncpMaxPages -lt 1 -or $PncpMaxPages -gt 100 -or $PncpPageSize -lt 1 -or $PncpPageSize -gt 100) {
+    throw "Limites PNCP inválidos. Páginas: 1–100; tamanho: 1–100."
+}
+if ($TceMaxPages -lt 1 -or $TceMaxPages -gt 100 -or $TcePageSize -lt 1 -or $TcePageSize -gt 1000) {
+    throw "Limites TCE-RJ inválidos. Páginas: 1–100; tamanho: 1–1000."
+}
+
+if ([string]::IsNullOrWhiteSpace($LogDirectory)) {
+    $LogDirectory = Join-Path $RepositoryRoot "logs\coletas"
+}
+if (-not [System.IO.Path]::IsPathRooted($LogDirectory)) {
+    $LogDirectory = Join-Path $RepositoryRoot $LogDirectory
+}
+New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
+$LogPath = Join-Path $LogDirectory ("nexo-coletas-{0}.log" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
+$Failures = [System.Collections.Generic.List[string]]::new()
+
+function Invoke-NexoCollector {
+    param(
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string[]]$Arguments
+    )
+
+    Write-Host ""
+    Write-Host ("===== {0} =====" -f $Name) -ForegroundColor Cyan
+    Write-Host ("{0} manage.py {1}" -f $script:PythonExecutable, ($Arguments -join " "))
+
+    & $script:PythonExecutable manage.py @Arguments
+    $ExitCode = $LASTEXITCODE
+    if ($ExitCode -ne 0) {
+        $script:Failures.Add(("{0} terminou com código {1}" -f $Name, $ExitCode))
+        Write-Warning ("Falha em {0}; as próximas coletas continuarão." -f $Name)
+        return $false
+    }
+    return $true
+}
+
+Start-Transcript -Path $LogPath -Force | Out-Null
+try {
+    Push-Location $BackendDirectory
+
+    Invoke-NexoCollector -Name "PNCP — contratos" -Arguments @(
+        "coletar_pncp",
+        "--data-inicial", $PncpStartDate,
+        "--data-final", $PncpEndDate,
+        "--pagina-inicial", "1",
+        "--max-paginas", $PncpMaxPages.ToString(),
+        "--tamanho-pagina", $PncpPageSize.ToString()
+    ) | Out-Null
+
+    if ($RunIBGE) {
+        Invoke-NexoCollector -Name "IBGE — território" -Arguments @("coletar_ibge") | Out-Null
+    }
+
+    if ($RunCGU) {
+        Invoke-NexoCollector -Name "CGU — PEPs" -Arguments @(
+            "coletar_peps_cgu", "--todos", "--max-paginas", "20"
+        ) | Out-Null
+        Invoke-NexoCollector -Name "CGU — CEIS/CNEP/CEAF" -Arguments @(
+            "coletar_sancoes_cgu", "--tipo", "todos", "--max-paginas", "10"
+        ) | Out-Null
+    }
+
+    if ($RunFederalServers) {
+        Invoke-NexoCollector -Name "CGU — servidores federais (amostra de órgãos)" -Arguments @(
+            "coletar_servidores_federais", "--todos-orgaos", "--limite-orgaos", "10", "--vinculo", "ambos"
+        ) | Out-Null
+    }
+
+    if ($RunTSE) {
+        Invoke-NexoCollector -Name "TSE — candidaturas" -Arguments @(
+            "coletar_candidaturas_tse", "--ano", $TseYear.ToString(),
+            "--limite-registros", $TseLimit.ToString()
+        ) | Out-Null
+    }
+
+    if ($RunTCE) {
+        foreach ($Endpoint in @("contrato_estadual", "terceirizados_tce", "cargos_efetivos_tce")) {
+            $EndpointArguments = @(
+                "coletar_tcerj", "--endpoint", $Endpoint,
+                "--max-paginas", $TceMaxPages.ToString(),
+                "--limite-pagina", $TcePageSize.ToString()
+            )
+            if ($Endpoint -eq "contrato_estadual") {
+                $EndpointArguments += @("--ano", $TceYear.ToString())
+            }
+            Invoke-NexoCollector -Name ("TCE-RJ — {0}" -f $Endpoint) -Arguments $EndpointArguments | Out-Null
+        }
+
+        foreach ($Municipality in $TceMunicipalities) {
+            foreach ($Endpoint in @("contratos_municipio", "licitacoes", "licitante_vencedor_municipio", "situacao_funcional")) {
+                Invoke-NexoCollector -Name ("TCE-RJ — {0} — {1}" -f $Endpoint, $Municipality) -Arguments @(
+                    "coletar_tcerj", "--endpoint", $Endpoint,
+                    "--ano", $TceYear.ToString(),
+                    "--municipio", $Municipality,
+                    "--max-paginas", $TceMaxPages.ToString(),
+                    "--limite-pagina", $TcePageSize.ToString()
+                ) | Out-Null
+            }
+        }
+        if ($TceMunicipalities.Count -eq 0) {
+            Write-Warning "Nenhum município informado; endpoints municipais TCE-RJ foram ignorados."
+        }
+    }
+
+    Write-Host ""
+    Write-Host "Resumo da rotina:"
+    Write-Host ("Falhas: {0}" -f $Failures.Count)
+    foreach ($Failure in $Failures) {
+        Write-Host (" - {0}" -f $Failure) -ForegroundColor Red
+    }
+    Write-Host ("Log: {0}" -f $LogPath)
+}
+finally {
+    if ((Get-Location).Path -eq $BackendDirectory) {
+        Pop-Location
+    }
+    Stop-Transcript | Out-Null
+}
+
+if ($Failures.Count -gt 0) {
+    exit 1
+}
+exit 0
