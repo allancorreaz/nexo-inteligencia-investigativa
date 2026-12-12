@@ -12,8 +12,7 @@ on:
       - ".github/workflows/production-container-checks.yml"
   pull_request:
     paths:
-      - "backend/Dockerfile.production"
-      - "backend/requirements.txt"
+      - "backend/**"
       - "docker-compose.production.yml"
       - "deploy/**"
       - "scripts/**"
@@ -31,9 +30,39 @@ jobs:
       - name: Validate production Compose configuration
         run: |
           cp .env.production.example .env.production
+          sed -i 's/replace-with-a-long-random-database-password/ci-password/g' .env.production
+          sed -i 's/replace-with-a-long-random-django-secret/ci-only-secret-key-for-automated-production-runtime-validation-2026/g' .env.production
           docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
       - name: Build production backend image
         run: docker build --file backend/Dockerfile.production --tag nexo-backend:ci ./backend
+      - name: Exercise production backup and restore
+        run: |
+          set -Eeuo pipefail
+          COMPOSE=(docker compose --env-file .env.production -f docker-compose.production.yml)
+          cleanup() {
+            "${COMPOSE[@]}" down -v --remove-orphans || true
+          }
+          trap cleanup EXIT
+
+          "${COMPOSE[@]}" up -d --build
+          for attempt in $(seq 1 36); do
+            if "${COMPOSE[@]}" exec -T backend python -c "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/health/', headers={'X-Forwarded-Proto':'https'}), timeout=5)"; then
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              "${COMPOSE[@]}" ps
+              "${COMPOSE[@]}" logs --no-color backend db
+              exit 1
+            fi
+            sleep 5
+          done
+
+          "${COMPOSE[@]}" exec -T backend python manage.py shell -c 'import hashlib; from django.utils import timezone; from core.models import Source, Evidence; from core.evidence_storage import canonical_json_bytes, archive_evidence_payload; source=Source.objects.create(name="CI Backup Source"); payload={"id":"ci-backup","value":"restore-check"}; content=canonical_json_bytes(payload); evidence=Evidence.objects.create(source=source, external_id="CI-BACKUP-001", collected_at=timezone.now(), sha256=hashlib.sha256(content).hexdigest(), metadata={"record":payload}); archive_evidence_payload(evidence, content); print(evidence.storage_key)'
+          NEXO_BACKUP_DIR="$PWD/.ci-backups" bash scripts/backup-nexo.sh
+          BACKUP_DIR="$(find "$PWD/.ci-backups" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$BACKUP_DIR"
+          printf 'RESTORE\n' | bash scripts/restore-nexo.sh --confirm "$BACKUP_DIR"
+          "${COMPOSE[@]}" exec -T backend python manage.py shell -c 'from core.models import Evidence; from django.core.files.storage import default_storage; evidence=Evidence.objects.get(external_id="CI-BACKUP-001"); assert evidence.storage_key and default_storage.exists(evidence.storage_key); print("Backup e restauração de banco + evidência: OK")'
       - name: Check backup script syntax
         run: bash -n scripts/backup-nexo.sh && bash -n scripts/restore-nexo.sh
       - name: Validate Nginx configuration
