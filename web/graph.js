@@ -74,6 +74,7 @@
       <div class="summary-chip"><strong>${graph.edge_count}</strong>Relações documentadas</div>
       <div class="summary-chip"><strong>${graph.depth}</strong>Níveis percorridos</div>
       ${graph.truncated ? '<div class="summary-chip">Limite atingido — refine a busca ou aumente o limite.</div>' : ""}
+      <a class="summary-chip graph-profile-link" href="./profile.html?id=${encodeURIComponent(graph.root)}">Abrir perfil completo</a>
     `;
     const nodes = graph.nodes.map((node) => `
       <button type="button" class="graph-node ${node.id === graph.root ? "selected" : ""}" data-focus-id="${esc(node.id)}">
@@ -142,6 +143,18 @@
       return;
     }
     await checkApi();
+    const entityId = new URLSearchParams(window.location.search).get("id");
+    if (entityId) {
+      try {
+        const entity = await api("/entities/" + encodeURIComponent(entityId) + "/");
+        selectedEntity = entity;
+        searchInput.value = entity.name || "";
+        renderSearch([entity]);
+        await loadGraph(entity);
+      } catch (error) {
+        showError(workspace, error.message);
+      }
+    }
   }
   initialize();
 })();

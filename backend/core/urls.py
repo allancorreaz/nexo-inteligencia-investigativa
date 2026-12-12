@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 
 from .auth import CurrentUserView, LogoutView
 from .evidence_views import download_evidence_archive
+from .entity_profile_views import entity_profile
 from .graph_views import entity_graph
 from .views import (
     AlertReviewEventViewSet,
@@ -50,6 +51,7 @@ urlpatterns = [
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
     path("evidence/<uuid:evidence_id>/download/", download_evidence_archive, name="evidence-download"),
+    path("entities/<uuid:entity_id>/profile/", entity_profile, name="entity-profile"),
     path("entities/<uuid:entity_id>/graph/", entity_graph, name="entity-graph"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
     path("", include(router.urls)),
