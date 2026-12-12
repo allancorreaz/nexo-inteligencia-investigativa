@@ -63,3 +63,43 @@ jobs:
         run: python manage.py migrate --noinput
       - name: Run tests
         run: python manage.py test
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexo
+          POSTGRES_USER: nexo
+          POSTGRES_PASSWORD: nexo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexo -d nexo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexo:nexo@127.0.0.1:5432/nexo
+      DB_SSLMODE: disable
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Check PostgreSQL-backed Django configuration
+        run: python manage.py check
+      - name: Check migration state on PostgreSQL
+        run: python manage.py makemigrations --check --dry-run
+      - name: Apply migrations on PostgreSQL
+        run: python manage.py migrate --noinput
+      - name: Run full test suite on PostgreSQL
+        run: python manage.py test
