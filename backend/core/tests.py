@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
+from unittest.mock import patch
 from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
 
@@ -302,8 +303,6 @@ class PNCPConcentrationAnalysisTests(TestCase):
 
 import io
 import zipfile
-from unittest.mock import patch
-
 from .management.commands.coletar_candidaturas_tse import Command as TSECandidatesCommand
 
 
