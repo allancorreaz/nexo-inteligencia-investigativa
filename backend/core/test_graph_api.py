@@ -70,6 +70,24 @@ class EntityGraphApiTests(TestCase):
         too_many = self.client.get(f"/api/entities/{self.person.pk}/graph/?max_nodes=201")
         self.assertEqual(too_many.status_code, 400)
 
+    def test_graph_excludes_relationships_without_evidence(self):
+        Relationship.objects.create(
+            source_entity=self.person,
+            target_entity=self.agency,
+            relationship_type="sem_evidencia",
+            status=Relationship.Status.OBSERVED,
+        )
+        response = self.client.get(f"/api/entities/{self.person.pk}/graph/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["node_count"], 2)
+        self.assertEqual(response.data["edge_count"], 1)
+
+    def test_graph_marks_truncation_when_node_limit_is_reached(self):
+        response = self.client.get(f"/api/entities/{self.person.pk}/graph/?depth=2&max_nodes=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["node_count"], 1)
+        self.assertTrue(response.data["truncated"])
+
     def test_graph_returns_404_for_unknown_entity(self):
         response = self.client.get("/api/entities/00000000-0000-0000-0000-000000000000/graph/")
         self.assertEqual(response.status_code, 404)
