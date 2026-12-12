@@ -651,9 +651,35 @@ class PEPIngestionTests(TestCase):
 
 
 
+class CEAFIngestionTests(TestCase):
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
     def test_ceaf_import_preserves_public_role_and_excludes_cpf(self):
-        with patch.object(SanctionsCommand, "get_json", side_effect=self.fake_get_json):
+        record = {
+            "id": 9003,
+            "dataPublicacao": "15/06/2025",
+            "dataReferencia": "01/06/2025",
+            "punicao": {
+                "nomePunido": "Servidor Expulso Exemplo",
+                "cpfPunidoFormatado": "***.123.456-**",
+                "portaria": "Portaria 123/2025",
+                "processo": "00000.000003/2025-00",
+                "paginaDOU": "10",
+                "secaoDOU": "2",
+            },
+            "tipoPunicao": {"descricao": "Demissão"},
+            "pessoa": {
+                "id": 789,
+                "nome": "Servidor Expulso Exemplo",
+                "tipo": "FISICA",
+                "cpfFormatado": "***.123.456-**",
+            },
+            "orgaoLotacao": {"nome": "Órgão Federal Exemplo", "sigla": "OFE"},
+            "cargoEfetivo": "Analista",
+            "codigoCargoComissao": "DAS-4",
+            "cargoComissao": "Diretor",
+            "fundamentacao": [{"descricao": "Fundamento legal"}],
+        }
+        with patch.object(SanctionsCommand, "get_json", return_value=[record]):
             SanctionsCommand().handle(
                 tipo="ceaf", max_paginas=1, limite_registros=0,
                 pausa=0, timeout=30,
