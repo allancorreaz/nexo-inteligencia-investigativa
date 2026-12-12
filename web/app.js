@@ -14,6 +14,9 @@ let currentCases = [];
 let currentCase = null;
 let currentUser = null;
 let activeFilter = "todos";
+let explorerPage = 1;
+let explorerHasNext = false;
+let explorerHasPrevious = false;
 
 const number = (value) => new Intl.NumberFormat("pt-BR").format(Number(value || 0));
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -90,6 +93,11 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   document.querySelector("#case-note-form").hidden = true;
   document.querySelector("#case-list").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
   document.querySelector("#case-count").textContent = "0 casos";
+  document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+  document.querySelector("#explorer-total").textContent = "0 registros";
+  document.querySelector("#explorer-page").textContent = "Página 1";
+  document.querySelector("#explorer-prev").disabled = true;
+  document.querySelector("#explorer-next").disabled = true;
   document.querySelector("#metric-sources").textContent = "—";
   document.querySelector("#metric-sources-detail").textContent = "Aguardando autenticação";
   document.querySelector("#metric-evidence").textContent = "—";
@@ -166,6 +174,102 @@ function renderRelationships(payload) {
   document.querySelector("#relationship-list").innerHTML = items.length ? items.slice(0, 6).map((item) =>
     `<div class="relationship-row"><strong>${escapeHtml(item.source_entity_name)}</strong><span>${escapeHtml(item.relationship_type)}</span><strong>${escapeHtml(item.target_entity_name)}</strong><small>${escapeHtml(item.description || "Relação registrada na fonte.")}</small></div>`
   ).join("") : '<div class="empty-state">Nenhum relacionamento documentado.</div>';
+}
+
+const explorerConfig = {
+  entities: { endpoint: "entities", title: "Entidades" },
+  relationships: { endpoint: "relationships", title: "Relacionamentos" },
+  sources: { endpoint: "sources", title: "Fontes" },
+  evidence: { endpoint: "evidence", title: "Evidências" },
+  "ingestion-runs": { endpoint: "ingestion-runs", title: "Execuções de coleta" },
+  alerts: { endpoint: "alerts", title: "Alertas" },
+};
+
+function renderExplorer(payload, view) {
+  const rows = payload.results || [];
+  const columns = {
+    entities: {
+      headers: ["Nome", "Tipo", "Localidade", "Situação"],
+      values: (item) => [
+        escapeHtml(item.name),
+        escapeHtml(({ person: "Pessoa", company: "Empresa", public_body: "Órgão público", contract: "Contrato", other: "Outro" })[item.entity_type] || item.entity_type),
+        escapeHtml([item.municipality_name, item.state_abbreviation].filter(Boolean).join(" / ") || "Não informada"),
+        item.is_active ? "Ativa" : "Inativa",
+      ],
+    },
+    relationships: {
+      headers: ["Origem", "Relação", "Destino", "Vigência", "Evidências"],
+      values: (item) => [
+        escapeHtml(item.source_entity_name),
+        escapeHtml(item.relationship_type),
+        escapeHtml(item.target_entity_name),
+        escapeHtml([item.valid_from, item.valid_to].filter(Boolean).join(" – ") || "Não informada"),
+        number((item.evidence_hashes || []).length),
+      ],
+    },
+    sources: {
+      headers: ["Fonte", "Publicador", "Status", "Última coleta"],
+      values: (item) => [
+        escapeHtml(item.name),
+        escapeHtml(item.publisher || "Não informado"),
+        escapeHtml(({ active: "Ativa", preparation: "Em preparação", paused: "Pausada", disabled: "Desativada" })[item.status] || item.status),
+        dateLabel(item.last_success_at),
+      ],
+    },
+    evidence: {
+      headers: ["Identificador", "Fonte", "Coletada em", "SHA-256"],
+      values: (item) => [
+        escapeHtml(item.external_id || String(item.id).slice(0, 12)),
+        escapeHtml(item.source_name || "Não informada"),
+        dateLabel(item.collected_at),
+        `<code title="${escapeHtml(item.sha256)}">${escapeHtml(String(item.sha256 || "").slice(0, 16))}…</code>`,
+      ],
+    },
+    "ingestion-runs": {
+      headers: ["Fonte", "Status", "Início", "Recebidos", "Novos"],
+      values: (item) => [
+        escapeHtml(item.source_name),
+        escapeHtml(({ pending: "Pendente", running: "Em execução", succeeded: "Concluída", failed: "Falhou" })[item.status] || item.status),
+        dateLabel(item.started_at || item.created_at),
+        number(item.records_seen),
+        number(item.records_created),
+      ],
+    },
+    alerts: {
+      headers: ["Alerta", "Regra", "Severidade", "Status", "Criado em"],
+      values: (item) => [
+        escapeHtml(item.title),
+        escapeHtml(item.rule_key || "Não informada"),
+        escapeHtml(severityLabel[item.severity] || item.severity),
+        escapeHtml(statusLabel[item.status] || item.status),
+        dateLabel(item.created_at),
+      ],
+    },
+  }[view];
+  if (!rows.length) {
+    document.querySelector("#explorer-table").innerHTML = '<div class="empty-state">Nenhum registro encontrado nesta coleção.</div>';
+  } else {
+    const head = columns.headers.map((value) => `<th>${value}</th>`).join("");
+    const body = rows.map((item) => `<tr>${columns.values(item).map((value) => `<td>${value}</td>`).join("")}</tr>`).join("");
+    document.querySelector("#explorer-table").innerHTML = `<table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+  document.querySelector("#explorer-total").textContent = `${number(payload.count)} registros`;
+  document.querySelector("#explorer-page").textContent = `Página ${explorerPage}`;
+  explorerHasNext = Boolean(payload.next);
+  explorerHasPrevious = Boolean(payload.previous);
+  document.querySelector("#explorer-prev").disabled = !explorerHasPrevious;
+  document.querySelector("#explorer-next").disabled = !explorerHasNext;
+}
+
+async function loadExplorer() {
+  if (!token) return;
+  const view = document.querySelector("#dataset-select").value;
+  const config = explorerConfig[view];
+  const search = document.querySelector("#explorer-search").value.trim();
+  const params = new URLSearchParams({ page: String(explorerPage), page_size: "25" });
+  if (search) params.set("search", search);
+  const payload = await api(`/${config.endpoint}/?${params.toString()}`);
+  renderExplorer(payload, view);
 }
 
 function renderCases(items) {
@@ -247,6 +351,7 @@ async function loadDashboard() {
   renderRelationships(relationships);
   renderAlerts(alerts.results || []);
   renderCases(cases.results || []);
+  await loadExplorer();
   dataMode.innerHTML = "<i></i> DADOS DO NEXO";
   dataMode.title = "Indicadores e registros carregados do banco NEXO";
 }
@@ -363,6 +468,37 @@ document.querySelector("#alert-list").addEventListener("click", (event) => {
 document.querySelector("#evidence-info").addEventListener("click", () => {
   window.alert("O NEXO armazena a origem, a data de coleta e um hash SHA-256 da representação canônica dos campos públicos selecionados. Esse hash não comprova, isoladamente, autoria ou veracidade.");
 });
+
+document.querySelector("#dataset-select").addEventListener("change", () => {
+  explorerPage = 1;
+  loadExplorer().catch((error) => {
+    document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  });
+});
+document.querySelector("#explorer-search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  explorerPage = 1;
+  loadExplorer().catch((error) => {
+    document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  });
+});
+document.querySelector("#explorer-prev").addEventListener("click", () => {
+  if (!explorerHasPrevious) return;
+  explorerPage = Math.max(1, explorerPage - 1);
+  loadExplorer();
+});
+document.querySelector("#explorer-next").addEventListener("click", () => {
+  if (!explorerHasNext) return;
+  explorerPage += 1;
+  loadExplorer();
+});
+document.querySelectorAll(".nav-link[data-view]").forEach((link) => link.addEventListener("click", () => {
+  document.querySelector("#dataset-select").value = link.dataset.view;
+  explorerPage = 1;
+  loadExplorer().catch((error) => {
+    document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  });
+}));
 
 document.querySelector("#new-case").addEventListener("click", () => {
   document.querySelector("#case-error").hidden = true;
