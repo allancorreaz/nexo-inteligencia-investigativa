@@ -23,6 +23,7 @@ param(
     [int]$TseLimit = 10000,
     [switch]$RunTCE,
     [switch]$TceExtended,
+    [switch]$TceAllMunicipalities,
     [switch]$RunAnalysis,
     [string[]]$TceMunicipalities = @(),
     [int]$TceYear = (Get-Date).Year,
@@ -128,7 +129,32 @@ try {
         ) | Out-Null
     }
 
-    if ($RunTCE) {
+    
+if ($TceAllMunicipalities) {
+    if ($TceMunicipalities.Count -gt 0) {
+        throw "Use -TceAllMunicipalities ou informe -TceMunicipalities manualmente, não ambos."
+    }
+    try {
+        $IbgeMunicipalities = Invoke-RestMethod -Uri "https://servicodados.ibge.gov.br/api/v1/localidades/estados/33/municipios" -Method Get
+    }
+    catch {
+        throw "Não foi possível obter a lista oficial de municípios do RJ no IBGE: $($_.Exception.Message)"
+    }
+    $TceMunicipalities = @(
+        foreach ($Municipality in $IbgeMunicipalities) {
+            $Slug = $Municipality.nome.Normalize([System.Text.NormalizationForm]::FormD)
+            $Slug = [regex]::Replace($Slug, '\p{Mn}', '')
+            $Slug = [regex]::Replace($Slug.ToLowerInvariant(), '[^a-z0-9]+', '-').Trim('-')
+            $Slug
+        }
+    )
+    if ($TceMunicipalities.Count -ne 92) {
+        throw "O IBGE retornou $($TceMunicipalities.Count) municípios do RJ; esperado 92. A coleta TCE-RJ foi cancelada para evitar cobertura incompleta."
+    }
+    Write-Host "TCE-RJ: coleta municipal habilitada para os 92 municípios do estado."
+}
+
+if ($RunTCE) {
         foreach ($Endpoint in @("contrato_estadual", "terceirizados_tce", "cargos_efetivos_tce")) {
             $EndpointArguments = @(
                 "coletar_tcerj", "--endpoint", $Endpoint,
