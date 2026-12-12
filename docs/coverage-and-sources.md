@@ -158,3 +158,12 @@ Endpoints: `/api/cases/`, `/api/case-notes/` e `/api/case-events/`.
 O endpoint autenticado `GET /api/dashboard/` retorna contagens calculadas no banco (fontes, evidências, entidades, relacionamentos, alertas, casos e execuções de coleta), além dos cinco alertas e coletas mais recentes. Esses números refletem o que está armazenado no NEXO; não significam que todas as fontes externas foram consultadas em tempo real.
 
 As coleções REST usam paginação por número de página: `page` e `page_size`, com 25 itens por padrão e máximo de 100. Endpoints com busca aceitam `search`. A manutenção de fontes e casos, assim como a revisão de alertas, é restrita a administradores.
+
+
+## Cadastro estruturado de cargos e vínculos públicos
+
+O modelo `PublicRole` representa separadamente a pessoa, o órgão quando identificado, a designação publicada, a categoria, o período de vigência e a evidência primária. Evidências adicionais podem ser associadas ao mesmo vínculo. O endpoint de consulta é `GET /api/public-roles/`.
+
+Categorias incluem mandato eletivo, cargo político, cargo comissionado, cargo efetivo/de carreira, vínculo temporário, militar, função pública, terceirização publicada, candidatura, resultado eleitoral (eleito ou suplente), classificação PEP, gestor/fiscal de contrato, ordenador de despesa e membro de conselho.
+
+Os coletores CGU PEP, Portal da Transparência de servidores federais e TSE passam a criar registros tipados e vinculados às evidências que os sustentam. Resultado eleitoral não equivale a posse ou exercício de mandato. A classificação PEP não equivale a vínculo atual. Identidades continuam separadas quando não existe identificador oficial suficiente; nomes iguais não são fundidos automaticamente.
