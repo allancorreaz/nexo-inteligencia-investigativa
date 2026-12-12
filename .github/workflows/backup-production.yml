@@ -1,0 +1,55 @@
+name: NEXO production PostgreSQL backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate backup configuration
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+          R2_BUCKET: ${{ secrets.NEXO_R2_BACKUP_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.NEXO_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.NEXO_R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.NEXO_R2_BACKUP_SECRET_ACCESS_KEY }}
+        run: |
+          for key in DATABASE_URL R2_BUCKET R2_ENDPOINT AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Secret ausente: $key. Configure NEXO_DATABASE_URL e NEXO_R2_BACKUP_*."
+              exit 1
+            fi
+          done
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create compressed logical backup
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/nexo-backup"
+          pg_dump --no-owner --no-acl --format=custom --dbname="$DATABASE_URL" --file="$RUNNER_TEMP/nexo-backup/nexo.dump"
+          gzip -9 "$RUNNER_TEMP/nexo-backup/nexo.dump"
+          sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
+      - name: Upload backup to private R2 bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.NEXO_R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.NEXO_R2_BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_BUCKET: ${{ secrets.NEXO_R2_BACKUP_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.NEXO_R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          BACKUP_PREFIX="nexo-postgres/$(date -u +%Y/%m/%d)/${GITHUB_RUN_ID}"
+          aws s3 cp "$RUNNER_TEMP/nexo-backup/nexo.dump.gz" "s3://$R2_BUCKET/$BACKUP_PREFIX/nexo.dump.gz" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 cp "$RUNNER_TEMP/nexo-backup/SHA256SUMS" "s3://$R2_BUCKET/$BACKUP_PREFIX/SHA256SUMS" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          echo "Backup enviado para o bucket privado: $BACKUP_PREFIX"
