@@ -1,6 +1,7 @@
 (() => {
   const API_BASE = document.querySelector('meta[name="nexo-api-base"]')?.content || "http://127.0.0.1:8001/api";
   const TOKEN_KEY = "nexo_api_token";
+  const relationshipLabels = { socio_de: "Sócio de", estabelecimento_de: "Estabelecimento de", fornecedor_em: "Fornecedor no contrato", orgao_contratante_de: "Órgão contratante", contratado_por: "Contratado por", eleito_para: "Resultado eleitoral", suplente_para: "Resultado eleitoral: suplente", candidatou_se: "Candidatou-se" };
   const status = document.querySelector("#graph-api-status");
   const searchForm = document.querySelector("#entity-search-form");
   const searchInput = document.querySelector("#entity-search");
@@ -89,7 +90,7 @@
         <div><a href="${esc(safeSourceUrl(item.source_url))}" target="_blank" rel="noreferrer">${esc(item.source)} · ${esc(item.external_id || item.sha256.slice(0, 12))}</a><small>SHA-256: ${esc(item.sha256)} · Coletado em ${esc(new Date(item.collected_at).toLocaleString("pt-BR"))}</small></div>`).join("");
       return `
         <article class="graph-edge">
-          <div class="edge-title"><strong>${esc(source?.name || "Entidade")}</strong><span>${esc(edge.type)}</span><strong>${esc(target?.name || "Entidade")}</strong></div>
+          <div class="edge-title"><strong>${esc(source?.name || "Entidade")}</strong><span>${esc(relationshipLabels[edge.type] || edge.type)}</span><strong>${esc(target?.name || "Entidade")}</strong></div>
           ${edge.description ? '<p>' + esc(edge.description) + '</p>' : ""}
           <div class="edge-evidence">${evidence || '<small>Sem evidência disponível</small>'}</div>
         </article>`;
