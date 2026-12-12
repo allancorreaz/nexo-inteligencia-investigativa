@@ -15,7 +15,7 @@
     <div class="workspace-label">PLATAFORMA</div>
     <nav>
       <a class="nav-link active" href="#visao-geral"><span>◫</span> Visão geral</a>
-      <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count">4</b></a>
+      <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count" id="nav-alert-count">0</b></a>
       <a class="nav-link" href="#entidades"><span>◇</span> Entidades</a>
       <a class="nav-link" href="#relacionamentos"><span>⌘</span> Relacionamentos</a>
       <a class="nav-link" href="#fontes"><span>▤</span> Fontes de dados</a>
@@ -29,7 +29,7 @@
 
     <section class="notice"><span class="notice-icon">i</span><div><strong>Ambiente protegido</strong><p>Entre com sua conta NEXO para consultar os registros armazenados. A tela não exibe dados fictícios como se fossem informações reais.</p></div><button id="dismiss-notice" aria-label="Fechar aviso">×</button></section>
 
-    <section class="metrics" aria-label="Indicadores">
+    <section class="metrics" id="entidades" aria-label="Indicadores">
       <article class="metric-card"><div class="metric-top"><span>Fontes cadastradas</span><span class="metric-icon blue">▤</span></div><strong id="metric-sources">—</strong><small id="metric-sources-detail">Aguardando autenticação</small></article>
       <article class="metric-card"><div class="metric-top"><span>Registros preservados</span><span class="metric-icon violet">▧</span></div><strong id="metric-evidence">—</strong><small>Registros armazenados</small></article>
       <article class="metric-card"><div class="metric-top"><span>Entidades relacionadas</span><span class="metric-icon cyan">◇</span></div><strong id="metric-entities">—</strong><small>Pessoas, empresas e órgãos</small></article>
@@ -38,7 +38,7 @@
 
     <section class="content-grid">
       <article class="panel" id="alertas">
-        <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver todos <span>→</span></button></div>
+        <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver recentes <span>→</span></button></div>
         <div class="filters"><button class="filter active" data-filter="todos">Todos <b id="filter-all">0</b></button><button class="filter" data-filter="high">Prioridade alta <b id="filter-high">0</b></button><button class="filter" data-filter="medium">Média <b id="filter-medium">0</b></button><button class="filter" data-filter="low">Baixa <b id="filter-low">0</b></button></div>
         <div class="alert-list" id="alert-list"></div>
         <div class="empty-state" id="empty-state" hidden>Nenhum alerta nesta categoria.</div>
@@ -53,7 +53,7 @@
     </section>
 
     <section class="content-grid lower-grid">
-      <article class="panel" id="relacionamentos"><div class="panel-heading"><div><span class="eyebrow">MAPA DE RELAÇÕES</span><h2>Rede de relacionamentos</h2></div><span class="subtle-tag">Visualização conceitual</span></div>
+      <article class="panel" id="relacionamentos"><div class="panel-heading"><div><span class="eyebrow">VÍNCULOS COM FONTE</span><h2>Relações documentadas</h2></div><span class="subtle-tag">Dados do banco</span></div>
         <div class="relationship-list" id="relationship-list"><div class="empty-state">Entre para carregar os relacionamentos documentados.</div></div>
       </article>
       <article class="panel" id="evidencias"><div class="panel-heading"><div><span class="eyebrow">RASTREABILIDADE</span><h2>Últimas evidências</h2></div><button class="text-button" id="evidence-info">Sobre evidências <span>↗</span></button></div>
