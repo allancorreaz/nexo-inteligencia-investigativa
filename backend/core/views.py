@@ -147,8 +147,9 @@ class EntityResolutionCandidateViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        selected = self.get_object()
         with transaction.atomic():
-            candidate = EntityResolutionCandidate.objects.select_for_update().get(pk=pk)
+            candidate = EntityResolutionCandidate.objects.select_for_update().get(pk=selected.pk)
             previous_status = candidate.status
             candidate.status = new_status
             candidate.reviewed_by = request.user
