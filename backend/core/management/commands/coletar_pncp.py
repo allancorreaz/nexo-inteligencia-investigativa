@@ -126,7 +126,8 @@ class Command(BaseCommand):
             )
 
             source.last_success_at = timezone.now()
-            source.save(update_fields=["last_success_at"])
+            source.status = Source.Status.ACTIVE
+            source.save(update_fields=["last_success_at", "status"])
 
             self.stdout.write(
                 self.style.SUCCESS(
