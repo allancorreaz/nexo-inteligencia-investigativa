@@ -3,6 +3,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from .auth import CurrentUserView, LogoutView
+from .case_report_views import investigation_case_report
 from .evidence_views import download_evidence_archive
 from .entity_profile_views import entity_profile
 from .graph_views import entity_graph
@@ -50,6 +51,7 @@ urlpatterns = [
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
+    path("cases/<uuid:case_id>/report/", investigation_case_report, name="case-report"),
     path("evidence/<uuid:evidence_id>/download/", download_evidence_archive, name="evidence-download"),
     path("entities/<uuid:entity_id>/profile/", entity_profile, name="entity-profile"),
     path("entities/<uuid:entity_id>/graph/", entity_graph, name="entity-graph"),
