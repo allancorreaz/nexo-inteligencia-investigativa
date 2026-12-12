@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 
-## Em preparação — próxima versão
+## Em preparação — v0.2.1 (ainda não publicada)
 
 - Health check passa a responder HTTP 503 quando o banco de dados está indisponível, permitindo que o Docker detecte degradação real.
 - Teste automatizado específico para indisponibilidade do banco.
