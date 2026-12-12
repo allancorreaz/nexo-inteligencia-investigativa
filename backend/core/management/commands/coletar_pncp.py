@@ -1,6 +1,7 @@
 
 import hashlib
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -13,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload
-from core.models import Evidence, IngestionRun, Source
+from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
 
 
 SOURCE_NAME = "Portal Nacional de Contratações Públicas (PNCP)"
@@ -310,10 +311,119 @@ class Command(BaseCommand):
                 )
 
             archive_evidence_payload(evidence, conteudo_original)
+            self.link_contract_entities(evidence, registro)
             if created:
                 criados += 1
 
         return criados
+
+    @staticmethod
+    def normalize_cnpj(value):
+        normalized = re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+        return normalized if re.fullmatch(r"[A-Z0-9]{12}[0-9]{2}", normalized) else ""
+
+    @staticmethod
+    def resolve_entity(entity_type, name, identifier_type, identifier_value, issuer, evidence):
+        matches = list(
+            EntityIdentifier.objects.filter(
+                identifier_type=identifier_type,
+                value=identifier_value,
+                issuer=issuer,
+                entity__entity_type=entity_type,
+            ).select_related("entity")[:2]
+        )
+        if len(matches) > 1:
+            return None
+        if matches:
+            entity = matches[0].entity
+        else:
+            entity = Entity.objects.create(
+                entity_type=entity_type,
+                name=str(name or identifier_value)[:300],
+                description="Entidade identificada em registro público do PNCP; consulte a evidência vinculada.",
+            )
+            EntityIdentifier.objects.create(
+                entity=entity,
+                identifier_type=identifier_type,
+                value=identifier_value,
+                issuer=issuer,
+                source_evidence=evidence,
+            )
+        entity.source_evidence.add(evidence)
+        return entity
+
+    @staticmethod
+    def link_relationship(source_entity, target_entity, relationship_type, evidence, description):
+        if source_entity is None or target_entity is None or source_entity.pk == target_entity.pk:
+            return None
+        relationship, _ = Relationship.objects.get_or_create(
+            source_entity=source_entity,
+            target_entity=target_entity,
+            relationship_type=relationship_type,
+            defaults={
+                "description": description,
+                "status": Relationship.Status.OBSERVED,
+            },
+        )
+        relationship.evidence.add(evidence)
+        return relationship
+
+    def link_contract_entities(self, evidence, record):
+        """Create only relationships explicitly stated by a PNCP contract record."""
+        if not isinstance(record, dict) or str(record.get("tipoPessoa") or "").upper() != "PJ":
+            return
+
+        supplier_cnpj = self.normalize_cnpj(record.get("niFornecedor"))
+        agency_data = record.get("orgaoEntidade") or {}
+        if not isinstance(agency_data, dict):
+            return
+        agency_cnpj = self.normalize_cnpj(agency_data.get("cnpj"))
+        control_number = str(record.get("numeroControlePNCP") or "").strip()
+        if not supplier_cnpj or not agency_cnpj or not control_number:
+            return
+
+        with transaction.atomic():
+            supplier = self.resolve_entity(
+                Entity.Type.COMPANY,
+                record.get("nomeRazaoSocialFornecedor") or supplier_cnpj,
+                EntityIdentifier.Type.CNPJ,
+                supplier_cnpj,
+                "PNCP",
+                evidence,
+            )
+            agency = self.resolve_entity(
+                Entity.Type.PUBLIC_BODY,
+                agency_data.get("razaoSocial") or agency_cnpj,
+                EntityIdentifier.Type.CNPJ,
+                agency_cnpj,
+                "PNCP",
+                evidence,
+            )
+            contract = self.resolve_entity(
+                Entity.Type.CONTRACT,
+                f"Contrato PNCP {control_number}",
+                EntityIdentifier.Type.OFFICIAL,
+                control_number,
+                "PNCP — Número de Controle",
+                evidence,
+            )
+            if not supplier or not agency or not contract:
+                return
+
+            self.link_relationship(
+                supplier,
+                contract,
+                "fornecedor_em",
+                evidence,
+                "Fornecedor pessoa jurídica identificado no registro do contrato publicado pelo PNCP.",
+            )
+            self.link_relationship(
+                agency,
+                contract,
+                "orgao_contratante_de",
+                evidence,
+                "Órgão contratante identificado no registro do contrato publicado pelo PNCP.",
+            )
 
     def interpretar_data(self, valor):
         if not valor:
