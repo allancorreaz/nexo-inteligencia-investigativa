@@ -153,7 +153,7 @@ class CaseEventSerializer(serializers.ModelSerializer):
 
 class InvestigationCaseSerializer(serializers.ModelSerializer):
     created_by_username = serializers.CharField(source="created_by.username", read_only=True)
-    assigned_to_username = serializers.CharField(source="assigned_to.username", read_only=True)
+    assigned_to_username = serializers.CharField(source="assigned_to.username", read_only=True, allow_null=True)
     notes = CaseNoteSerializer(many=True, read_only=True)
     events = CaseEventSerializer(many=True, read_only=True)
 
