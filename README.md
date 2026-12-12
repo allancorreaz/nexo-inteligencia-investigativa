@@ -5,7 +5,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 ## O que está implementado
 
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
-- Registro de fontes, execuções de coleta e evidências com SHA-256.
+- Registro de fontes, execuções de coleta e evidências com SHA-256; arquivos JSON canônicos arquivados em armazenamento persistente e verificados pelo hash.
 - Catálogo inicial idempotente das fontes públicas com conectores implementados.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
 - Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.
@@ -25,7 +25,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 
 ## Grafo investigativo\n\nA página `web/graph.html` permite pesquisar entidades e explorar vizinhanças de relacionamentos documentados. A API autenticada `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` percorre relações em ambas as direções, limita a profundidade a 3 níveis e a quantidade de nós a 200, exclui relações rejeitadas ou sem evidência e retorna fonte, URL, hash e data das evidências. A proximidade no grafo não implica causalidade nem irregularidade.\n\n## O que ainda não está implementado
 
-O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. A camada atual estrutura entidades e relações, mas não realiza resolução automática de identidade. O cadastro e a revisão de alertas existem, porém a primeira regra PNCP é apenas descritiva e depende do recorte já coletado. Ainda faltam outras regras validadas, expansão de fontes, armazenamento imutável de arquivos originais e implantação de produção. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
+O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. A camada atual estrutura entidades e relações, mas não realiza resolução automática de identidade. O cadastro e a revisão de alertas existem, porém a primeira regra PNCP é apenas descritiva e depende do recorte já coletado. Ainda faltam outras regras validadas, expansão de fontes e implantação de produção. Os arquivos arquivados atualmente são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
 
 A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 
@@ -99,11 +99,11 @@ Consulte [backend/README.md](backend/README.md) para detalhes, limites e configu
 
 Use apenas dados legitimamente acessíveis, respeitando finalidade, necessidade, proporcionalidade, LGPD, termos e limites das fontes. Não acessar dados sigilosos, comunicações privadas, credenciais ou bases vazadas. Não tentar reidentificar identificadores mascarados. PEP, cargo público, contrato, vínculo societário ou alerta analítico não constituem, isoladamente, indício de crime.
 
-O hash SHA-256 atualmente é calculado sobre uma representação JSON canônica do registro retornado pela API. Isso permite verificar integridade dessa representação armazenada, mas não comprova autoria, veracidade ou integridade dos bytes HTTP originais.
+O hash SHA-256 é calculado sobre a representação JSON canônica do registro selecionado pelo coletor e também verificado no arquivo arquivado. Isso permite detectar alterações nessa representação, mas não comprova autoria, veracidade ou integridade dos bytes HTTP originais.
 
 ## Interface
 
-A pasta `web/` contém uma interface demonstrativa. Seus indicadores e alertas não devem ser interpretados como dados reais nem como funcionalidades analíticas já entregues. A integração completa da interface com os módulos de backend permanece pendente.
+A pasta `web/` contém a interface autenticada, com dashboard, investigações, explorador de dados e grafo de relacionamentos documentados. Os indicadores refletem o banco local e não significam consulta em tempo real a todas as fontes externas. A cobertura analítica depende das coletas executadas e dos relacionamentos efetivamente documentados.
 
 
 ## Publicação da interface
