@@ -17,6 +17,7 @@ on:
       - "backend/requirements.txt"
       - "docker-compose.production.yml"
       - "deploy/**"
+      - "scripts/**"
       - ".env.production.example"
       - ".github/workflows/production-container-checks.yml"
 
