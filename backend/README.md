@@ -21,6 +21,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python manage.py migrate
+python manage.py registrar_fontes_publicas
 python manage.py check
 python manage.py test
 ```
@@ -47,7 +48,10 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 
 - `GET /api/health/` — health check técnico, público.
 - `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
-- `POST /api/auth/token/` — autentica usuário/senha e retorna token de acesso.\n- `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.\n- `POST /api/auth/logout/` — revoga o token apresentado.\n- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
+- `POST /api/auth/token/` — autentica usuário/senha e retorna token de acesso.
+- `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.
+- `POST /api/auth/logout/` — revoga o token apresentado.
+- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
 - `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
