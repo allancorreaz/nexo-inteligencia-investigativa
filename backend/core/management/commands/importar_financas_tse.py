@@ -449,20 +449,23 @@ class Command(BaseCommand):
                 if parsed["tipo_contraparte"] == "PF"
                 else Entity.Type.OTHER
             )
+            description = (
+                "Pessoa física listada como contraparte em prestação de contas eleitoral; "
+                "CPF foi descartado e identidade não é consolidada por nome."
+                if entity_type == Entity.Type.PERSON
+                else "Contraparte em prestação de contas eleitoral sem CNPJ público validado."
+            )
             entity = Entity.objects.filter(
                 entity_type=entity_type,
+                name=parsed["nome_contraparte"],
+                description=description,
                 source_evidence=evidence,
             ).first()
             if entity is None:
                 entity = Entity.objects.create(
                     entity_type=entity_type,
                     name=parsed["nome_contraparte"],
-                    description=(
-                        "Pessoa física listada como contraparte em prestação de contas eleitoral; "
-                        "CPF foi descartado e identidade não é consolidada por nome."
-                        if entity_type == Entity.Type.PERSON
-                        else "Contraparte em prestação de contas eleitoral sem CNPJ público validado."
-                    ),
+                    description=description,
                 )
         entity.source_evidence.add(evidence)
         return entity
