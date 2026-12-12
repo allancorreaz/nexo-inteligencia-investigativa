@@ -218,3 +218,69 @@ class AlertReviewWorkflowTests(TestCase):
             client.post("/api/alerts/", {"title": "Não criar via API"}).status_code,
             405,
         )
+
+
+from .management.commands.analisar_concentracao_pncp import Command as PNCPAnalysisCommand
+
+
+class PNCPConcentrationAnalysisTests(TestCase):
+    def setUp(self):
+        self.source = Source.objects.create(
+            name="Portal Nacional de Contratações Públicas (PNCP)",
+        )
+        self.supplier_cnpj = "12ABC34501DE35"
+        self.agency_cnpj = "00394460000141"
+        for index in range(3):
+            record = {
+                "numeroControlePNCP": f"00000000000000-2-00000{index}/2026",
+                "tipoPessoa": "PJ",
+                "niFornecedor": self.supplier_cnpj,
+                "nomeRazaoSocialFornecedor": "Fornecedor Exemplo Ltda.",
+                "orgaoEntidade": {
+                    "cnpj": self.agency_cnpj,
+                    "razaoSocial": "Órgão Público Exemplo",
+                },
+            }
+            Evidence.objects.create(
+                source=self.source,
+                external_id=record["numeroControlePNCP"],
+                source_url="https://pncp.gov.br/api/consulta/v1/contratos",
+                collected_at=timezone.now(),
+                sha256=str(index + 1) * 64,
+                metadata={"record": record},
+            )
+
+    def test_concentration_rule_creates_alert_with_all_source_evidence(self):
+        PNCPAnalysisCommand().handle(minimo_contratos=3, limite_registros=100)
+        alert = Alert.objects.get()
+        self.assertEqual(alert.evidence.count(), 3)
+        self.assertEqual(alert.entities.count(), 2)
+        self.assertEqual(alert.relationships.count(), 1)
+        self.assertEqual(alert.severity, AnalysisRule.Severity.INFO)
+        self.assertEqual(alert.status, Alert.Status.NEW)
+        self.assertEqual(alert.fingerprint and len(alert.fingerprint), 64)
+
+    def test_repeating_same_analysis_does_not_duplicate_alert(self):
+        command = PNCPAnalysisCommand()
+        command.handle(minimo_contratos=3, limite_registros=100)
+        command.handle(minimo_contratos=3, limite_registros=100)
+        self.assertEqual(Alert.objects.count(), 1)
+        self.assertEqual(AnalysisRun.objects.filter(status=AnalysisRun.Status.SUCCEEDED).count(), 2)
+
+    def test_person_supplier_records_are_not_included(self):
+        Evidence.objects.all().delete()
+        for index in range(3):
+            Evidence.objects.create(
+                source=self.source,
+                external_id=f"PERSON-{index}",
+                collected_at=timezone.now(),
+                sha256=chr(97 + index) * 64,
+                metadata={"record": {
+                    "numeroControlePNCP": f"PERSON-{index}",
+                    "tipoPessoa": "PF",
+                    "niFornecedor": "12345678901",
+                    "orgaoEntidade": {"cnpj": self.agency_cnpj, "razaoSocial": "Órgão"},
+                }},
+            )
+        PNCPAnalysisCommand().handle(minimo_contratos=3, limite_registros=100)
+        self.assertEqual(Alert.objects.count(), 0)
