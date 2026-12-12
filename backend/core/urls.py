@@ -15,6 +15,7 @@ from .views import (
     IngestionRunViewSet,
     RelationshipViewSet,
     SourceViewSet,
+    dashboard,
     health,
     pncp_contracts,
 )
@@ -36,6 +37,7 @@ router.register("evidence", EvidenceViewSet, basename="evidence")
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("dashboard/", dashboard, name="dashboard"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
     path("", include(router.urls)),
 ]
