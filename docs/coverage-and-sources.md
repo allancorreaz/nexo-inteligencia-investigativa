@@ -207,3 +207,10 @@ O endpoint autenticado `GET /api/cases/{id}/report/` gera PDF com objetivo, hip�
 ## Análise de redes societárias
 
 O comando `analisar_rede_societaria` constrói componentes conectados por relações QSA entre empresas e relações de estabelecimento, e procura componentes que contenham ao menos duas empresas com contratos PNCP publicados. O alerta vincula as relações QSA, os contratos e os órgãos que aparecem nas evidências. É uma triagem documental: o QSA não informa percentuais de participação nem comprova controle, beneficiário final, vigência atual ou irregularidade.
+
+
+## Prestação de contas eleitorais do TSE
+
+O comando `importar_financas_tse` importa receitas, despesas contratadas e despesas pagas de candidaturas, a partir dos ZIPs oficiais de prestação de contas. A ingestão pode ser limitada por UF ou identificador de candidatura. CNPJ de doadores/fornecedores PJ é preservado para cruzamento com empresas do PNCP; CPF, dados de gênero/raça, endereços, contatos e dados bancários são descartados. Pessoas físicas não são consolidadas por nome.
+
+O comando `analisar_financiamento_pncp` cruza empresas doadoras de campanha com empresas fornecedoras em contratos PNCP, incluindo conexões societárias documentadas. O alerta é informativo e não avalia legalidade da doação, influência, contrapartida ou irregularidade. O TSE informa a licença Creative Commons Attribution (CC BY) para o conjunto de prestação de contas.
