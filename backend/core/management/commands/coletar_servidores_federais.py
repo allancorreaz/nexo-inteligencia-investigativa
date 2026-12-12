@@ -16,6 +16,7 @@ from core.models import (
     EntityIdentifier,
     Evidence,
     IngestionRun,
+    PublicRole,
     Relationship,
     Source,
 )
@@ -339,11 +340,11 @@ class Command(BaseCommand):
             person.source_evidence.add(evidence)
 
             for ficha in record["fichas_cargo_efetivo"]:
-                self.link_role(person, evidence, ficha, "ocupa_cargo_efetivo", "cargo")
+                self.link_role(person, evidence, ficha, "ocupa_cargo_efetivo", "cargo", exercicio or lotacao)
             for ficha in record["fichas_funcao"]:
-                self.link_role(person, evidence, ficha, "exerce_funcao", "funcao")
+                self.link_role(person, evidence, ficha, "exerce_funcao", "funcao", exercicio or lotacao)
             for ficha in record["fichas_militar"]:
-                self.link_role(person, evidence, ficha, "vinculo_militar", "cargo")
+                self.link_role(person, evidence, ficha, "vinculo_militar", "cargo", exercicio or lotacao)
         return evidence_created
 
     @staticmethod
@@ -366,10 +367,39 @@ class Command(BaseCommand):
             if item.get(key) is not None
         }
 
-    def link_role(self, person, evidence, ficha, relationship_type, role_field):
+    def link_role(self, person, evidence, ficha, relationship_type, role_field, organization_data=None):
         role_name = ficha.get(role_field) or ""
         if not role_name:
             return
+        organization = None
+        organization_data = organization_data or {}
+        organization_code = str(organization_data.get("codigo") or "").strip()
+        organization_name = str(organization_data.get("nome") or "").strip()
+        if organization_code and organization_name:
+            matches = list(EntityIdentifier.objects.filter(
+                identifier_type=EntityIdentifier.Type.OFFICIAL,
+                value=organization_code,
+                issuer="Portal da Transparência — Código SIAPE de órgão",
+                entity__entity_type=Entity.Type.PUBLIC_BODY,
+            ).select_related("entity")[:2])
+            if len(matches) > 1:
+                raise CommandError(f"Código SIAPE de órgão duplicado: {organization_code}.")
+            if matches:
+                organization = matches[0].entity
+            else:
+                organization = Entity.objects.create(
+                    entity_type=Entity.Type.PUBLIC_BODY,
+                    name=organization_name,
+                    description="Órgão identificado no cadastro oficial de servidores do Poder Executivo Federal.",
+                )
+                EntityIdentifier.objects.create(
+                    entity=organization,
+                    identifier_type=EntityIdentifier.Type.OFFICIAL,
+                    value=organization_code,
+                    issuer="Portal da Transparência — Código SIAPE de órgão",
+                    source_evidence=evidence,
+                )
+            organization.source_evidence.add(evidence)
         organization = (
             ficha.get("orgaoExercicio")
             or ficha.get("orgaoLotacao")
@@ -414,6 +444,43 @@ class Command(BaseCommand):
             },
         )
         relationship.evidence.add(evidence)
+
+        category = {
+            "ocupa_cargo_efetivo": PublicRole.Category.CAREER_POSITION,
+            "exerce_funcao": PublicRole.Category.PUBLIC_FUNCTION,
+            "vinculo_militar": PublicRole.Category.MILITARY_LINK,
+        }[relationship_type]
+        end_value = (
+            ficha.get("dataFimCargo")
+            or ficha.get("dataFimFuncao")
+            or ficha.get("dataFimOrgao")
+            or ""
+        )
+        public_role, _ = PublicRole.objects.get_or_create(
+            person=person,
+            organization=organization,
+            role_name=role_name,
+            category=category,
+            valid_from=self.parse_date(start_value),
+            valid_to=self.parse_date(end_value),
+            defaults={
+                "appointment_type": (
+                    ficha.get("regimeJuridico")
+                    or ficha.get("formaIngresso")
+                    or ficha.get("nivelCargo")
+                    or ""
+                ),
+                "metadata": {
+                    "relationship_type": relationship_type,
+                    "situation": ficha.get("situacaoServidor") or "",
+                    "source_record_id": str(person.identifiers.filter(
+                        issuer="Portal da Transparência — SIAPE"
+                    ).values_list("value", flat=True).first() or ""),
+                    "interpretation": "Vínculo funcional conforme ficha pública; conferir período e órgão na evidência original.",
+                },
+            },
+        )
+        public_role.evidence.add(evidence)
 
     @staticmethod
     def parse_date(value):
