@@ -5,3 +5,4 @@ django-cors-headers>=4.7,<5
 python-dotenv>=1.0,<2.0
 gunicorn>=23,<24
 reportlab>=4.2,<5
+whitenoise>=6.9,<7
