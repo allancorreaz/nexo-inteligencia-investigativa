@@ -122,10 +122,10 @@ function renderAlerts(alerts) {
   document.querySelector("#empty-state").textContent = currentAlerts.length ? "Nenhum alerta nesta prioridade." : "Nenhum alerta registrado.";
 }
 
-function renderSources(payload) {
+function renderSources(payload, counts = {}) {
   const sources = payload.results || [];
-  const active = Number(payload.active_count ?? sources.filter((source) => source.status === "active").length);
-  const total = Number(payload.count ?? sources.length);
+  const active = Number(counts.active_sources ?? sources.filter((source) => source.status === "active").length);
+  const total = Number(counts.sources ?? payload.count ?? sources.length);
   document.querySelector("#metric-sources").textContent = number(total);
   document.querySelector("#metric-sources-detail").textContent = `${number(active)} ativas · cadastro no NEXO`;
   document.querySelector("#source-active-count").innerHTML = `${number(active)}<span>/${number(total)}</span>`;
@@ -166,7 +166,7 @@ async function loadDashboard() {
   const counts = dashboard.counts || {};
   document.querySelector("#metric-alerts").textContent = number(counts.alerts_pending_review);
   window.nexoEntityCount = Number(entities.count || 0);
-  renderSources(sources);
+  renderSources(sources, counts);
   renderEvidence(evidence);
   renderRelationships(relationships);
   renderAlerts(dashboard.recent_alerts || []);
