@@ -284,3 +284,63 @@ class PNCPConcentrationAnalysisTests(TestCase):
             )
         PNCPAnalysisCommand().handle(minimo_contratos=3, limite_registros=100)
         self.assertEqual(Alert.objects.count(), 0)
+
+
+
+import io
+import zipfile
+from unittest.mock import patch
+
+from .management.commands.coletar_candidaturas_tse import Command as TSECandidatesCommand
+
+
+class TSECandidateIngestionTests(TestCase):
+    def make_archive(self):
+        headers = [
+            "ANO_ELEICAO", "NR_TURNO", "SG_UF", "SG_UE", "NM_UE",
+            "CD_CARGO", "DS_CARGO", "SQ_CANDIDATO", "NR_CANDIDATO",
+            "NM_CANDIDATO", "NM_URNA_CANDIDATO", "NM_SOCIAL_CANDIDATO",
+            "SG_PARTIDO", "NM_PARTIDO", "DS_SITUACAO_CANDIDATURA",
+            "DS_DETALHE_SITUACAO_CAND", "DS_SIT_TOT_TURNO",
+            "NR_CPF_CANDIDATO", "DT_NASCIMENTO",
+        ]
+        values = [
+            "2026", "1", "RJ", "60011", "RIO DE JANEIRO",
+            "11", "PREFEITO", "987654321", "12",
+            "CANDIDATO EXEMPLO", "NOME DE URNA", "",
+            "ABC", "PARTIDO EXEMPLO", "APTO",
+            "DEFERIDO", "ELEITO", "12345678901", "01/01/1980",
+        ]
+        csv_content = ";".join(headers) + "\n" + ";".join(values) + "\n"
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zipped:
+            zipped.writestr("consulta_cand_2026_BRASIL.csv", csv_content.encode("latin-1"))
+        buffer.seek(0)
+        return buffer
+
+    def test_tse_import_creates_candidate_and_candidacy_with_evidence(self):
+        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive()):
+            TSECandidatesCommand().handle(ano=2026, limite_registros=0, timeout=30)
+
+        source = Source.objects.get(name="TSE — Dados Abertos de Candidaturas")
+        evidence = Evidence.objects.get(source=source)
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        identifier = EntityIdentifier.objects.get(entity=person)
+        relationship = Relationship.objects.get(relationship_type="candidatou_se")
+
+        self.assertEqual(person.name, "CANDIDATO EXEMPLO")
+        self.assertEqual(identifier.value, "2026:987654321")
+        self.assertEqual(relationship.target_entity.entity_type, Entity.Type.OTHER)
+        self.assertEqual(relationship.evidence.count(), 1)
+        self.assertNotIn("NR_CPF_CANDIDATO", evidence.metadata["record"])
+        self.assertNotIn("DT_NASCIMENTO", evidence.metadata["record"])
+
+    def test_tse_import_is_idempotent_for_same_candidate_file(self):
+        command = TSECandidatesCommand()
+        with patch.object(TSECandidatesCommand, "download_archive", side_effect=lambda *args: self.make_archive()):
+            command.handle(ano=2026, limite_registros=0, timeout=30)
+            command.handle(ano=2026, limite_registros=0, timeout=30)
+
+        self.assertEqual(Evidence.objects.filter(source__name="TSE — Dados Abertos de Candidaturas").count(), 1)
+        self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
+        self.assertEqual(Relationship.objects.filter(relationship_type="candidatou_se").count(), 1)
