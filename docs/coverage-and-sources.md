@@ -13,6 +13,13 @@ O NEXO não deve preencher lacunas com inferências apresentadas como fatos. Cad
 | PNCP | Contratos públicos | Coletor implementado; consulta depende de execução | A cobertura depende dos filtros, período e disponibilidade do PNCP |
 | Portal da Transparência / CGU | Pessoas Expostas Politicamente (PEPs) | Coletor implementado; requer chave de API e filtro | PEP não equivale a todos os servidores, assessores, suplentes ou agentes públicos |
 | IBGE | 27 UFs e municípios | Catálogo territorial implementado | Referência geográfica; não é cadastro de agentes públicos |
+| TCE-RJ | Contratos municipais/estaduais, licitações, licitantes vencedores, situação funcional, terceirizados e cargos efetivos | Coletor implementado por endpoint; execução sob demanda | Abrange dados publicados por jurisdicionados do RJ; completude e consistência dependem das unidades informantes. Licença ODbL. |
+
+## TCE-RJ — dados abertos estaduais e municipais
+
+O comando `coletar_tcerj` consulta a API oficial do Portal de Dados Abertos do TCE-RJ. Endpoints suportados: `contratos_municipio`, `licitacoes`, `licitante_vencedor_municipio`, `situacao_funcional`, `contrato_estadual`, `terceirizados_tce` e `cargos_efetivos_tce`. A API aceita parâmetros de deslocamento (`inicio`) e limite (`limite`), além de ano e município nos endpoints correspondentes. A licença publicada é Open Database License (ODbL).
+
+A API informa que os dados refletem os registros enviados pelos jurisdicionados e que completude e consistência são responsabilidade das unidades que os cadastraram. Portanto, o NEXO preserva endpoint, parâmetros, fonte, data, hash e licença, mas não interpreta ausência de registro como ausência de contrato, servidor ou vínculo. Os campos de cada endpoint devem ser mapeados individualmente antes de criar relações automáticas; nesta etapa, o conector preserva os registros como evidências.
 
 ## Taxonomia de vínculos públicos a construir
 
