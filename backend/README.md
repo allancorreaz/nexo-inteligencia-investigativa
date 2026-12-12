@@ -48,7 +48,7 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `GET /api/health/` — health check técnico, público.
 - `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
 - `POST /api/auth/token/` — autentica usuário/senha e retorna token de acesso.\n- `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.\n- `POST /api/auth/logout/` — revoga o token apresentado.\n- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
-- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/relationships/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
 ## Coletores disponíveis
@@ -139,3 +139,10 @@ python manage.py analisar_concentracao_pncp --minimo-contratos 3
 ```
 
 Agrupa contratos distintos por fornecedor PJ e órgão. O resultado é informativo e não constitui indício autônomo de irregularidade.
+
+
+## Cargos e vínculos públicos
+
+O endpoint autenticado `/api/public-roles/` organiza vínculos por pessoa, órgão (quando identificado), categoria, função/cargo, período, situação de revisão e evidências. A taxonomia distingue mandato eletivo, cargo político, comissionado, efetivo/de carreira, temporário, militar, função pública, terceirização publicada, candidatura, resultado de eleição, suplência, PEP, gestor/fiscal de contrato, ordenador de despesa e membro de conselho.
+
+Cada registro exige uma evidência primária e mantém referências adicionais. O modelo não infere exercício atual apenas pelo nome do cargo ou pelo resultado eleitoral: datas e natureza do registro devem ser verificadas na fonte. PEP é uma classificação distinta de vínculo funcional. A API é somente leitura; os coletores oficiais alimentam esses registros.
