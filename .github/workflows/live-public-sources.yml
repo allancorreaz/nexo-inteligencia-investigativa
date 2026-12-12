@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   live-public-sources:
+    if: vars.NEXO_COLLECTIONS_ENABLED == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
