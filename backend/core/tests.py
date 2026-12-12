@@ -566,3 +566,54 @@ class CGUSanctionsIngestionTests(TestCase):
                 )
         self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — CEIS").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="consta_no_ceis").count(), 1)
+
+
+from .management.commands.coletar_peps_cgu import Command as PEPCommand
+
+
+class PEPIngestionTests(TestCase):
+    def setUp(self):
+        self.pep_record = {
+            "id": "PEP-001",
+            "cpf": "12345678901",
+            "nome": "Pessoa Exposta Exemplo",
+            "sigla_funcao": "FCE",
+            "descricao_funcao": "Secretário",
+            "nivel_funcao": "Especial",
+            "cod_orgao": "26000",
+            "nome_orgao": "Órgão Federal Exemplo",
+            "dt_inicio_exercicio": "01/01/2024",
+            "dt_fim_exercicio": "",
+            "dt_fim_carencia": "",
+        }
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_full_pep_collection_excludes_cpf(self):
+        with patch.object(PEPCommand, "fetch_page", return_value=[self.pep_record]):
+            PEPCommand().handle(
+                descricao_funcao=None, todos=True, pagina_inicial=1,
+                max_paginas=1, limite_registros=0, pausa=0, timeout=30,
+            )
+        evidence = Evidence.objects.get(source__name="Portal da Transparência — Pessoas Expostas Politicamente (PEPs)")
+        self.assertEqual(evidence.metadata["record"]["nome"], "Pessoa Exposta Exemplo")
+        self.assertNotIn("cpf", evidence.metadata["record"])
+        self.assertNotIn("12345678901", str(evidence.metadata))
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_pep_collection_is_idempotent_after_cpf_is_removed(self):
+        with patch.object(PEPCommand, "fetch_page", side_effect=[[self.pep_record], [dict(self.pep_record, cpf="99999999999")]]):
+            command = PEPCommand()
+            for _ in range(2):
+                command.handle(
+                    descricao_funcao=None, todos=True, pagina_inicial=1,
+                    max_paginas=1, limite_registros=0, pausa=0, timeout=30,
+                )
+        self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Pessoas Expostas Politicamente (PEPs)").count(), 1)
+
+    @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
+    def test_pep_collection_requires_explicit_full_or_filtered_mode(self):
+        with self.assertRaises(CommandError):
+            PEPCommand().handle(
+                descricao_funcao=None, todos=False, pagina_inicial=1,
+                max_paginas=1, limite_registros=0, pausa=0, timeout=30,
+            )
