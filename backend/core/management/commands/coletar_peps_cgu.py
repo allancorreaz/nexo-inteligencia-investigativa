@@ -279,6 +279,7 @@ class Command(BaseCommand):
             valid_from=valid_from,
             valid_to=valid_to,
             defaults={
+                "primary_evidence": evidence,
                 "appointment_type": str(record.get("nivel_funcao") or ""),
                 "metadata": {
                     "sigla_funcao": str(record.get("sigla_funcao") or ""),
