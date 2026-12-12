@@ -18,6 +18,7 @@ Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 - Documentação da suíte de testes atualizada com os cenários e limites reais de validação.
 - Pipeline executa 124 testes em SQLite e os mesmos 124 testes em PostgreSQL 16; ambos aprovados.
 - Documentação de arquitetura, cobertura de fontes e execução local revisada para refletir a implementação real e suas limitações.
+- Workflow diário e manual de smoke tests contra APIs oficiais do IBGE e PNCP adicionado; homologação depende da primeira execução real.
 
 ## v0.2.0 — 2026-12-12
 
