@@ -103,3 +103,8 @@ O hash SHA-256 atualmente é calculado sobre uma representação JSON canônica 
 ## Interface
 
 A pasta `web/` contém uma interface demonstrativa. Seus indicadores e alertas não devem ser interpretados como dados reais nem como funcionalidades analíticas já entregues. A integração completa da interface com os módulos de backend permanece pendente.
+
+
+## Publicação da interface
+
+A publicação automática no GitHub Pages é opt-in: configure o Pages do repositório para usar GitHub Actions e defina a variável de repositório `NEXO_ENABLE_GITHUB_PAGES=true`. O workflow permanece desativado por padrão para não publicar a interface sem uma decisão explícita de hospedagem/visibilidade. A API Django ainda precisa de hospedagem própria, HTTPS, banco persistente e configuração CORS compatível; GitHub Pages publica apenas os arquivos estáticos.
