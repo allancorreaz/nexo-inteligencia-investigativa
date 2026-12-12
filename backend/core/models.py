@@ -276,6 +276,91 @@ class PublicRole(models.Model):
         return f"{self.person.name} — {self.role_name}"
 
 
+class EntityResolutionCandidate(models.Model):
+    """A human-reviewable identity match proposal; never merges entities automatically."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendente de revisão"
+        SAME_ENTITY = "same_entity", "Confirmadas como a mesma entidade"
+        DISTINCT_ENTITIES = "distinct_entities", "Confirmadas como entidades distintas"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entity_a = models.ForeignKey(
+        Entity, on_delete=models.PROTECT, related_name="resolution_candidates_a",
+    )
+    entity_b = models.ForeignKey(
+        Entity, on_delete=models.PROTECT, related_name="resolution_candidates_b",
+    )
+    identifier_type = models.CharField(max_length=20, choices=EntityIdentifier.Type.choices)
+    identifier_value = models.CharField(max_length=160)
+    issuer = models.CharField(max_length=180, blank=True)
+    evidence_a = models.ForeignKey(
+        Evidence, on_delete=models.PROTECT, related_name="resolution_candidates_a",
+    )
+    evidence_b = models.ForeignKey(
+        Evidence, on_delete=models.PROTECT, related_name="resolution_candidates_b",
+    )
+    confidence = models.PositiveSmallIntegerField(default=100)
+    rationale = models.TextField()
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        related_name="nexo_entity_resolution_reviews", null=True, blank=True,
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["status", "-confidence", "-created_at"]
+        indexes = [
+            models.Index(fields=["status", "-confidence"], name="core_resolution_status_idx"),
+            models.Index(fields=["identifier_type", "identifier_value"], name="core_resolution_identifier_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entity_a", "entity_b", "identifier_type", "issuer", "identifier_value"],
+                name="unique_entity_resolution_match",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(entity_a=models.F("entity_b")),
+                name="resolution_entities_must_differ",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(confidence__lte=100),
+                name="resolution_confidence_at_most_100",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.entity_a_id and self.entity_b_id and str(self.entity_a_id) > str(self.entity_b_id):
+            self.entity_a_id, self.entity_b_id = self.entity_b_id, self.entity_a_id
+            self.evidence_a_id, self.evidence_b_id = self.evidence_b_id, self.evidence_a_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.entity_a.name} ↔ {self.entity_b.name} ({self.get_status_display()})"
+
+
+class EntityResolutionReviewEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    candidate = models.ForeignKey(
+        EntityResolutionCandidate, on_delete=models.PROTECT, related_name="review_events",
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="nexo_entity_resolution_events",
+    )
+    previous_status = models.CharField(max_length=24, choices=EntityResolutionCandidate.Status.choices)
+    new_status = models.CharField(max_length=24, choices=EntityResolutionCandidate.Status.choices)
+    note = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class Relationship(models.Model):
     """A sourced, typed and optionally time-bounded relationship between entities."""
 
