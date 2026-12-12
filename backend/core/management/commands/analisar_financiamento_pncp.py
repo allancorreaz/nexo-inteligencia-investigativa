@@ -39,16 +39,16 @@ class Command(BaseCommand):
         rule, _ = AnalysisRule.objects.get_or_create(
             key=RULE_KEY,
             defaults={
-                "name": "Doador de campanha também aparece como fornecedor público",
+                "name": "Empresa com movimentação de campanha também aparece como fornecedora pública",
                 "version": RULE_VERSION,
                 "purpose": (
-                    "Relacionar registros de financiamento eleitoral do TSE com contratos PNCP "
-                    "de empresas identificadas pelo mesmo CNPJ ou por relações societárias documentadas."
+                    "Relacionar receitas recebidas e despesas/fornecimentos declarados por campanhas no TSE com "
+                    "contratos PNCP de empresas identificadas pelo mesmo CNPJ ou por relações societárias documentadas."
                 ),
                 "method": (
                     "Construir componentes de empresas por relações QSA socio_de e estabelecimento_de; "
-                    "identificar componentes com relações doou_para para candidaturas e fornecedor_em "
-                    "para contratos PNCP, usando somente relações sustentadas por evidências."
+                    "identificar componentes com relações doou_para ou forneceu_para_campanha para candidaturas "
+                    "e fornecedor_em para contratos PNCP, usando somente relações sustentadas por evidências."
                 ),
                 "limitations": (
                     "A coexistência de doações eleitorais e contratos públicos não demonstra influência, "
@@ -247,7 +247,8 @@ class Command(BaseCommand):
                             "title": "Empresa com movimentação financeira de campanha também aparece em contratos públicos",
                             "summary": (
                                 f"O componente reúne {len(company_entities)} empresas, "
-                                f"{len(donation_edges)} relações de doação e {len(campaign_expense_edges)} relações de fornecimento de campanha para {len(candidates)} candidaturas "
+                                f"{sum(1 for edge in group_campaign_edges if edge.relationship_type == 'doou_para')} relações de doação e "
+                                f"{sum(1 for edge in group_campaign_edges if edge.relationship_type == 'forneceu_para_campanha')} relações de fornecimento de campanha para {len(candidates)} candidaturas "
                                 f"e {len(contracts)} contratos PNCP."
                             ),
                             "rationale": (
