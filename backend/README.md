@@ -7,7 +7,7 @@ Backend em Django REST Framework para catálogo de fontes, execuções de ingest
 - Python 3.12
 - Acesso à internet para executar coletores
 - SQLite para desenvolvimento; PostgreSQL recomendado para ambiente compartilhado
-- Chave da API do Portal da Transparência da CGU para o coletor de PEPs
+- Chave da API do Portal da Transparência da CGU para os coletores PEP, servidores federais, CEIS, CNEP e CEAF
 
 ## Instalação local (PowerShell)
 
@@ -35,7 +35,9 @@ python manage.py runserver 8001
 
 - `GET /api/health/` — health check técnico, público.
 - `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
-- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/` — endpoints administrativos protegidos por autenticação.
+- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/relationships/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
+- Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
 ## Coletores disponíveis
 
@@ -61,13 +63,17 @@ python manage.py coletar_pncp --data-inicial 20261201 --data-final 20261202 --pa
 
 ### Pessoas Expostas Politicamente — CGU
 
-Obtenha a chave por meio do Portal da Transparência e configure-a no `.env`. O coletor exige um filtro de função:
+Obtenha a chave por meio do Portal da Transparência e configure-a no `.env`. É possível consultar uma função específica ou percorrer toda a paginação sem filtro:
 
 ```powershell
-python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
+# Recorte de teste
+python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --max-paginas 1
+
+# Consulta sem filtro, até a API retornar página vazia
+python manage.py coletar_peps_cgu --todos
 ```
 
-O endpoint de PEPs exige filtros e não equivale a uma relação completa de todos os servidores ou ocupantes de cargos públicos. O filtro "Presidente" é apenas um recorte de teste, não uma coleta nacional completa.
+O coletor exclui CPF dos campos armazenados. A base PEP não equivale a uma relação completa de todos os servidores ou ocupantes de cargos públicos.
 
 ## Evidências e integridade
 
@@ -80,3 +86,44 @@ Cada registro coletado é armazenado como metadado JSON e recebe SHA-256 sobre u
 - Respeite termos, documentação, limites e disponibilidade das fontes.
 - A API de contratos é pública e somente leitura; os demais endpoints exigem autenticação.
 - Antes de publicar o serviço, configure `NEXO_SECRET_KEY`, `NEXO_DEBUG=0`, hosts, HTTPS, CORS, CSRF, banco gerenciado, backups, monitoramento e política de acesso.
+
+
+### Servidores do Poder Executivo Federal
+
+```powershell
+# Um órgão SIAPE
+python manage.py coletar_servidores_federais --orgao 26276 --vinculo ambos
+
+# Até dez órgãos (limite padrão)
+python manage.py coletar_servidores_federais --todos-orgaos --limite-orgaos 10
+```
+
+A coleta nacional completa pode ser longa e está sujeita aos limites da API. Para percorrer todos os órgãos, use `--limite-orgaos 0`. O conector não armazena CPF, matrícula ou remuneração.
+
+### CEIS, CNEP e CEAF
+
+```powershell
+# Todos os três cadastros, com duas páginas por cadastro para ensaio
+python manage.py coletar_sancoes_cgu --tipo todos --max-paginas 2
+
+# Apenas CEAF
+python manage.py coletar_sancoes_cgu --tipo ceaf
+```
+
+Os registros são evidências administrativas, não conclusões criminais. CPF e identificadores pessoais mascarados são descartados.
+
+### Candidaturas e resultados eleitorais — TSE
+
+```powershell
+python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
+```
+
+O coletor importa o arquivo ZIP oficial, preserva campos eleitorais selecionados e exclui CPF/data de nascimento. Candidatura, resultado eleitoral, suplência, posse e exercício de mandato são conceitos distintos.
+
+### Análise descritiva PNCP
+
+```powershell
+python manage.py analisar_concentracao_pncp --minimo-contratos 3
+```
+
+Agrupa contratos distintos por fornecedor PJ e órgão. O resultado é informativo e não constitui indício autônomo de irregularidade.
