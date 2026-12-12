@@ -15,6 +15,7 @@
     <div class="workspace-label">PLATAFORMA</div>
     <nav>
       <a class="nav-link active" href="#visao-geral"><span>◫</span> Visão geral</a>
+      <a class="nav-link" href="#investigacoes"><span>▣</span> Investigações</a>
       <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count" id="nav-alert-count">0</b></a>
       <a class="nav-link" href="#entidades"><span>◇</span> Entidades</a>
       <a class="nav-link" href="#relacionamentos"><span>⌘</span> Relacionamentos</a>
@@ -61,6 +62,11 @@
         <p class="panel-footnote">SHA-256 identifica o conteúdo canônico armazenado; não comprova, isoladamente, autoria ou veracidade.</p>
       </article>
     </section>
+    <section class="panel investigation-panel" id="investigacoes">
+      <div class="panel-heading"><div><span class="eyebrow">GESTÃO DE CASOS</span><h2>Investigações</h2></div><button class="login-submit new-case-button" id="new-case" type="button" hidden>Novo caso +</button></div>
+      <div class="case-toolbar"><input id="case-search" type="search" placeholder="Pesquisar por referência, título ou hipótese"><span id="case-count" class="subtle-tag">0 casos</span></div>
+      <div id="case-list" class="case-list"><div class="empty-state">Entre para consultar os casos.</div></div>
+    </section>
     <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
   </main>
   <dialog id="login-dialog" class="login-dialog">
@@ -75,6 +81,35 @@
     </form>
   </dialog>
   <dialog id="alert-detail-dialog" class="login-dialog alert-dialog"><div class="dialog-heading"><span class="eyebrow">REGISTRO ANALÍTICO</span><button type="button" class="dialog-close" id="close-alert" aria-label="Fechar">×</button></div><h2 id="alert-detail-title"></h2><div id="alert-detail-content"></div></dialog>
+  <dialog id="case-dialog" class="login-dialog">
+    <form id="case-form">
+      <div class="dialog-heading"><span class="eyebrow">NOVO REGISTRO</span><button type="button" class="dialog-close" id="close-case" aria-label="Fechar">×</button></div>
+      <h2>Abrir investigação</h2>
+      <label for="case-title">Título</label><input id="case-title" name="title" maxlength="240" required>
+      <label for="case-objective">Objetivo</label><textarea id="case-objective" name="objective" rows="3" required></textarea>
+      <label for="case-hypothesis">Hipótese a verificar</label><textarea id="case-hypothesis" name="hypothesis" rows="3"></textarea>
+      <label for="case-scope">Escopo</label><textarea id="case-scope" name="scope" rows="2"></textarea>
+      <label for="case-methodology">Metodologia</label><textarea id="case-methodology" name="methodology" rows="2"></textarea>
+      <label for="case-limitations">Limitações conhecidas</label><textarea id="case-limitations" name="limitations" rows="2"></textarea>
+      <label for="case-priority">Prioridade</label><select id="case-priority" name="priority"><option value="normal">Normal</option><option value="low">Baixa</option><option value="high">Alta</option><option value="urgent">Urgente</option></select>
+      <label for="case-classification">Classificação</label><select id="case-classification" name="classification"><option value="internal">Interno</option><option value="restricted">Restrito</option></select>
+      <p id="case-error" class="login-error" role="alert" hidden></p>
+      <button type="submit" id="case-submit" class="login-submit">Criar caso</button>
+    </form>
+  </dialog>
+  <dialog id="case-detail-dialog" class="login-dialog alert-dialog">
+    <div class="dialog-heading"><span class="eyebrow">DOSSIÊ INVESTIGATIVO</span><button type="button" class="dialog-close" id="close-case-detail" aria-label="Fechar">×</button></div>
+    <h2 id="case-detail-title"></h2><div id="case-detail-content"></div>
+    <form id="case-update-form" class="workflow-form" hidden>
+      <label for="case-update-status">Situação</label><select id="case-update-status" name="status"><option value="draft">Rascunho</option><option value="open">Aberto</option><option value="under_review">Em análise</option><option value="closed">Encerrado</option><option value="archived">Arquivado</option></select>
+      <label for="case-update-priority">Prioridade</label><select id="case-update-priority" name="priority"><option value="low">Baixa</option><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select>
+      <button type="submit" class="login-submit">Atualizar caso</button>
+    </form>
+    <form id="case-note-form" class="workflow-form" hidden>
+      <label for="case-note-body">Adicionar nota ao histórico</label><textarea id="case-note-body" name="body" rows="3" required></textarea>
+      <button type="submit" class="login-submit">Registrar nota</button>
+    </form>
+  </dialog>
   <script src="./app.js"></script>
 </body>
 </html>
