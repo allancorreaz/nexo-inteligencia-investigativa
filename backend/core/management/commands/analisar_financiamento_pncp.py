@@ -252,7 +252,7 @@ class Command(BaseCommand):
                                 f"e {len(contracts)} contratos PNCP."
                             ),
                             "rationale": (
-                                f"Empresas conectadas: {company_names}. Candidaturas que receberam receitas: "
+                                f"Empresas conectadas: {company_names}. Candidaturas com movimentação financeira: "
                                 f"{candidate_names}. Órgãos dos contratos PNCP: {agency_names}. "
                                 "A conexão usa CNPJ e relações societárias/estabelecimento documentadas."
                             ),
