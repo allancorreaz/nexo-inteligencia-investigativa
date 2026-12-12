@@ -961,6 +961,7 @@ class PublicRoleRegistryTests(TestCase):
             role_name="Analista de políticas públicas",
             category=PublicRole.Category.CAREER_POSITION,
             valid_from="2020-01-01",
+            primary_evidence=self.evidence,
         )
         self.role.evidence.add(self.evidence)
 
@@ -976,6 +977,7 @@ class PublicRoleRegistryTests(TestCase):
         self.assertEqual(item["organization_name"], "Órgão Público Exemplo")
         self.assertEqual(item["category"], "career_position")
         self.assertEqual(item["evidence_hashes"], ["f" * 64])
+        self.assertEqual(item["primary_evidence"], str(self.evidence.id))
 
     def test_public_role_endpoint_is_read_only_and_searchable(self):
         client = APIClient()
@@ -994,6 +996,7 @@ class PublicRoleRegistryTests(TestCase):
             person=company,
             role_name="Cargo",
             category=PublicRole.Category.OTHER,
+            primary_evidence=self.evidence,
         )
         from django.core.exceptions import ValidationError
         with self.assertRaises(ValidationError):
