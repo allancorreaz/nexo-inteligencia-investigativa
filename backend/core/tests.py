@@ -852,6 +852,20 @@ class DashboardAndPaginationTests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    def test_dashboard_hides_restricted_case_counts_from_non_staff(self):
+        InvestigationCase.objects.create(
+            title="Caso restrito",
+            objective="Objetivo de teste",
+            classification=InvestigationCase.Classification.RESTRICTED,
+            created_by=self.user,
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get("/api/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["counts"]["cases"], 0)
+        self.assertEqual(response.data["counts"]["open_cases"], 0)
+
     def test_collection_endpoints_are_paginated_and_searchable(self):
         client = APIClient()
         client.force_authenticate(user=self.user)
