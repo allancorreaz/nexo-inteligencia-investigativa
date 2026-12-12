@@ -23,6 +23,17 @@ from reportlab.platypus import (
 from .models import EntityIdentifier, InvestigationCase, PublicRole
 
 
+RELATIONSHIP_LABELS = {
+    "socio_de": "Sócio de",
+    "estabelecimento_de": "Estabelecimento de",
+    "fornecedor_em": "Fornecedor no contrato",
+    "orgao_contratante_de": "Órgão contratante",
+    "doou_para": "Doou para campanha",
+    "forneceu_para_campanha": "Fornecedor de campanha",
+    "contratado_por": "Contratado por",
+}
+
+
 def _paragraph_text(value):
     return escape(str(value or "")).replace("\n", "<br/>")
 
@@ -198,7 +209,7 @@ def investigation_case_report(request, case_id):
                 Paragraph(
                     f"<b>{escape(relationship.source_entity.name)} → "
                     f"{escape(relationship.target_entity.name)}</b> "
-                    f"({escape(relationship.relationship_type)})",
+                    f"({escape(RELATIONSHIP_LABELS.get(relationship.relationship_type, relationship.relationship_type))})",
                     styles["NexoBody"],
                 ),
                 Paragraph(
