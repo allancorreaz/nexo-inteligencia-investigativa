@@ -130,3 +130,10 @@ CEIS/CNEP não são cadastros de culpabilidade criminal. O significado jurídico
 O comando `coletar_peps_cgu` aceita `--todos` para percorrer a paginação sem filtro de função, ou `--descricao-funcao` para consultas específicas. `--max-paginas 0` (padrão) percorre até a API retornar uma página vazia; limites explícitos podem ser usados para ensaios.
 
 O conector mantém somente nome, função, nível, órgão e datas funcionais selecionadas do registro PEP. O campo CPF é excluído antes da serialização e do hash. A classificação PEP continua sendo apenas uma categoria de exposição pública, não uma suspeita ou alerta de irregularidade.
+
+
+### CEAF — expulsões da Administração Federal
+
+O coletor de sanções também consulta o CEAF (`--tipo ceaf`), preservando a publicação, a espécie de punição, o órgão de lotação e os campos de cargo efetivo/comissão quando publicados. O relacionamento é `consta_no_ceaf`; não é atribuído período de vigência sem datas de início/fim confiáveis no registro.
+
+O CPF da pessoa e o CPF mascarado do objeto de punição são descartados. A associação da pessoa usa o identificador interno do Portal quando disponível; sem identificador estável, o conector mantém a evidência sem fundir registros por nome. CEAF é um registro administrativo de expulsão, não uma conclusão penal.
