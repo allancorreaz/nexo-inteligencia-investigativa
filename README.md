@@ -6,14 +6,20 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
 - Registro de fontes, execuções de coleta e evidências com SHA-256.
+- Catálogo inicial idempotente das fontes públicas com conectores implementados.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
-- Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.\n- Coletores CGU para CEIS, CNEP e CEAF.\n- Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.\n- Coletor TSE para candidaturas, resultados eleitorais e suplências, com CPF excluído.
+- Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.
+- Coletores CGU para CEIS, CNEP e CEAF.
+- Coletor do Portal da Transparência para servidores do Poder Executivo Federal, por órgão SIAPE, cargo e função.
+- Coletor TSE para candidaturas, resultados eleitorais e suplências, com CPF excluído.
 - Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
 - Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - Cadastro versionado de regras analíticas, execuções, alertas com evidências e fluxo de revisão humana com trilha de auditoria.
 - Gestão de casos investigativos com classificação interna/restrita, atribuição, notas append-only e eventos auditáveis.
 - Primeira análise descritiva executável do PNCP: contagem de contratos distintos por CNPJ de fornecedor PJ e órgão, com deduplicação por número de controle e fingerprint para idempotência.
-- Interface web conectada à API autenticada: login/logout, indicadores reais do banco, alertas recentes com revisão justificada, gestão de casos e histórico, além de explorador pesquisável e paginado de entidades, relacionamentos, fontes, evidências, coletas e alertas.\n- API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
+- Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
+- Interface web conectada à API autenticada: login/logout, indicadores reais do banco, alertas recentes com revisão justificada, gestão de casos e histórico, além de explorador pesquisável e paginado de entidades, cargos/vínculos, relacionamentos, fontes, evidências, coletas e alertas.
+- API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, cargos/vínculos públicos, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
 ## O que ainda não está implementado
@@ -32,6 +38,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python manage.py migrate
+python manage.py registrar_fontes_publicas
 python manage.py check
 python manage.py test
 ```
@@ -96,3 +103,8 @@ O hash SHA-256 atualmente é calculado sobre uma representação JSON canônica 
 ## Interface
 
 A pasta `web/` contém uma interface demonstrativa. Seus indicadores e alertas não devem ser interpretados como dados reais nem como funcionalidades analíticas já entregues. A integração completa da interface com os módulos de backend permanece pendente.
+
+
+## Publicação da interface
+
+A publicação automática no GitHub Pages é opt-in: configure o Pages do repositório para usar GitHub Actions e defina a variável de repositório `NEXO_ENABLE_GITHUB_PAGES=true`. O workflow permanece desativado por padrão para não publicar a interface sem uma decisão explícita de hospedagem/visibilidade. A API Django ainda precisa de hospedagem própria, HTTPS, banco persistente e configuração CORS compatível; GitHub Pages publica apenas os arquivos estáticos.

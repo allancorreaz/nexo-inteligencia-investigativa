@@ -7,10 +7,11 @@ from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
 
 from .management.commands.coletar_ibge import Command as IBGECommand
+from .management.commands.registrar_fontes_publicas import Command as SourceCatalogCommand, SOURCE_CATALOG
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    InvestigationCase, Relationship, Source, State,
+    InvestigationCase, PublicRole, Relationship, Source, State,
 )
 
 
@@ -335,6 +336,10 @@ class TSECandidateIngestionTests(TestCase):
         self.assertEqual(identifier.value, "2026:987654321")
         self.assertEqual(relationship.target_entity.entity_type, Entity.Type.OTHER)
         self.assertEqual(relationship.evidence.count(), 1)
+        public_role = PublicRole.objects.get(person=person)
+        self.assertEqual(public_role.category, PublicRole.Category.ELECTED_RESULT)
+        self.assertEqual(public_role.evidence.count(), 1)
+        self.assertIn("não comprova posse", public_role.metadata["interpretation"].lower())
         self.assertNotIn("NR_CPF_CANDIDATO", evidence.metadata["record"])
         self.assertNotIn("DT_NASCIMENTO", evidence.metadata["record"])
 
@@ -430,6 +435,9 @@ class FederalServantsIngestionTests(TestCase):
         self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Servidores do Poder Executivo Federal").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="ocupa_cargo_efetivo").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="exerce_funcao").count(), 1)
+        self.assertEqual(PublicRole.objects.filter(person__name="Servidor Público Exemplo").count(), 2)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.CAREER_POSITION).count(), 1)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.PUBLIC_FUNCTION).count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="")
     def test_import_requires_api_key(self):
@@ -631,6 +639,11 @@ class PEPIngestionTests(TestCase):
         self.assertEqual(evidence.metadata["record"]["nome"], "Pessoa Exposta Exemplo")
         self.assertNotIn("cpf", evidence.metadata["record"])
         self.assertNotIn("12345678901", str(evidence.metadata))
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        role = PublicRole.objects.get(person=person)
+        self.assertEqual(role.category, PublicRole.Category.PEP_CLASSIFICATION)
+        self.assertEqual(role.organization.name, "Órgão Federal Exemplo")
+        self.assertEqual(role.evidence.count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
     def test_pep_collection_is_idempotent_after_cpf_is_removed(self):
@@ -642,6 +655,8 @@ class PEPIngestionTests(TestCase):
                     max_paginas=1, limite_registros=0, pausa=0, timeout=30,
                 )
         self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Pessoas Expostas Politicamente (PEPs)").count(), 1)
+        self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.PEP_CLASSIFICATION).count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
     def test_pep_collection_requires_explicit_full_or_filtered_mode(self):
@@ -915,3 +930,97 @@ class ApiTokenAuthenticationTests(TestCase):
 
     def test_current_user_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/auth/me/").status_code, 401)
+
+
+class PublicRoleRegistryTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_user(
+            username="public-role-reader", password="test-pass",
+        )
+        self.source = Source.objects.create(name="Fonte oficial de cargos")
+        self.run = IngestionRun.objects.create(source=self.source)
+        self.evidence = Evidence.objects.create(
+            source=self.source,
+            ingestion_run=self.run,
+            external_id="ROLE-001",
+            source_url="https://example.gov.br/roles/1",
+            collected_at=timezone.now(),
+            sha256="f" * 64,
+            metadata={"record": {"role": "Analista"}},
+        )
+        self.person = Entity.objects.create(
+            entity_type=Entity.Type.PERSON, name="Pessoa Pública Exemplo",
+        )
+        self.organization = Entity.objects.create(
+            entity_type=Entity.Type.PUBLIC_BODY, name="Órgão Público Exemplo",
+        )
+        self.role = PublicRole.objects.create(
+            person=self.person,
+            organization=self.organization,
+            role_name="Analista de políticas públicas",
+            category=PublicRole.Category.CAREER_POSITION,
+            valid_from="2020-01-01",
+            primary_evidence=self.evidence,
+        )
+        self.role.evidence.add(self.evidence)
+
+    def test_public_role_requires_authenticated_read_access(self):
+        self.assertEqual(APIClient().get("/api/public-roles/").status_code, 401)
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get("/api/public-roles/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        item = response.data["results"][0]
+        self.assertEqual(item["person_name"], "Pessoa Pública Exemplo")
+        self.assertEqual(item["organization_name"], "Órgão Público Exemplo")
+        self.assertEqual(item["category"], "career_position")
+        self.assertEqual(item["evidence_hashes"], ["f" * 64])
+        self.assertEqual(item["primary_evidence"], self.evidence.id)
+
+    def test_public_role_endpoint_is_read_only_and_searchable(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        self.assertEqual(client.get("/api/public-roles/?search=Analista").data["count"], 1)
+        self.assertEqual(
+            client.post("/api/public-roles/", {"role_name": "Inventado"}, format="json").status_code,
+            405,
+        )
+
+    def test_public_role_rejects_non_person_holder(self):
+        company = Entity.objects.create(
+            entity_type=Entity.Type.COMPANY, name="Empresa não é pessoa",
+        )
+        invalid = PublicRole(
+            person=company,
+            role_name="Cargo",
+            category=PublicRole.Category.OTHER,
+            primary_evidence=self.evidence,
+        )
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            invalid.full_clean()
+
+
+class PublicSourceCatalogTests(TestCase):
+    def test_catalog_registration_is_idempotent_and_preserves_existing_source_state(self):
+        existing_name = SOURCE_CATALOG[0]["name"]
+        existing = Source.objects.create(
+            name=existing_name,
+            status=Source.Status.ACTIVE,
+            terms_reviewed=True,
+        )
+        command = SourceCatalogCommand()
+        command.handle()
+        command.handle()
+
+        self.assertEqual(Source.objects.count(), len(SOURCE_CATALOG))
+        existing.refresh_from_db()
+        self.assertEqual(existing.status, Source.Status.ACTIVE)
+        self.assertTrue(existing.terms_reviewed)
+        self.assertEqual(
+            Source.objects.filter(status=Source.Status.PREPARATION).count(),
+            len(SOURCE_CATALOG) - 1,
+        )

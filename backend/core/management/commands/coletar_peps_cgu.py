@@ -4,13 +4,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from core.models import Evidence, IngestionRun, Source
+from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, PublicRole, Source
 
 
 SOURCE_NAME = "Portal da Transparência — Pessoas Expostas Politicamente (PEPs)"
@@ -104,7 +105,7 @@ class Command(BaseCommand):
                     digest = hashlib.sha256(raw).hexdigest()
                     external_id = str(sanitized.get("id") or digest)
                     with transaction.atomic():
-                        _, was_created = Evidence.objects.get_or_create(
+                        evidence, was_created = Evidence.objects.get_or_create(
                             source=source,
                             sha256=digest,
                             defaults={
@@ -124,6 +125,7 @@ class Command(BaseCommand):
                                 },
                             },
                         )
+                        self.save_public_role(evidence, sanitized)
                     created += int(was_created)
                     if limit and seen >= limit:
                         break
@@ -202,3 +204,99 @@ class Command(BaseCommand):
             raise CommandError(f"Falha de conexão com a CGU: {exc}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise CommandError("A CGU retornou conteúdo que não é JSON UTF-8 válido.") from exc
+
+
+    def save_public_role(self, evidence, record):
+        pep_id = str(record.get("id") or "").strip()
+        person_name = str(record.get("nome") or "").strip()
+        if not pep_id or not person_name:
+            return
+
+        matches = list(EntityIdentifier.objects.filter(
+            identifier_type=EntityIdentifier.Type.OFFICIAL,
+            value=pep_id,
+            issuer="CGU — Identificador PEP",
+            entity__entity_type=Entity.Type.PERSON,
+        ).select_related("entity")[:2])
+        if len(matches) > 1:
+            raise CommandError(f"Identificador PEP duplicado no banco: {pep_id}.")
+        if matches:
+            person = matches[0].entity
+        else:
+            person = Entity.objects.create(
+                entity_type=Entity.Type.PERSON,
+                name=person_name,
+                description="Pessoa identificada na base pública de Pessoas Expostas Politicamente da CGU.",
+            )
+            EntityIdentifier.objects.create(
+                entity=person,
+                identifier_type=EntityIdentifier.Type.OFFICIAL,
+                value=pep_id,
+                issuer="CGU — Identificador PEP",
+                source_evidence=evidence,
+            )
+        person.source_evidence.add(evidence)
+
+        organization = None
+        organization_code = str(record.get("cod_orgao") or "").strip()
+        organization_name = str(record.get("nome_orgao") or "").strip()
+        if organization_code and organization_name:
+            org_matches = list(EntityIdentifier.objects.filter(
+                identifier_type=EntityIdentifier.Type.OFFICIAL,
+                value=organization_code,
+                issuer="CGU — Código de órgão",
+                entity__entity_type=Entity.Type.PUBLIC_BODY,
+            ).select_related("entity")[:2])
+            if len(org_matches) > 1:
+                raise CommandError(f"Código de órgão CGU duplicado: {organization_code}.")
+            if org_matches:
+                organization = org_matches[0].entity
+            else:
+                organization = Entity.objects.create(
+                    entity_type=Entity.Type.PUBLIC_BODY,
+                    name=organization_name,
+                    description="Órgão informado no registro público de PEP da CGU.",
+                )
+                EntityIdentifier.objects.create(
+                    entity=organization,
+                    identifier_type=EntityIdentifier.Type.OFFICIAL,
+                    value=organization_code,
+                    issuer="CGU — Código de órgão",
+                    source_evidence=evidence,
+                )
+            organization.source_evidence.add(evidence)
+
+        function_name = str(record.get("descricao_funcao") or "").strip()
+        role_name = f"Classificação PEP — {function_name}" if function_name else "Classificação PEP"
+        valid_from = self.parse_public_date(record.get("dt_inicio_exercicio"))
+        valid_to = self.parse_public_date(record.get("dt_fim_exercicio"))
+        role, _ = PublicRole.objects.get_or_create(
+            person=person,
+            organization=organization,
+            role_name=role_name,
+            category=PublicRole.Category.PEP_CLASSIFICATION,
+            valid_from=valid_from,
+            valid_to=valid_to,
+            defaults={
+                "primary_evidence": evidence,
+                "appointment_type": str(record.get("nivel_funcao") or ""),
+                "metadata": {
+                    "sigla_funcao": str(record.get("sigla_funcao") or ""),
+                    "dt_fim_carencia": str(record.get("dt_fim_carencia") or ""),
+                    "source_record_id": pep_id,
+                    "interpretation": "Classificação PEP; não equivale, isoladamente, a prova de exercício atual de cargo.",
+                },
+            },
+        )
+        role.evidence.add(evidence)
+
+    @staticmethod
+    def parse_public_date(value):
+        if not value:
+            return None
+        for pattern in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(str(value).strip(), pattern).date()
+            except ValueError:
+                continue
+        return None

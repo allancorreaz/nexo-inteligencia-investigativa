@@ -15,6 +15,7 @@ from .views import (
     EntityViewSet,
     EvidenceViewSet,
     IngestionRunViewSet,
+    PublicRoleViewSet,
     RelationshipViewSet,
     SourceViewSet,
     dashboard,
@@ -27,6 +28,7 @@ router.register("sources", SourceViewSet, basename="source")
 router.register("entities", EntityViewSet, basename="entity")
 router.register("entity-identifiers", EntityIdentifierViewSet, basename="entity-identifier")
 router.register("relationships", RelationshipViewSet, basename="relationship")
+router.register("public-roles", PublicRoleViewSet, basename="public-role")
 router.register("analysis-rules", AnalysisRuleViewSet, basename="analysis-rule")
 router.register("analysis-runs", AnalysisRunViewSet, basename="analysis-run")
 router.register("alerts", AlertViewSet, basename="alert")

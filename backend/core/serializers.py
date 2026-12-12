@@ -130,7 +130,7 @@ class AlertSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-from .models import CaseEvent, CaseNote, InvestigationCase
+from .models import CaseEvent, CaseNote, InvestigationCase, PublicRole
 
 
 class CaseNoteSerializer(serializers.ModelSerializer):
@@ -171,3 +171,21 @@ class InvestigationCaseSerializer(serializers.ModelSerializer):
             "assigned_to_username", "notes", "events", "created_at",
             "updated_at", "closed_at",
         ]
+
+
+class PublicRoleSerializer(serializers.ModelSerializer):
+    person_name = serializers.CharField(source="person.name", read_only=True)
+    organization_name = serializers.CharField(source="organization.name", read_only=True, allow_null=True)
+    evidence_hashes = serializers.SlugRelatedField(
+        source="evidence", many=True, read_only=True, slug_field="sha256",
+    )
+
+    class Meta:
+        model = PublicRole
+        fields = [
+            "id", "person", "person_name", "organization", "organization_name",
+            "role_name", "category", "appointment_type", "valid_from", "valid_to",
+            "status", "primary_evidence", "evidence", "evidence_hashes", "metadata",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = fields

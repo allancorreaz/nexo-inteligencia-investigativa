@@ -16,6 +16,7 @@ from core.models import (
     EntityIdentifier,
     Evidence,
     IngestionRun,
+    PublicRole,
     Relationship,
     Source,
 )
@@ -256,7 +257,7 @@ class Command(BaseCommand):
             office = record.get("DS_CARGO") or "Cargo não informado"
             electoral_unit = record.get("NM_UE") or record.get("SG_UE") or record.get("SG_UF") or "Unidade não informada"
             state = record.get("SG_UF") or ""
-            position_name = f"Candidatura: {office} — {electoral_unit}/{state} — {normalized_year}"
+            position_name = f"Candidatura: {office} — {electoral_unit}/{state} — {normalized_year} — Turno {record.get('NR_TURNO') or 'não informado'}"
             position, _ = Entity.objects.get_or_create(
                 entity_type=Entity.Type.OTHER,
                 name=position_name,
@@ -288,5 +289,38 @@ class Command(BaseCommand):
                 },
             )
             relationship.evidence.add(evidence)
+
+            public_role_category = {
+                "eleito_para": PublicRole.Category.ELECTED_RESULT,
+                "suplente_para": PublicRole.Category.SUBSTITUTE_RESULT,
+                "candidatou_se": PublicRole.Category.CANDIDACY,
+            }[relationship_type]
+            public_role, _ = PublicRole.objects.get_or_create(
+                person=person,
+                organization=None,
+                role_name=position_name,
+                category=public_role_category,
+                valid_from=None,
+                valid_to=None,
+                defaults={
+                    "primary_evidence": evidence,
+                    "metadata": {
+                        "year": str(normalized_year),
+                        "turn": str(record.get("NR_TURNO") or ""),
+                        "candidate_id": str(candidate_id),
+                        "party": str(record.get("SG_PARTIDO") or ""),
+                        "published_result": str(
+                            record.get("DS_SIT_TOT_TURNO")
+                            or record.get("DS_SITUACAO_CANDIDATURA")
+                            or ""
+                        ),
+                        "interpretation": (
+                            "Resultado/candidatura eleitoral publicado pelo TSE. "
+                            "Não comprova posse, diplomação ou exercício efetivo do mandato."
+                        ),
+                    },
+                },
+            )
+            public_role.evidence.add(evidence)
         return evidence_created
 

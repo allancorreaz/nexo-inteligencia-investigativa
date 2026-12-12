@@ -8,12 +8,12 @@ from rest_framework.response import Response
 
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
-    EntityIdentifier, Evidence, IngestionRun, InvestigationCase, Relationship, Source,
+    EntityIdentifier, Evidence, IngestionRun, InvestigationCase, PublicRole, Relationship, Source,
 )
 from .serializers import (
     AlertReviewEventSerializer, AlertSerializer, AnalysisRuleSerializer, CaseEventSerializer,
     AnalysisRunSerializer, CaseNoteSerializer, EntityIdentifierSerializer, EntitySerializer, InvestigationCaseSerializer,
-    EvidenceSerializer, IngestionRunSerializer, RelationshipSerializer,
+    EvidenceSerializer, IngestionRunSerializer, PublicRoleSerializer, RelationshipSerializer,
     SourceSerializer,
 )
 
@@ -108,6 +108,28 @@ class EntityViewSet(viewsets.ReadOnlyModelViewSet):
 class EntityIdentifierViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = EntityIdentifier.objects.select_related("entity", "source_evidence").all()
     serializer_class = EntityIdentifierSerializer
+
+
+class PublicRoleViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = PublicRoleSerializer
+    filter_backends = [SearchFilter]
+    search_fields = ["person__name", "organization__name", "role_name", "appointment_type"]
+
+    def get_queryset(self):
+        queryset = PublicRole.objects.select_related(
+            "person", "organization"
+        ).prefetch_related("evidence").all()
+        for field in ("category", "status"):
+            value = self.request.query_params.get(field)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        person = self.request.query_params.get("person")
+        if person:
+            queryset = queryset.filter(person_id=person)
+        organization = self.request.query_params.get("organization")
+        if organization:
+            queryset = queryset.filter(organization_id=organization)
+        return queryset
 
 
 class RelationshipViewSet(viewsets.ReadOnlyModelViewSet):
@@ -335,6 +357,7 @@ def dashboard(request):
             "evidence": Evidence.objects.count(),
             "entities": Entity.objects.count(),
             "relationships": Relationship.objects.count(),
+            "public_roles": PublicRole.objects.count(),
             "alerts": Alert.objects.count(),
             "alerts_pending_review": pending_alerts.count(),
             "cases": visible_cases.count(),
