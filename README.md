@@ -8,7 +8,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Registro de fontes, execuções de coleta e evidências com SHA-256.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
 - Coletor CGU para registros públicos de Pessoas Expostas Politicamente (PEPs), com chave de API e filtro obrigatório.
-- Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
+- Catálogo territorial IBGE com estados e municípios relacionados por código oficial.\n- Camada inicial de entidades, identificadores oficiais e relacionamentos tipados/temporais, sempre associados a evidências.
 - API autenticada para fontes, execuções e evidências; health check e consulta PNCP read-only públicos.
 - Testes automatizados e GitHub Actions para validação do backend.
 
