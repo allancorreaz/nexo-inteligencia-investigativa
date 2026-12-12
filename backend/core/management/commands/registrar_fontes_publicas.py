@@ -61,6 +61,14 @@ SOURCE_CATALOG = (
         "expected_frequency": "Conforme atualização e limites da CGU.",
     },
     {
+        "name": "TCE-RJ — API de Dados Abertos",
+        "publisher": "Tribunal de Contas do Estado do Rio de Janeiro",
+        "description": "Contratos, licitações, situação funcional, cargos efetivos e terceirizados dos órgãos e municípios jurisdicionados, conforme dados informados pelas unidades.",
+        "base_url": "https://dados.tcerj.tc.br/api/v1",
+        "access_method": "api",
+        "expected_frequency": "Conforme atualização dos jurisdicionados e do TCE-RJ.",
+    },
+    {
         "name": "TSE — Dados Abertos de Candidaturas",
         "publisher": "Tribunal Superior Eleitoral",
         "description": "Candidaturas, cargos disputados, partidos e resultados eleitorais publicados pelo TSE.",
