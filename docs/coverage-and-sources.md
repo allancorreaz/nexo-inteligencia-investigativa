@@ -69,3 +69,18 @@ A fundação de governança analítica inclui cadastro versionado de regras, reg
 Os estados de revisão são operacionais: novo, em revisão, acompanhamento autorizado e descartado. "Acompanhamento autorizado" não significa confirmação de irregularidade. A API de revisão exige usuário administrador e justificativa; consultas permanecem autenticadas e somente leitura.
 
 **Limite atual:** o repositório ainda não contém regras de detecção executáveis sobre conjuntos reais de contratos ou vínculos. O cadastro de regras e o fluxo de revisão são infraestrutura; nenhum alerta deve ser interpretado como achado real enquanto não houver regra validada, execução reproduzível e evidências verificadas.
+
+
+## Primeira regra executável: contratos por fornecedor e órgão
+
+O comando `python manage.py analisar_concentracao_pncp` agrupa registros PNCP armazenados por CNPJ de fornecedor pessoa jurídica e CNPJ do órgão contratante. Conta números de controle PNCP distintos, seleciona a versão mais recentemente coletada de cada contrato e cria alerta informativo quando o grupo atinge o limite configurado (padrão: três contratos).
+
+A regra:
+- utiliza os campos publicados `tipoPessoa`, `niFornecedor`, `orgaoEntidade.cnpj` e `numeroControlePNCP`;
+- aceita CNPJ numérico e o formato alfanumérico de 14 posições;
+- exclui fornecedores identificados como pessoa física;
+- vincula todas as evidências do grupo ao alerta e ao relacionamento estruturado;
+- gera fingerprint determinístico para evitar alertas duplicados em reexecuções com o mesmo conjunto de contratos;
+- não classifica concentração como irregularidade, favorecimento ou cartel.
+
+A análise é limitada às evidências armazenadas no NEXO e ao limite de registros da execução. Não calcula market share, competição, preço de referência, execução financeira, aditivos ou justificativa legal. A interpretação depende de revisão documental e contextual.
