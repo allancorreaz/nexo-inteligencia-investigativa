@@ -35,6 +35,14 @@ python manage.py createsuperuser
 python manage.py runserver 8001
 ```
 
+Em outro terminal, na raiz do repositório, sirva a interface estática:
+
+```powershell
+python -m http.server 8080 --directory web
+```
+
+Abra `http://127.0.0.1:8080`. A interface usa a API em `http://127.0.0.1:8001/api` por padrão. Se mudar a origem da interface, inclua a origem exata em `NEXO_CORS_ALLOWED_ORIGINS` no `.env` e reinicie o backend.
+
 Não existe cadastro público de usuários. Crie contas pelo comando `createsuperuser` ou pelo Django Admin. A autenticação da interface deve usar `Authorization: Token <token>`; o token deve ser mantido apenas em sessão segura do cliente e transmitido exclusivamente por HTTPS em produção. O endpoint de logout revoga o token atual.
 
 - `GET /api/health/` — health check técnico, público.
