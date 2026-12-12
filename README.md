@@ -56,6 +56,9 @@ python manage.py coletar_pncp --help
 
 # Coletar um recorte de PEPs (requer chave da CGU em backend/.env)
 python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
+
+# Analisar a amostra PNCP já armazenada (limite padrão: 3 contratos por fornecedor/órgão)
+python manage.py analisar_concentracao_pncp --minimo-contratos 3
 ```
 
 Consulte [backend/README.md](backend/README.md) para detalhes, limites e configuração de credenciais.
