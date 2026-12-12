@@ -10,6 +10,9 @@ const loginSubmit = document.querySelector("#login-submit");
 const alertDialog = document.querySelector("#alert-detail-dialog");
 let token = null;
 let currentAlerts = [];
+let currentCases = [];
+let currentCase = null;
+let currentUser = null;
 let activeFilter = "todos";
 
 const number = (value) => new Intl.NumberFormat("pt-BR").format(Number(value || 0));
@@ -79,6 +82,14 @@ async function checkApiHealth() {
 
 function setSignedOut(message = "Entre para carregar os dados reais.") {
   currentAlerts = [];
+  currentCases = [];
+  currentCase = null;
+  currentUser = null;
+  document.querySelector("#new-case").hidden = true;
+  document.querySelector("#case-update-form").hidden = true;
+  document.querySelector("#case-note-form").hidden = true;
+  document.querySelector("#case-list").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+  document.querySelector("#case-count").textContent = "0 casos";
   document.querySelector("#metric-sources").textContent = "—";
   document.querySelector("#metric-sources-detail").textContent = "Aguardando autenticação";
   document.querySelector("#metric-evidence").textContent = "—";
@@ -98,6 +109,7 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   userButton.textContent = "Entrar";
   userButton.title = "Entrar";
   userButton.dataset.authenticated = "false";
+  document.querySelector("#alert-review-form").hidden = true;
 }
 
 function renderAlerts(alerts) {
@@ -156,6 +168,65 @@ function renderRelationships(payload) {
   ).join("") : '<div class="empty-state">Nenhum relacionamento documentado.</div>';
 }
 
+function renderCases(items) {
+  currentCases = Array.isArray(items) ? items : [];
+  const query = document.querySelector("#case-search").value.trim().toLocaleLowerCase("pt-BR");
+  const filtered = currentCases.filter((item) =>
+    [item.reference, item.title, item.objective, item.hypothesis]
+      .some((value) => String(value || "").toLocaleLowerCase("pt-BR").includes(query))
+  );
+  document.querySelector("#case-count").textContent = `${number(currentCases.length)} casos`;
+  document.querySelector("#case-list").innerHTML = filtered.length ? filtered.map((item) => {
+    const status = { draft: "Rascunho", open: "Aberto", under_review: "Em análise", closed: "Encerrado", archived: "Arquivado" }[item.status] || item.status;
+    const priority = { low: "Baixa", normal: "Normal", high: "Alta", urgent: "Urgente" }[item.priority] || item.priority;
+    return `<button type="button" class="case-row" data-case-id="${escapeHtml(item.id)}">
+      <span class="case-reference">${escapeHtml(item.reference)}</span>
+      <strong>${escapeHtml(item.title)}</strong>
+      <small>${escapeHtml(item.objective)}</small>
+      <span class="case-meta">${status} · Prioridade ${priority} · ${item.classification === "restricted" ? "Restrito" : "Interno"}</span>
+    </button>`;
+  }).join("") : '<div class="empty-state">Nenhum caso encontrado.</div>';
+}
+
+function showCaseDetail(item) {
+  currentCase = item;
+  const statusLabels = { draft: "Rascunho", open: "Aberto", under_review: "Em análise", closed: "Encerrado", archived: "Arquivado" };
+  const priorityLabels = { low: "Baixa", normal: "Normal", high: "Alta", urgent: "Urgente" };
+  const classificationLabels = { internal: "Interno", restricted: "Restrito" };
+  document.querySelector("#case-detail-title").textContent = `${item.reference} — ${item.title}`;
+  const notes = item.notes || [];
+  const events = item.events || [];
+  document.querySelector("#case-detail-content").innerHTML = `
+    <div class="case-detail-grid">
+      <p><strong>Situação:</strong> ${escapeHtml(statusLabels[item.status] || item.status)}</p>
+      <p><strong>Prioridade:</strong> ${escapeHtml(priorityLabels[item.priority] || item.priority)}</p>
+      <p><strong>Classificação:</strong> ${escapeHtml(classificationLabels[item.classification] || item.classification)}</p>
+      <p><strong>Responsável:</strong> ${escapeHtml(item.assigned_to_username || "Não atribuído")}</p>
+      <p><strong>Criado por:</strong> ${escapeHtml(item.created_by_username || "Não informado")}</p>
+      <p><strong>Atualizado:</strong> ${dateLabel(item.updated_at)}</p>
+    </div>
+    <p><strong>Objetivo</strong><br>${escapeHtml(item.objective)}</p>
+    <p><strong>Hipótese a verificar</strong><br>${escapeHtml(item.hypothesis || "Não registrada")}</p>
+    <p><strong>Escopo</strong><br>${escapeHtml(item.scope || "Não registrado")}</p>
+    <p><strong>Metodologia</strong><br>${escapeHtml(item.methodology || "Não registrada")}</p>
+    <p><strong>Conclusão</strong><br>${escapeHtml(item.conclusion || "Ainda não registrada")}</p>
+    <p><strong>Limitações</strong><br>${escapeHtml(item.limitations || "Não registradas")}</p>
+    <p><strong>Vínculos:</strong> ${number((item.entities || []).length)} entidades · ${number((item.relationships || []).length)} relacionamentos · ${number((item.alerts || []).length)} alertas · ${number((item.evidence || []).length)} evidências</p>
+    <h3>Notas do caso</h3>
+    ${notes.length ? notes.map((note) => `<div class="case-history"><strong>${escapeHtml(note.author_username)}</strong><small>${dateLabel(note.created_at)}</small><p>${escapeHtml(note.body)}</p></div>`).join("") : '<p class="subtle-copy">Nenhuma nota registrada.</p>'}
+    <h3>Histórico de eventos</h3>
+    ${events.length ? events.slice(0, 20).map((entry) => `<div class="case-history"><strong>${escapeHtml(entry.event_type)}</strong><small>${escapeHtml(entry.actor_username)} · ${dateLabel(entry.created_at)}</small><p>${escapeHtml(JSON.stringify(entry.details || {}))}</p></div>`).join("") : '<p class="subtle-copy">Nenhum evento registrado.</p>'}
+  `;
+  const updateForm = document.querySelector("#case-update-form");
+  const noteForm = document.querySelector("#case-note-form");
+  updateForm.hidden = !currentUser?.is_staff;
+  noteForm.hidden = !currentUser?.is_staff;
+  updateForm.elements.status.value = item.status;
+  updateForm.elements.priority.value = item.priority;
+  document.querySelector("#case-note-body").value = "";
+  document.querySelector("#case-detail-dialog").showModal();
+}
+
 async function loadDashboard() {
   const [dashboard, sources, evidence, entities, relationships] = await Promise.all([
     api("/dashboard/"),
@@ -163,6 +234,8 @@ async function loadDashboard() {
     api("/evidence/?page_size=5"),
     api("/entities/?page_size=1"),
     api("/relationships/?page_size=6"),
+    api("/alerts/?page_size=25"),
+    api("/cases/?page_size=20"),
   ]);
   const counts = dashboard.counts || {};
   document.querySelector("#metric-alerts").textContent = number(counts.alerts_pending_review);
@@ -171,16 +244,20 @@ async function loadDashboard() {
   renderSources(sources, counts);
   renderEvidence(evidence);
   renderRelationships(relationships);
-  renderAlerts(dashboard.recent_alerts || []);
+  renderAlerts(alerts.results || []);
+  renderCases(cases.results || []);
   dataMode.innerHTML = "<i></i> DADOS DO NEXO";
   dataMode.title = "Indicadores e registros carregados do banco NEXO";
 }
 
 async function showAuthenticatedUser() {
   const user = await api("/auth/me/");
+  currentUser = user;
+  document.querySelector("#new-case").hidden = !user.is_staff;
   userButton.textContent = user.username.slice(0, 2).toUpperCase();
   userButton.title = `${user.username}${user.is_staff ? " · Administrador" : ""} · Clique para sair`;
   userButton.dataset.authenticated = "true";
+  document.querySelector("#alert-review-form").hidden = !user.is_staff;
   return user;
 }
 
@@ -265,6 +342,10 @@ document.querySelector("#alert-list").addEventListener("click", (event) => {
   if (!button) return;
   const alert = currentAlerts.find((item) => item.id === button.dataset.alertId);
   if (!alert) return;
+  document.querySelector("#alert-detail-dialog").dataset.alertId = alert.id;
+  document.querySelector("#alert-review-form").hidden = !currentUser?.is_staff;
+  document.querySelector("#alert-review-note").value = "";
+  document.querySelector("#alert-review-error").hidden = true;
   document.querySelector("#alert-detail-title").textContent = alert.title;
   document.querySelector("#alert-detail-content").innerHTML = `
     <p><strong>Status:</strong> ${escapeHtml(statusLabel[alert.status] || alert.status)}</p>
@@ -280,6 +361,99 @@ document.querySelector("#alert-list").addEventListener("click", (event) => {
 
 document.querySelector("#evidence-info").addEventListener("click", () => {
   window.alert("O NEXO armazena a origem, a data de coleta e um hash SHA-256 da representação canônica dos campos públicos selecionados. Esse hash não comprova, isoladamente, autoria ou veracidade.");
+});
+
+document.querySelector("#new-case").addEventListener("click", () => {
+  document.querySelector("#case-error").hidden = true;
+  document.querySelector("#case-form").reset();
+  document.querySelector("#case-dialog").showModal();
+});
+document.querySelector("#close-case").addEventListener("click", () => document.querySelector("#case-dialog").close());
+document.querySelector("#close-case-detail").addEventListener("click", () => document.querySelector("#case-detail-dialog").close());
+document.querySelector("#case-search").addEventListener("input", () => renderCases(currentCases));
+
+document.querySelector("#case-list").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-case-id]");
+  if (!button) return;
+  const item = currentCases.find((entry) => entry.id === button.dataset.caseId);
+  if (item) showCaseDetail(item);
+});
+
+document.querySelector("#case-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = document.querySelector("#case-submit");
+  const data = new FormData(form);
+  const payload = Object.fromEntries(data.entries());
+  submit.disabled = true;
+  submit.textContent = "Criando…";
+  const errorBox = document.querySelector("#case-error");
+  errorBox.hidden = true;
+  try {
+    await api("/cases/", { method: "POST", body: payload });
+    document.querySelector("#case-dialog").close();
+    await loadDashboard();
+  } catch (error) {
+    errorBox.textContent = error.message;
+    errorBox.hidden = false;
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "Criar caso";
+  }
+});
+
+document.querySelector("#case-update-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentCase) return;
+  const form = new FormData(event.currentTarget);
+  try {
+    await api(`/cases/${currentCase.id}/`, {
+      method: "PATCH",
+      body: { status: form.get("status"), priority: form.get("priority") },
+    });
+    await loadDashboard();
+    const refreshed = currentCases.find((item) => item.id === currentCase.id);
+    if (refreshed) showCaseDetail(refreshed);
+  } catch (error) {
+    window.alert("Não foi possível atualizar o caso: " + error.message);
+  }
+});
+
+document.querySelector("#case-note-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentCase) return;
+  const body = document.querySelector("#case-note-body").value.trim();
+  if (!body) return;
+  try {
+    await api("/case-notes/", { method: "POST", body: { case: currentCase.id, body } });
+    await loadDashboard();
+    const refreshed = currentCases.find((item) => item.id === currentCase.id);
+    if (refreshed) showCaseDetail(refreshed);
+  } catch (error) {
+    window.alert("Não foi possível registrar a nota: " + error.message);
+  }
+});
+
+document.querySelector("#alert-review-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const alert = currentAlerts.find((item) => item.id === document.querySelector("#alert-detail-dialog").dataset.alertId);
+  if (!alert) return;
+  const form = new FormData(event.currentTarget);
+  const note = String(form.get("note") || "").trim();
+  const errorBox = document.querySelector("#alert-review-error");
+  errorBox.hidden = true;
+  try {
+    await api(`/alerts/${alert.id}/review/`, {
+      method: "POST",
+      body: { status: form.get("status"), note },
+    });
+    document.querySelector("#alert-detail-dialog").close();
+    event.currentTarget.reset();
+    await loadDashboard();
+  } catch (error) {
+    errorBox.textContent = error.message;
+    errorBox.hidden = false;
+  }
 });
 
 async function initialize() {
