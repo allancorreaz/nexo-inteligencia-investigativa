@@ -831,6 +831,25 @@ class DashboardAndPaginationTests(TestCase):
         self.assertEqual(response.data["counts"]["entities"], 2)
         self.assertIn("recent_ingestion_runs", response.data)
 
+    def test_source_mutations_require_staff_permissions(self):
+        reader_client = APIClient()
+        reader_client.force_authenticate(user=self.user)
+        self.assertEqual(
+            reader_client.post("/api/sources/", {"name": "Fonte não autorizada"}, format="json").status_code,
+            403,
+        )
+        from django.contrib.auth import get_user_model
+        admin = get_user_model().objects.create_user(
+            username="source-admin", password="test-pass", is_staff=True,
+        )
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=admin)
+        response = admin_client.post(
+            "/api/sources/", {"name": "Fonte autorizada", "status": "preparation"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+
     def test_collection_endpoints_are_paginated_and_searchable(self):
         client = APIClient()
         client.force_authenticate(user=self.user)
