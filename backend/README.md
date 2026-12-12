@@ -52,7 +52,9 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.
 - `POST /api/auth/logout/` — revoga o token apresentado.
 - `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
-- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação.\n- `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` — grafo autenticado de relacionamentos documentados, bidirecional e limitado; inclui evidências associadas às arestas e exclui relações rejeitadas ou sem evidência. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação.
+- `GET /api/evidence/{id}/download/` — download autenticado do arquivo JSON canônico, após nova verificação SHA-256; resposta privada e sem cache.
+- `GET /api/entities/{id}/graph/?depth=2&max_nodes=50` — grafo autenticado de relacionamentos documentados, bidirecional e limitado; inclui evidências associadas às arestas e exclui relações rejeitadas ou sem evidência. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
 ## Catálogo de fontes públicas
@@ -103,7 +105,7 @@ O coletor exclui CPF dos campos armazenados. A base PEP não equivale a uma rela
 
 ## Evidências e integridade
 
-Cada registro coletado é armazenado como metadado JSON e recebe SHA-256 sobre uma representação JSON canônica. Esse hash permite detectar alteração do conteúdo canônico armazenado, mas não é hash dos bytes HTTP originais e, isoladamente, não comprova autoria ou veracidade. A preservação de arquivos/respostas brutas em armazenamento imutável é uma etapa operacional futura.
+Cada evidência dos coletores PNCP, IBGE, PEP, CEIS/CNEP/CEAF, servidores federais e TSE também possui um arquivo JSON canônico endereçado pelo conteúdo em `MEDIA_ROOT/evidence/`. O caminho relativo fica em `Evidence.storage_key`; o SHA-256 do arquivo é conferido antes de gravar e a gravação é idempotente. O conteúdo arquivado corresponde aos campos públicos normalizados selecionados pelo conector. **Não é uma cópia byte a byte da resposta HTTP, do ZIP/CSV original ou do documento publicado na origem**, e não comprova autoria ou veracidade. Em produção, `NEXO_MEDIA_ROOT` deve apontar para volume persistente com backup e controles de acesso; o diretório não é exposto como mídia pública pelo Django.
 
 ## Segurança
 

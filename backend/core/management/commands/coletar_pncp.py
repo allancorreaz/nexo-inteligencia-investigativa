@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from core.evidence_storage import archive_evidence_payload
 from core.models import Evidence, IngestionRun, Source
 
 
@@ -292,7 +293,7 @@ class Command(BaseCommand):
             }
 
             with transaction.atomic():
-                _, created = Evidence.objects.get_or_create(
+                evidence, created = Evidence.objects.get_or_create(
                     source=source,
                     sha256=hash_sha256,
                     defaults={
@@ -308,6 +309,7 @@ class Command(BaseCommand):
                     },
                 )
 
+            archive_evidence_payload(evidence, conteudo_original)
             if created:
                 criados += 1
 
