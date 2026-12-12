@@ -27,15 +27,19 @@ python manage.py test
 
 Edite `.env` e configure `PORTAL_TRANSPARENCIA_API_KEY` somente se for executar o coletor da CGU. Nunca envie esse arquivo ao Git.
 
-## Executar a API
+## Executar a API e criar o primeiro administrador
 
 ```powershell
+python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver 8001
 ```
 
+Não existe cadastro público de usuários. Crie contas pelo comando `createsuperuser` ou pelo Django Admin. A autenticação da interface deve usar `Authorization: Token <token>`; o token deve ser mantido apenas em sessão segura do cliente e transmitido exclusivamente por HTTPS em produção. O endpoint de logout revoga o token atual.
+
 - `GET /api/health/` — health check técnico, público.
 - `GET /api/pncp/contracts/?page=1&page_size=20` — consulta somente evidências de contratos PNCP já coletadas; público e somente leitura.
-- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação.
+- `POST /api/auth/token/` — autentica usuário/senha e retorna token de acesso.\n- `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.\n- `POST /api/auth/logout/` — revoga o token apresentado.\n- `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
 - `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/relationships/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
