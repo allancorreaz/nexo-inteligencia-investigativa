@@ -1,0 +1,40 @@
+name: NEXO production container checks
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "backend/Dockerfile.production"
+      - "backend/requirements.txt"
+      - "docker-compose.production.yml"
+      - "deploy/**"
+      - ".env.production.example"
+      - ".github/workflows/production-container-checks.yml"
+  pull_request:
+    paths:
+      - "backend/Dockerfile.production"
+      - "backend/requirements.txt"
+      - "docker-compose.production.yml"
+      - "deploy/**"
+      - ".env.production.example"
+      - ".github/workflows/production-container-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  production-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production Compose configuration
+        run: |
+          cp .env.production.example .env.production
+          docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
+      - name: Build production backend image
+        run: docker build --file backend/Dockerfile.production --tag nexo-backend:ci ./backend
+      - name: Validate Nginx configuration
+        run: |
+          docker run --rm --add-host backend:127.0.0.1 \
+            --volume "$PWD/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            nginx:1.27-alpine nginx -t
