@@ -335,6 +335,10 @@ class TSECandidateIngestionTests(TestCase):
         self.assertEqual(identifier.value, "2026:987654321")
         self.assertEqual(relationship.target_entity.entity_type, Entity.Type.OTHER)
         self.assertEqual(relationship.evidence.count(), 1)
+        public_role = PublicRole.objects.get(person=person)
+        self.assertEqual(public_role.category, PublicRole.Category.ELECTED_RESULT)
+        self.assertEqual(public_role.evidence.count(), 1)
+        self.assertIn("não comprova posse", public_role.metadata["interpretation"])
         self.assertNotIn("NR_CPF_CANDIDATO", evidence.metadata["record"])
         self.assertNotIn("DT_NASCIMENTO", evidence.metadata["record"])
 
@@ -430,6 +434,9 @@ class FederalServantsIngestionTests(TestCase):
         self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Servidores do Poder Executivo Federal").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="ocupa_cargo_efetivo").count(), 1)
         self.assertEqual(Relationship.objects.filter(relationship_type="exerce_funcao").count(), 1)
+        self.assertEqual(PublicRole.objects.filter(person__name="Servidor Público Exemplo").count(), 2)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.CAREER_POSITION).count(), 1)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.PUBLIC_FUNCTION).count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="")
     def test_import_requires_api_key(self):
@@ -631,6 +638,11 @@ class PEPIngestionTests(TestCase):
         self.assertEqual(evidence.metadata["record"]["nome"], "Pessoa Exposta Exemplo")
         self.assertNotIn("cpf", evidence.metadata["record"])
         self.assertNotIn("12345678901", str(evidence.metadata))
+        person = Entity.objects.get(entity_type=Entity.Type.PERSON)
+        role = PublicRole.objects.get(person=person)
+        self.assertEqual(role.category, PublicRole.Category.PEP_CLASSIFICATION)
+        self.assertEqual(role.organization.name, "Órgão Federal Exemplo")
+        self.assertEqual(role.evidence.count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
     def test_pep_collection_is_idempotent_after_cpf_is_removed(self):
@@ -642,6 +654,8 @@ class PEPIngestionTests(TestCase):
                     max_paginas=1, limite_registros=0, pausa=0, timeout=30,
                 )
         self.assertEqual(Evidence.objects.filter(source__name="Portal da Transparência — Pessoas Expostas Politicamente (PEPs)").count(), 1)
+        self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
+        self.assertEqual(PublicRole.objects.filter(category=PublicRole.Category.PEP_CLASSIFICATION).count(), 1)
 
     @override_settings(PORTAL_TRANSPARENCIA_API_KEY="test-key")
     def test_pep_collection_requires_explicit_full_or_filtered_mode(self):
