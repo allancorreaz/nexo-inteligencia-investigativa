@@ -14,6 +14,9 @@ if not DEBUG and SECRET_KEY == "dev-only-change-this-key-before-deployment":
     raise ImproperlyConfigured("NEXO_SECRET_KEY deve ser configurada quando NEXO_DEBUG=0.")
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("NEXO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
 PORTAL_TRANSPARENCIA_API_KEY = os.getenv("PORTAL_TRANSPARENCIA_API_KEY", "")
+NEXO_TOKEN_TTL_SECONDS = int(os.getenv("NEXO_TOKEN_TTL_SECONDS", "43200"))
+if NEXO_TOKEN_TTL_SECONDS <= 0:
+    raise ImproperlyConfigured("NEXO_TOKEN_TTL_SECONDS deve ser maior que zero.")
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -90,7 +93,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "core.authentication.ExpiringTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
