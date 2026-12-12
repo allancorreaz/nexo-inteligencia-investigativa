@@ -3,6 +3,9 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AlertReviewEventViewSet,
+    CaseEventViewSet,
+    CaseNoteViewSet,
+    InvestigationCaseViewSet,
     AlertViewSet,
     AnalysisRuleViewSet,
     AnalysisRunViewSet,
@@ -25,6 +28,9 @@ router.register("analysis-rules", AnalysisRuleViewSet, basename="analysis-rule")
 router.register("analysis-runs", AnalysisRunViewSet, basename="analysis-run")
 router.register("alerts", AlertViewSet, basename="alert")
 router.register("alert-review-events", AlertReviewEventViewSet, basename="alert-review-event")
+router.register("cases", InvestigationCaseViewSet, basename="investigation-case")
+router.register("case-notes", CaseNoteViewSet, basename="case-note")
+router.register("case-events", CaseEventViewSet, basename="case-event")
 router.register("ingestion-runs", IngestionRunViewSet, basename="ingestion-run")
 router.register("evidence", EvidenceViewSet, basename="evidence")
 
