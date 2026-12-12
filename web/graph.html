@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="nexo-api-base" content="http://127.0.0.1:8001/api">
+  <meta name="description" content="Grafo de relacionamentos documentados do NEXO.">
+  <title>Grafo investigativo | NEXO</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./graph.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="./index.html"><span class="brand-mark">N</span><span><strong>NEXO</strong><small>INTELIGÊNCIA INVESTIGATIVA</small></span></a>
+    <div class="workspace-label">PLATAFORMA</div>
+    <nav>
+      <a class="nav-link" href="./index.html"><span>◫</span> Visão geral</a>
+      <a class="nav-link" href="./index.html#investigacoes"><span>▣</span> Investigações</a>
+      <a class="nav-link" href="./index.html#base-dados"><span>◇</span> Entidades</a>
+      <a class="nav-link active" href="./graph.html"><span>⌘</span> Grafo investigativo</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span id="graph-api-status">Verificando API...</span></div>
+  </aside>
+  <main class="main graph-main">
+    <header class="topbar">
+      <div><span class="eyebrow">ANÁLISE DE RELACIONAMENTOS</span><h1>Grafo investigativo</h1><p class="subtitle">Explore conexões documentadas entre pessoas, empresas e órgãos públicos.</p></div>
+      <a class="back-link" href="./index.html">Voltar ao painel</a>
+    </header>
+    <section class="notice"><span class="notice-icon">i</span><div><strong>Somente relações sustentadas por evidências</strong><p>O grafo exibe relações registradas e não rejeitadas. Proximidade visual não comprova causalidade, irregularidade ou vínculo não documentado.</p></div></section>
+    <section class="panel graph-search-panel">
+      <form id="entity-search-form">
+        <label for="entity-search">Localizar pessoa, empresa ou órgão</label>
+        <div class="search-row"><input id="entity-search" type="search" placeholder="Digite nome ou parte do nome" minlength="2" required><button class="login-submit" type="submit">Pesquisar</button></div>
+      </form>
+      <div id="entity-search-results" class="entity-search-results" aria-live="polite"><p class="empty-state">Pesquise uma entidade para começar.</p></div>
+      <div class="graph-controls">
+        <label for="graph-depth">Profundidade</label>
+        <select id="graph-depth"><option value="1">1 nível</option><option value="2" selected>2 níveis</option><option value="3">3 níveis</option></select>
+        <label for="graph-limit">Limite de entidades</label>
+        <select id="graph-limit"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="200">200</option></select>
+        <button id="reload-graph" type="button" class="secondary-button" disabled>Atualizar grafo</button>
+      </div>
+    </section>
+    <section class="graph-summary" id="graph-summary" hidden></section>
+    <section class="graph-workspace" id="graph-workspace">
+      <div class="panel graph-placeholder"><strong>Comece pesquisando uma entidade.</strong><p>Selecione um resultado para carregar as relações documentadas e as respectivas evidências.</p></div>
+    </section>
+    <p class="graph-methodology" id="graph-methodology"></p>
+    <footer><span>NEXO <b>·</b> Inteligência Investigativa</span><span>Grafo baseado em relacionamentos e evidências armazenados.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
+  </main>
+  <script src="./graph.js"></script>
+</body>
+</html>

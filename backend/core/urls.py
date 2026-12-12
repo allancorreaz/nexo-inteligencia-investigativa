@@ -3,6 +3,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from .auth import CurrentUserView, LogoutView
+from .graph_views import entity_graph
 from .views import (
     AlertReviewEventViewSet,
     CaseEventViewSet,
@@ -47,6 +48,7 @@ urlpatterns = [
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
+    path("entities/<uuid:entity_id>/graph/", entity_graph, name="entity-graph"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
     path("", include(router.urls)),
 ]
