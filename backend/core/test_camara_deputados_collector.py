@@ -108,7 +108,7 @@ class ChamberOfDeputiesCollectorTests(TestCase):
         self.assertTrue(Relationship.objects.filter(
             source_entity=person,
             target_entity=chamber,
-            relationship_type="exerce_mandato_em",
+            relationship_type="mandato_documentado_em",
             evidence=evidence,
         ).exists())
 
