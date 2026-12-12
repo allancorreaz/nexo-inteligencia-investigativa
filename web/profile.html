@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="nexo-api-base" content="http://127.0.0.1:8001/api">
+  <meta name="description" content="Perfil investigativo de pessoas, empresas e órgãos no NEXO.">
+  <title>Perfil investigativo | NEXO</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./profile.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="./index.html"><span class="brand-mark">N</span><span><strong>NEXO</strong><small>INTELIGÊNCIA INVESTIGATIVA</small></span></a>
+    <div class="workspace-label">PLATAFORMA</div>
+    <nav>
+      <a class="nav-link" href="./index.html"><span>◫</span> Visão geral</a>
+      <a class="nav-link" href="./index.html#investigacoes"><span>▣</span> Investigações</a>
+      <a class="nav-link active" href="./profile.html"><span>◇</span> Perfil de entidade</a>
+      <a class="nav-link" href="./graph.html"><span>⌘</span> Grafo investigativo</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span id="profile-api-status">Verificando API...</span></div>
+  </aside>
+  <main class="main profile-main">
+    <header class="topbar"><div><span class="eyebrow">INTELIGÊNCIA DE ENTIDADES</span><h1>Perfil investigativo</h1><p class="subtitle">Consolidação documental de identificadores, vínculos, relações, alertas e evidências.</p></div><a class="back-link" href="./index.html">Voltar ao painel</a></header>
+    <section class="panel profile-search">
+      <form id="profile-search-form">
+        <label for="profile-search-input">Pesquisar pessoa, empresa ou órgão público</label>
+        <div class="search-row"><input id="profile-search-input" type="search" placeholder="Nome ou parte do nome" minlength="2" required><button class="login-submit" type="submit">Pesquisar</button></div>
+      </form>
+      <div id="profile-search-results" class="profile-search-results" aria-live="polite"></div>
+    </section>
+    <section id="profile-content" class="profile-content"><div class="panel profile-placeholder"><strong>Selecione uma entidade para consultar seu perfil.</strong><p>O perfil reúne apenas informações registradas no NEXO e suas referências de origem.</p></div></section>
+    <footer><span>NEXO <b>·</b> Inteligência Investigativa</span><span>Informações rastreáveis e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
+  </main>
+  <script src="./profile.js"></script>
+</body>
+</html>
