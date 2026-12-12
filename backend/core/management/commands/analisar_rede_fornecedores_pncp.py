@@ -118,8 +118,9 @@ class Command(BaseCommand):
                     continue
                 groups_found += 1
                 all_evidence = []
+                supplier_evidence = next(iter(data["agencies"].values()))[0]
                 supplier = self.resolve_entity(
-                    Entity.Type.COMPANY, data["name"], supplier_cnpj, None,
+                    Entity.Type.COMPANY, data["name"], supplier_cnpj, supplier_evidence,
                 )
                 if supplier is None:
                     continue
