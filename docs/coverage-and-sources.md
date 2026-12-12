@@ -90,7 +90,7 @@ A análise é limitada às evidências armazenadas no NEXO e ao limite de regist
 
 O conector `coletar_candidaturas_tse` importa o arquivo CSV nacional de candidaturas do TSE, preservando somente campos públicos necessários para identificar a candidatura, o cargo disputado, a unidade eleitoral, o partido e a situação publicada. CPF, data de nascimento e outros campos não necessários são descartados antes de gerar a evidência.
 
-Cada candidatura é registrada como pessoa + identificador eleitoral (ano e código de candidatura) + relação `candidatou_se` com uma representação do cargo/unidade/ano. **Candidatura não significa eleição nem exercício de mandato.** O status eleitoral publicado permanece na evidência para interpretação contextual.
+Cada registro é estruturado como pessoa + identificador eleitoral (ano e código de candidatura) + relação com uma representação do cargo/unidade/ano. A relação é `eleito_para` quando o TSE publica situação iniciada por ELEITO, `suplente_para` quando publica SUPLENTE e `candidatou_se` nos demais casos. **Mesmo `eleito_para` registra o resultado eleitoral publicado; não prova posse, exercício atual ou permanência no mandato.** A situação original permanece na evidência.
 
 A coleta usa o catálogo oficial de Dados Abertos do TSE e o arquivo ZIP da eleição selecionada. O conjunto de 2026 declara escopo Brasil, licença Creative Commons Atribuição e atualização quatro vezes ao dia durante a publicação ativa. A disponibilidade de cada campo e a cobertura histórica dependem do conjunto/ano.
 
