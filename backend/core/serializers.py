@@ -185,7 +185,7 @@ class PublicRoleSerializer(serializers.ModelSerializer):
         fields = [
             "id", "person", "person_name", "organization", "organization_name",
             "role_name", "category", "appointment_type", "valid_from", "valid_to",
-            "status", "evidence", "evidence_hashes", "metadata",
+            "status", "primary_evidence", "evidence", "evidence_hashes", "metadata",
             "created_at", "updated_at",
         ]
         read_only_fields = fields
