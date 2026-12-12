@@ -9,6 +9,7 @@ Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 - Coleta PNCP bem-sucedida agora marca a fonte como ativa e atualiza `last_success_at`, com teste de regressão.
 - Rotina PowerShell agora executa também o cruzamento TSE/PNCP e permite importar QSA seletivo por arquivos, CNPJ-base e competência.
 - Rotina TCE-RJ ampliada passa a percorrer também os dois endpoints de penalidades e ressarcimento, completando os 40 endpoints declarados.
+- CI de produção sobe o stack Docker com PostgreSQL 16, executa backup/restauração e verifica a recuperação de uma evidência e seu arquivo de mídia.
 - Pipeline backend reforçado com compilação de todos os módulos Python e `manage.py check --deploy`.
 - Integração automatizada com PostgreSQL 16, além da suíte SQLite.
 - Pipeline de contêiner de produção acionado por qualquer alteração no backend.
