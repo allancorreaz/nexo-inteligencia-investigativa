@@ -83,8 +83,11 @@ class TSECampaignFinanceImporterTests(TestCase):
 
     def test_company_donor_links_by_cnpj_to_candidate(self):
         candidate = Entity.objects.create(entity_type=Entity.Type.PERSON, name="Candidata Exemplo")
+        candidate_evidence = self.make_evidence("TSE-CANDIDATE-IDENTIFIER")
+        candidate.source_evidence.add(candidate_evidence)
         EntityIdentifier.objects.create(
             entity=candidate,
+            source_evidence=candidate_evidence,
             identifier_type=EntityIdentifier.Type.ELECTORAL,
             value="2026:123456789012",
             issuer="TSE",
@@ -124,6 +127,7 @@ class TSECampaignFinanceImporterTests(TestCase):
         self.command.create_campaign_relationship(evidence, parsed)
         donor = Entity.objects.get(
             entity_type=Entity.Type.PERSON,
+            name="Pessoa Doadora",
             source_evidence=evidence,
         )
         self.assertEqual(donor.name, "Pessoa Doadora")
