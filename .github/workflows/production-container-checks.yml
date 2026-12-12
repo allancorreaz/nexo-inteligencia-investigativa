@@ -35,7 +35,7 @@ jobs:
       - name: Build production backend image
         run: docker build --file backend/Dockerfile.production --tag nexo-backend:ci ./backend
       - name: Check backup script syntax
-        run: bash -n scripts/backup-nexo.sh
+        run: bash -n scripts/backup-nexo.sh && bash -n scripts/restore-nexo.sh
       - name: Validate Nginx configuration
         run: |
           docker run --rm --add-host backend:127.0.0.1 \
