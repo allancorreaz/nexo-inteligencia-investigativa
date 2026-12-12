@@ -351,7 +351,11 @@ async function loadDashboard() {
   renderRelationships(relationships);
   renderAlerts(alerts.results || []);
   renderCases(cases.results || []);
-  await loadExplorer();
+  try {
+    await loadExplorer();
+  } catch (error) {
+    document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  }
   dataMode.innerHTML = "<i></i> DADOS DO NEXO";
   dataMode.title = "Indicadores e registros carregados do banco NEXO";
 }
