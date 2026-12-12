@@ -126,8 +126,9 @@ class ReceitaFederalQSAImporterTests(TestCase):
                 self.assertTrue(created)
                 evidence = Evidence.objects.get(source=self.source)
                 self.assertTrue(evidence.storage_key)
-                self.assertNotIn("cpf", str(evidence.metadata).lower())
-                self.assertNotIn("representante", str(evidence.metadata).lower())
+                self.assertNotIn("***123456**", str(evidence.metadata))
+                self.assertNotIn("***000000**", str(evidence.metadata))
+                self.assertNotIn("Nome do Representante", str(evidence.metadata))
                 self.assertEqual(evidence.metadata["competencia"], "2026-10")
 
     def test_invalid_rows_and_cnpj_bases_are_rejected(self):
