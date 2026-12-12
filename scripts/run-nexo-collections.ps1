@@ -131,6 +131,9 @@ try {
 
     
 if ($TceAllMunicipalities) {
+    if (-not $RunTCE) {
+        throw "-TceAllMunicipalities exige -RunTCE."
+    }
     if ($TceMunicipalities.Count -gt 0) {
         throw "Use -TceAllMunicipalities ou informe -TceMunicipalities manualmente, não ambos."
     }
