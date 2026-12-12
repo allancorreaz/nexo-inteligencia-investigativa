@@ -131,6 +131,8 @@ class TSECampaignFinanceImporterTests(TestCase):
             source_evidence=evidence,
         )
         self.assertEqual(donor.name, "Pessoa Doadora")
+        candidate = Entity.objects.get(identifiers__value="2026:123456789012")
+        self.assertNotEqual(donor.pk, candidate.pk)
         self.assertNotIn("***123456**", str(evidence.metadata))
 
     def test_save_record_archives_minimized_campaign_evidence(self):
