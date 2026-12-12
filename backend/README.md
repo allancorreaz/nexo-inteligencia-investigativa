@@ -52,7 +52,7 @@ Não existe cadastro público de usuários. Crie contas pelo comando `createsupe
 - `GET /api/auth/me/` — retorna o usuário autenticado e seu nível administrativo.
 - `POST /api/auth/logout/` — revoga o token apresentado.
 - `GET /api/dashboard/` — indicadores agregados do banco; exige autenticação por token ou sessão.
-- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
+- `/api/sources/`, `/api/ingestion-runs/`, `/api/evidence/`, `/api/entities/`, `/api/entity-identifiers/`, `/api/relationships/`, `/api/public-roles/`, `/api/entity-resolution-candidates/`, `/api/alerts/`, `/api/cases/` — coleções protegidas por autenticação. Escritas em fontes/casos e revisão de alertas exigem usuário administrador.
 - Coleções usam paginação `page` e `page_size` (padrão 25, máximo 100). Endpoints com busca aceitam `?search=termo`.
 
 ## Catálogo de fontes públicas
@@ -154,6 +154,23 @@ python manage.py analisar_concentracao_pncp --minimo-contratos 3
 
 Agrupa contratos distintos por fornecedor PJ e órgão. O resultado é informativo e não constitui indício autônomo de irregularidade.
 
+
+## Resolução de identidade
+
+A rotina `propor_resolucao_entidades` identifica candidatos a correspondência usando identificadores públicos exatos (CNPJ, identificador eleitoral, IBGE e identificador oficial). O padrão é não comparar nomes isoladamente:
+
+```powershell
+# Simular sem gravar candidatos
+python manage.py propor_resolucao_entidades --dry-run
+
+# Gerar candidatos de CNPJ
+python manage.py propor_resolucao_entidades --tipo cnpj
+
+# Gerar candidatos de todos os identificadores suportados
+python manage.py propor_resolucao_entidades
+```
+
+Os candidatos ficam em `/api/entity-resolution-candidates/`. Administradores podem registrar uma decisão justificada em `POST /api/entity-resolution-candidates/{id}/review/`. A decisão registra se os registros representam a mesma entidade ou entidades distintas, com trilha de auditoria. **Nenhuma decisão mescla ou exclui entidades automaticamente.** Uma consolidação futura exigirá procedimento separado, reversível e auditável.
 
 ## Cargos e vínculos públicos
 
