@@ -1,9 +1,9 @@
 from django.contrib import admin
 
 from .models import (
-    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, Entity,
+    Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    Relationship, Source, State,
+    InvestigationCase, Relationship, Source, State,
 )
 
 
@@ -108,3 +108,46 @@ class AlertReviewEventAdmin(admin.ModelAdmin):
     list_filter = ("previous_status", "new_status")
     search_fields = ("alert__title", "reviewer__username", "note")
     readonly_fields = ("id", "created_at")
+
+
+
+@admin.register(InvestigationCase)
+class InvestigationCaseAdmin(admin.ModelAdmin):
+    list_display = ("reference", "title", "status", "priority", "classification", "assigned_to", "updated_at")
+    list_filter = ("status", "priority", "classification")
+    search_fields = ("reference", "title", "objective", "hypothesis")
+    filter_horizontal = ("entities", "relationships", "alerts", "evidence")
+    readonly_fields = ("id", "reference", "created_by", "created_at", "updated_at", "closed_at")
+
+
+@admin.register(CaseNote)
+class CaseNoteAdmin(admin.ModelAdmin):
+    list_display = ("case", "author", "created_at")
+    search_fields = ("case__reference", "body", "author__username")
+    readonly_fields = ("id", "case", "author", "body", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CaseEvent)
+class CaseEventAdmin(admin.ModelAdmin):
+    list_display = ("case", "event_type", "actor", "created_at")
+    list_filter = ("event_type",)
+    search_fields = ("case__reference", "actor__username")
+    readonly_fields = ("id", "case", "actor", "event_type", "details", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
