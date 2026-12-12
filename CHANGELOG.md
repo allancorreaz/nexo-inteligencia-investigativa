@@ -12,6 +12,8 @@ Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 - Identidade visual da interface atualizada para grafite e sálvia, reduzindo a dependência de tons azuis e violetas.
 - Metadados visuais e versão exibida alinhados à release publicada v0.2.0.
 - Documentação da suíte de testes atualizada com os cenários e limites reais de validação.
+- Pipeline executa 123 testes em SQLite e os mesmos 123 testes em PostgreSQL 16; ambos aprovados.
+- Documentação de arquitetura, cobertura de fontes e execução local revisada para refletir a implementação real e suas limitações.
 
 ## v0.2.0 — 2026-12-12
 
