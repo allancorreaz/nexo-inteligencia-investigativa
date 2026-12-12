@@ -204,7 +204,7 @@ class Command(BaseCommand):
         digest = hashlib.sha256(canonical).hexdigest()
 
         with transaction.atomic():
-            evidence, _ = Evidence.objects.get_or_create(
+            evidence, evidence_created = Evidence.objects.get_or_create(
                 source=source,
                 sha256=digest,
                 defaults={
@@ -281,5 +281,5 @@ class Command(BaseCommand):
                 },
             )
             relationship.evidence.add(evidence)
-        return _
+        return evidence_created
 
