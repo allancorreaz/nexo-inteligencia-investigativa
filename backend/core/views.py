@@ -5,8 +5,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import Evidence, IngestionRun, Source
-from .serializers import EvidenceSerializer, IngestionRunSerializer, SourceSerializer
+from .models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
+from .serializers import (\n    EntityIdentifierSerializer, EntitySerializer, EvidenceSerializer,\n    IngestionRunSerializer, RelationshipSerializer, SourceSerializer,\n)
 
 
 @api_view(["GET"])
@@ -77,3 +77,21 @@ class IngestionRunViewSet(viewsets.ReadOnlyModelViewSet):
 class EvidenceViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Evidence.objects.select_related("source", "ingestion_run").all()
     serializer_class = EvidenceSerializer
+
+
+
+class EntityViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Entity.objects.select_related("municipality", "state").prefetch_related("source_evidence").all()
+    serializer_class = EntitySerializer
+
+
+class EntityIdentifierViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = EntityIdentifier.objects.select_related("entity", "source_evidence").all()
+    serializer_class = EntityIdentifierSerializer
+
+
+class RelationshipViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Relationship.objects.select_related(
+        "source_entity", "target_entity"
+    ).prefetch_related("evidence").all()
+    serializer_class = RelationshipSerializer
