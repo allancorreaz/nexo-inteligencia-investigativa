@@ -110,3 +110,16 @@ O conector estrutura:
 **Minimização:** não armazena CPF, CPF mascarado, matrícula, remuneração, dados de pensionistas/representantes ou dados familiares. Os campos funcionais selecionados são armazenados com hash canônico e contexto da consulta.
 
 **Escopo:** somente servidores do Poder Executivo Federal cobertos pelo cadastro SIAPE. Isso não cobre automaticamente Legislativo, Judiciário, estados, municípios, terceirizados ou todos os ocupantes de cargos políticos. A existência de uma ficha não prova, isoladamente, exercício atual; datas e situação devem ser verificadas na evidência. A API exige chave no cabeçalho `chave-api-dados`, configurada por `PORTAL_TRANSPARENCIA_API_KEY`.
+
+
+## CEIS e CNEP — registros de sanções
+
+O comando `coletar_sancoes_cgu` importa os cadastros oficiais CEIS e CNEP do Portal da Transparência, com paginação e limite de requisições. Os registros são preservados como evidências e relacionados à pessoa ou empresa indicada pela fonte e a uma entidade que representa o registro de sanção.
+
+- Empresas podem ser relacionadas por CNPJ publicado.
+- Pessoas físicas são relacionadas pelo identificador interno de pessoa do Portal da Transparência, quando disponível.
+- CPF, código pessoal mascarado e dados não necessários são descartados.
+- Datas de início/fim, tipo de sanção, órgão sancionador, fundamentação e publicação são preservados na evidência.
+- O relacionamento indica que há um registro no cadastro; não substitui consulta à publicação original, análise de vigência, recurso, decisão judicial ou atualização do órgão responsável.
+
+CEIS/CNEP não são cadastros de culpabilidade criminal. O significado jurídico varia conforme a espécie de sanção e a decisão de origem. A API exige chave no cabeçalho `chave-api-dados`.
