@@ -5,7 +5,7 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate --noinput && gunicorn nexo.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    startCommand: DATABASE_URL="$DATABASE_URL_UNPOOLED" python manage.py migrate --noinput && gunicorn nexo.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
     healthCheckPath: /api/health/
     envVars:
       - key: PYTHON_VERSION
@@ -18,12 +18,14 @@ services:
         value: nexo-api.onrender.com
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: DB_SSLMODE
         value: require
       - key: NEXO_CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev
       - key: NEXO_CSRF_TRUSTED_ORIGINS
-        sync: false
+        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev
       - key: NEXO_SECURE_SSL_REDIRECT
         value: "1"
       - key: NEXO_SESSION_COOKIE_SECURE
@@ -32,15 +34,3 @@ services:
         value: "1"
       - key: NEXO_HSTS_SECONDS
         value: "31536000"
-      - key: NEXO_REQUIRE_OBJECT_STORAGE
-        value: "1"
-      - key: AWS_STORAGE_BUCKET_NAME
-        sync: false
-      - key: AWS_S3_ENDPOINT_URL
-        sync: false
-      - key: AWS_ACCESS_KEY_ID
-        sync: false
-      - key: AWS_SECRET_ACCESS_KEY
-        sync: false
-      - key: AWS_S3_REGION_NAME
-        value: auto
