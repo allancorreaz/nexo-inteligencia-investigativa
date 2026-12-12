@@ -167,3 +167,12 @@ O modelo `PublicRole` representa separadamente a pessoa, o órgão quando identi
 Categorias incluem mandato eletivo, cargo político, cargo comissionado, cargo efetivo/de carreira, vínculo temporário, militar, função pública, terceirização publicada, candidatura, resultado eleitoral (eleito ou suplente), classificação PEP, gestor/fiscal de contrato, ordenador de despesa e membro de conselho.
 
 Os coletores CGU PEP, Portal da Transparência de servidores federais e TSE passam a criar registros tipados e vinculados às evidências que os sustentam. Resultado eleitoral não equivale a posse ou exercício de mandato. A classificação PEP não equivale a vínculo atual. Identidades continuam separadas quando não existe identificador oficial suficiente; nomes iguais não são fundidos automaticamente.
+
+
+## Resolução de identidade — candidatos para revisão
+
+O comando `propor_resolucao_entidades` gera candidatos somente quando identificadores públicos suportados coincidem exatamente após normalização. CNPJ pode ser comparado entre fontes; identificadores oficiais, eleitorais e IBGE exigem compatibilidade do emissor e do tipo de entidade. Não há correspondência automática por nome.
+
+Cada candidato preserva as duas evidências que sustentam a correspondência, o identificador, o emissor, a confiança e a justificativa. A fila é consultável em `/api/entity-resolution-candidates/`. Administradores podem registrar uma decisão justificada (`same_entity` ou `distinct_entities`), gerando evento de auditoria.
+
+A decisão não funde registros, não apaga entidades e não propaga vínculos automaticamente. A consolidação de identidades é uma operação futura separada e exige política de reversão e auditoria.
