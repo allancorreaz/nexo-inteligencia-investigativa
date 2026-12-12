@@ -301,6 +301,9 @@ if ($RunTCE) {
         Invoke-NexoCollector -Name "Análise Cota Parlamentar — fornecedores com contratos PNCP" -Arguments @(
             "analisar_cota_pncp", "--minimo-despesas", "1", "--minimo-contratos", "1"
         ) | Out-Null
+        Invoke-NexoCollector -Name "Análise TSE — financiamento de campanha e contratos PNCP" -Arguments @(
+            "analisar_financiamento_pncp", "--minimo-movimentacoes", "1", "--minimo-contratos", "1"
+        ) | Out-Null
     }
 
     Write-Host ""
