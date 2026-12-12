@@ -10,6 +10,11 @@ param(
     [switch]$RunFederalServers,
     [switch]$RunTSE,
     [switch]$RunTSEFinance,
+    [switch]$RunCamara,
+    [switch]$CamaraIncludeProposicoes,
+    [string]$CamaraUF = "",
+    [int]$CamaraYear = (Get-Date).Year,
+    [int]$CamaraMaxDeputies = 0,
     [string]$TseFinanceArchive = "",
     [string]$TseFinanceUF = "",
     [int]$TseFinanceYear = (Get-Date).Year,
@@ -239,6 +244,21 @@ try {
         }
     }
 
+
+    if ($RunCamara) {
+        $CamaraArguments = @(
+            "coletar_camara_deputados", "--ano", $CamaraYear.ToString(),
+            "--max-deputados", $CamaraMaxDeputies.ToString()
+        )
+        if (-not [string]::IsNullOrWhiteSpace($CamaraUF)) {
+            $CamaraArguments += @("--uf", $CamaraUF)
+        }
+        if ($CamaraIncludeProposicoes) {
+            $CamaraArguments += "--include-proposicoes"
+        }
+        Invoke-NexoCollector -Name "Câmara dos Deputados — mandatos, cota parlamentar e proposições" -Arguments $CamaraArguments | Out-Null
+    }
+
     if ($RunAnalysis) {
         Invoke-NexoCollector -Name "Análise PNCP — concentração por órgão" -Arguments @(
             "analisar_concentracao_pncp", "--minimo-contratos", "3"
@@ -248,6 +268,9 @@ try {
         ) | Out-Null
         Invoke-NexoCollector -Name "Análise societária — empresas fornecedoras conectadas" -Arguments @(
             "analisar_rede_societaria", "--minimo-fornecedores", "2"
+        ) | Out-Null
+        Invoke-NexoCollector -Name "Análise Cota Parlamentar — fornecedores com contratos PNCP" -Arguments @(
+            "analisar_cota_pncp", "--minimo-despesas", "1", "--minimo-contratos", "1"
         ) | Out-Null
     }
 
