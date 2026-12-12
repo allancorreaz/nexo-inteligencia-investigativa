@@ -4,7 +4,10 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .management.commands.coletar_ibge import Command as IBGECommand
-from .models import (\n    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,\n    Relationship, Source, State,\n)
+from .models import (
+    Entity, EntityIdentifier, Evidence, IngestionRun, Municipality,
+    Relationship, Source, State,
+)
 
 
 class HealthEndpointTests(TestCase):
