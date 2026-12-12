@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
+  <meta name="nexo-api-base" content="http://127.0.0.1:8001/api">
   <meta name="description" content="NEXO — Inteligência Investigativa baseada em dados públicos e evidências verificáveis.">
   <title>NEXO | Inteligência Investigativa</title>
   <link rel="stylesheet" href="./styles.css">
@@ -24,68 +25,56 @@
   </aside>
 
   <main class="main" id="visao-geral">
-    <header class="topbar"><div><span class="eyebrow">CENTRAL DE INTELIGÊNCIA</span><h1>Visão geral</h1><p class="subtitle">Panorama de dados, fontes e análises do NEXO.</p></div><div class="top-actions"><span class="demo-pill"><i></i> DADOS FICTÍCIOS</span><button class="user-button" title="Perfil">AC</button></div></header>
+    <header class="topbar"><div><span class="eyebrow">CENTRAL DE INTELIGÊNCIA</span><h1>Visão geral</h1><p class="subtitle">Panorama de dados, fontes e análises do NEXO.</p></div><div class="top-actions"><span class="demo-pill" id="data-mode"><i></i> AGUARDANDO SESSÃO</span><button class="user-button" id="user-button" title="Entrar">Entrar</button></div></header>
 
-    <section class="notice"><span class="notice-icon">i</span><div><strong>Ambiente de demonstração</strong><p>Os números, entidades e alertas desta tela são inteiramente fictícios. Nenhuma pessoa ou empresa real está sendo investigada.</p></div><button id="dismiss-notice" aria-label="Fechar aviso">×</button></section>
+    <section class="notice"><span class="notice-icon">i</span><div><strong>Ambiente protegido</strong><p>Entre com sua conta NEXO para consultar os registros armazenados. A tela não exibe dados fictícios como se fossem informações reais.</p></div><button id="dismiss-notice" aria-label="Fechar aviso">×</button></section>
 
     <section class="metrics" aria-label="Indicadores">
-      <article class="metric-card"><div class="metric-top"><span>Fontes cadastradas</span><span class="metric-icon blue">▤</span></div><strong>12</strong><small><span class="positive">8 ativas</span> · 4 em preparação</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Registros preservados</span><span class="metric-icon violet">▧</span></div><strong>28.491</strong><small>Dados demonstrativos</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Entidades relacionadas</span><span class="metric-icon cyan">◇</span></div><strong>3.208</strong><small>Empresas, órgãos e contratos</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber">◎</span></div><strong>04</strong><small><span class="attention">Nenhum confirmado</span> · aguardando análise</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Fontes cadastradas</span><span class="metric-icon blue">▤</span></div><strong id="metric-sources">—</strong><small id="metric-sources-detail">Aguardando autenticação</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Registros preservados</span><span class="metric-icon violet">▧</span></div><strong id="metric-evidence">—</strong><small>Registros armazenados</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Entidades relacionadas</span><span class="metric-icon cyan">◇</span></div><strong id="metric-entities">—</strong><small>Pessoas, empresas e órgãos</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber">◎</span></div><strong id="metric-alerts">—</strong><small>Alertas pendentes de revisão humana</small></article>
     </section>
 
     <section class="content-grid">
       <article class="panel" id="alertas">
         <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver todos <span>→</span></button></div>
-        <div class="filters"><button class="filter active" data-filter="todos">Todos <b>4</b></button><button class="filter" data-filter="alto">Prioridade alta <b>1</b></button><button class="filter" data-filter="medio">Média <b>2</b></button><button class="filter" data-filter="baixo">Baixa <b>1</b></button></div>
-        <div class="alert-list" id="alert-list">
-          <article class="alert-row" data-priority="alto"><div class="severity high"></div><div class="alert-main"><strong>Concentração atípica de contratos</strong><p>Fornecedor fictício Alfa · Órgão demonstrativo</p><small>Regra AN-001 · 12/12/2026</small></div><span class="priority high-text">Alta</span><button class="open-alert" aria-label="Ver alerta">↗</button></article>
-          <article class="alert-row" data-priority="medio"><div class="severity medium"></div><div class="alert-main"><strong>Sequência incomum de aditivos</strong><p>Contrato demonstrativo CT-2026-014</p><small>Regra AN-004 · 11/12/2026</small></div><span class="priority medium-text">Média</span><button class="open-alert" aria-label="Ver alerta">↗</button></article>
-          <article class="alert-row" data-priority="medio"><div class="severity medium"></div><div class="alert-main"><strong>Vínculo societário temporal</strong><p>Duas empresas fictícias · Dados de exemplo</p><small>Regra AN-006 · 10/12/2026</small></div><span class="priority medium-text">Média</span><button class="open-alert" aria-label="Ver alerta">↗</button></article>
-          <article class="alert-row" data-priority="baixo"><div class="severity low"></div><div class="alert-main"><strong>Divergência entre registros públicos</strong><p>Cadastro demonstrativo de fornecedor</p><small>Regra AN-009 · 09/12/2026</small></div><span class="priority low-text">Baixa</span><button class="open-alert" aria-label="Ver alerta">↗</button></article>
-        </div>
+        <div class="filters"><button class="filter active" data-filter="todos">Todos <b id="filter-all">0</b></button><button class="filter" data-filter="high">Prioridade alta <b id="filter-high">0</b></button><button class="filter" data-filter="medium">Média <b id="filter-medium">0</b></button><button class="filter" data-filter="low">Baixa <b id="filter-low">0</b></button></div>
+        <div class="alert-list" id="alert-list"></div>
         <div class="empty-state" id="empty-state" hidden>Nenhum alerta nesta categoria.</div>
       </article>
 
       <article class="panel" id="fontes">
         <div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2>Saúde das fontes</h2></div><button class="icon-button" title="Atualizar" id="refresh-sources">↻</button></div>
-        <div class="source-summary"><div><strong>8<span>/12</span></strong><small>fontes ativas</small></div><div class="progress"><span style="width:66.66%"></span></div></div>
-        <div class="source-list">
-          <div class="source-row"><span class="source-logo gov">BR</span><div><strong>Portal da Transparência</strong><small>Fonte pública · Demonstração</small></div><span class="source-state online">● Ativa</span></div>
-          <div class="source-row"><span class="source-logo blue-logo">TSE</span><div><strong>Dados eleitorais</strong><small>Fonte pública · Demonstração</small></div><span class="source-state online">● Ativa</span></div>
-          <div class="source-row"><span class="source-logo purple-logo">PN</span><div><strong>Portal Nacional de Contratações</strong><small>Fonte pública · Demonstração</small></div><span class="source-state pending">● Preparação</span></div>
-          <div class="source-row"><span class="source-logo gray-logo">TC</span><div><strong>Tribunal de Contas</strong><small>Fonte pública · Demonstração</small></div><span class="source-state pending">● Preparação</span></div>
-        </div>
-        <p class="panel-footnote">Status ilustrativos. Conectores reais ainda não foram ativados.</p>
+        <div class="source-summary"><div><strong id="source-active-count">—<span>/—</span></strong><small>fontes ativas</small></div><div class="progress"><span id="source-progress" style="width:0%"></span></div></div>
+        <div class="source-list" id="source-list"><div class="empty-state">Entre para carregar as fontes.</div></div>
+        <p class="panel-footnote" id="source-footnote">Status conforme cadastro local; não representa disponibilidade externa em tempo real.</p>
       </article>
     </section>
 
     <section class="content-grid lower-grid">
       <article class="panel" id="relacionamentos"><div class="panel-heading"><div><span class="eyebrow">MAPA DE RELAÇÕES</span><h2>Rede de relacionamentos</h2></div><span class="subtle-tag">Visualização conceitual</span></div>
-        <div class="network">
-          <svg viewBox="0 0 560 220" role="img" aria-label="Diagrama ilustrativo de relações entre empresas, contratos e órgãos">
-            <g class="edges"><path d="M280 105 L130 52 M280 105 L430 48 M280 105 L135 174 M280 105 L430 174 M130 52 L135 174 M430 48 L430 174"/></g>
-            <g class="node company"><circle cx="280" cy="105" r="31"/><text x="280" y="101">EMPRESA</text><text x="280" y="114">CENTRAL</text></g>
-            <g class="node agency"><circle cx="130" cy="52" r="25"/><text x="130" y="56">ÓRGÃO</text></g>
-            <g class="node contract"><circle cx="430" cy="48" r="25"/><text x="430" y="52">CONTRATO</text></g>
-            <g class="node company"><circle cx="135" cy="174" r="25"/><text x="135" y="178">EMPRESA</text></g>
-            <g class="node contract"><circle cx="430" cy="174" r="25"/><text x="430" y="178">PAGAMENTO</text></g>
-          </svg>
-        </div>
-        <div class="legend"><span><i class="legend-company"></i> Empresa</span><span><i class="legend-agency"></i> Órgão público</span><span><i class="legend-contract"></i> Contrato / evento</span></div>
+        <div class="relationship-list" id="relationship-list"><div class="empty-state">Entre para carregar os relacionamentos documentados.</div></div>
       </article>
       <article class="panel" id="evidencias"><div class="panel-heading"><div><span class="eyebrow">RASTREABILIDADE</span><h2>Últimas evidências</h2></div><button class="text-button" id="evidence-info">Sobre evidências <span>↗</span></button></div>
-        <div class="evidence-list">
-          <div class="evidence-row"><span class="file-icon">PDF</span><div><strong>contrato_exemplo_014.pdf</strong><small>Fonte demonstrativa · 12/12/2026</small></div><span class="hash-ok">SHA-256</span></div>
-          <div class="evidence-row"><span class="file-icon csv">CSV</span><div><strong>fornecedores_exemplo.csv</strong><small>Fonte demonstrativa · 11/12/2026</small></div><span class="hash-ok">SHA-256</span></div>
-          <div class="evidence-row"><span class="file-icon json">JSON</span><div><strong>registro_coleta_0003.json</strong><small>Fonte demonstrativa · 10/12/2026</small></div><span class="hash-ok">SHA-256</span></div>
-        </div>
-        <p class="panel-footnote">Hashes e arquivos reais serão gerados pelo pipeline de ingestão.</p>
+        <div class="evidence-list" id="evidence-list"><div class="empty-state">Entre para carregar as evidências.</div></div>
+        <p class="panel-footnote">SHA-256 identifica o conteúdo canônico armazenado; não comprova, isoladamente, autoria ou veracidade.</p>
       </article>
     </section>
     <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
   </main>
+  <dialog id="login-dialog" class="login-dialog">
+    <form id="login-form">
+      <div class="dialog-heading"><span class="eyebrow">ACESSO SEGURO</span><button type="button" class="dialog-close" id="close-login" aria-label="Fechar">×</button></div>
+      <h2>Entrar no NEXO</h2>
+      <p>Use uma conta criada pelo administrador da plataforma.</p>
+      <label for="login-username">Usuário</label><input id="login-username" name="username" autocomplete="username" required>
+      <label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <button type="submit" id="login-submit" class="login-submit">Entrar</button>
+    </form>
+  </dialog>
+  <dialog id="alert-detail-dialog" class="login-dialog alert-dialog"><div class="dialog-heading"><span class="eyebrow">REGISTRO ANALÍTICO</span><button type="button" class="dialog-close" id="close-alert" aria-label="Fechar">×</button></div><h2 id="alert-detail-title"></h2><div id="alert-detail-content"></div></dialog>
   <script src="./app.js"></script>
 </body>
 </html>
