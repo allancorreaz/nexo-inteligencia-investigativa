@@ -130,7 +130,7 @@ class AlertSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-from .models import CaseEvent, CaseNote, InvestigationCase, PublicRole
+from .models import CaseEvent, CaseNote, EntityResolutionCandidate, EntityResolutionReviewEvent, InvestigationCase, PublicRole
 
 
 class CaseNoteSerializer(serializers.ModelSerializer):
@@ -187,5 +187,38 @@ class PublicRoleSerializer(serializers.ModelSerializer):
             "role_name", "category", "appointment_type", "valid_from", "valid_to",
             "status", "primary_evidence", "evidence", "evidence_hashes", "metadata",
             "created_at", "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class EntityResolutionReviewEventSerializer(serializers.ModelSerializer):
+    reviewer_username = serializers.CharField(source="reviewer.username", read_only=True)
+
+    class Meta:
+        model = EntityResolutionReviewEvent
+        fields = ["id", "reviewer", "reviewer_username", "previous_status", "new_status", "note", "created_at"]
+        read_only_fields = fields
+
+
+class EntityResolutionCandidateSerializer(serializers.ModelSerializer):
+    entity_a_name = serializers.CharField(source="entity_a.name", read_only=True)
+    entity_b_name = serializers.CharField(source="entity_b.name", read_only=True)
+    entity_a_type = serializers.CharField(source="entity_a.entity_type", read_only=True)
+    entity_b_type = serializers.CharField(source="entity_b.entity_type", read_only=True)
+    evidence_a_hash = serializers.CharField(source="evidence_a.sha256", read_only=True)
+    evidence_b_hash = serializers.CharField(source="evidence_b.sha256", read_only=True)
+    reviewed_by_username = serializers.CharField(source="reviewed_by.username", read_only=True, allow_null=True)
+    review_events = EntityResolutionReviewEventSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = EntityResolutionCandidate
+        fields = [
+            "id", "entity_a", "entity_a_name", "entity_a_type",
+            "entity_b", "entity_b_name", "entity_b_type",
+            "identifier_type", "identifier_value", "issuer",
+            "evidence_a", "evidence_a_hash", "evidence_b", "evidence_b_hash",
+            "confidence", "rationale", "status", "reviewed_by",
+            "reviewed_by_username", "reviewed_at", "review_note",
+            "review_events", "created_at", "updated_at",
         ]
         read_only_fields = fields
