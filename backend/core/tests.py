@@ -8,9 +8,10 @@ from rest_framework.authtoken.models import Token
 
 from .management.commands.coletar_ibge import Command as IBGECommand
 from .management.commands.registrar_fontes_publicas import Command as SourceCatalogCommand, SOURCE_CATALOG
+from .management.commands.propor_resolucao_entidades import Command as EntityResolutionCommand
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
-    EntityIdentifier, Evidence, IngestionRun, Municipality,
+    EntityIdentifier, EntityResolutionCandidate, EntityResolutionReviewEvent, Evidence, IngestionRun, Municipality,
     InvestigationCase, PublicRole, Relationship, Source, State,
 )
 
@@ -1024,3 +1025,121 @@ class PublicSourceCatalogTests(TestCase):
             Source.objects.filter(status=Source.Status.PREPARATION).count(),
             len(SOURCE_CATALOG) - 1,
         )
+
+
+class EntityResolutionCandidateTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+        self.admin = user_model.objects.create_user(
+            username="resolution-admin", password="test-pass", is_staff=True,
+        )
+        self.reader = user_model.objects.create_user(
+            username="resolution-reader", password="test-pass",
+        )
+        self.source_a = Source.objects.create(name="Fonte A")
+        self.source_b = Source.objects.create(name="Fonte B")
+        self.evidence_a = Evidence.objects.create(
+            source=self.source_a,
+            external_id="CNPJ-A",
+            source_url="https://a.example.gov.br/company",
+            collected_at=timezone.now(),
+            sha256="a" * 64,
+            metadata={},
+        )
+        self.evidence_b = Evidence.objects.create(
+            source=self.source_b,
+            external_id="CNPJ-B",
+            source_url="https://b.example.gov.br/company",
+            collected_at=timezone.now(),
+            sha256="b" * 64,
+            metadata={},
+        )
+        self.company_a = Entity.objects.create(
+            entity_type=Entity.Type.COMPANY, name="Empresa Alfa Ltda.",
+        )
+        self.company_b = Entity.objects.create(
+            entity_type=Entity.Type.COMPANY, name="Alfa Serviços Ltda.",
+        )
+        EntityIdentifier.objects.create(
+            entity=self.company_a,
+            identifier_type=EntityIdentifier.Type.CNPJ,
+            value="12.345.678/0001-90",
+            issuer="PNCP",
+            source_evidence=self.evidence_a,
+        )
+        EntityIdentifier.objects.create(
+            entity=self.company_b,
+            identifier_type=EntityIdentifier.Type.CNPJ,
+            value="12345678000190",
+            issuer="CGU",
+            source_evidence=self.evidence_b,
+        )
+
+    def test_command_proposes_exact_cnpj_matches_without_merging_entities(self):
+        command = EntityResolutionCommand()
+        command.handle(tipo=None, max_pares=0, dry_run=False)
+        candidate = EntityResolutionCandidate.objects.get()
+        self.assertEqual(candidate.identifier_type, EntityIdentifier.Type.CNPJ)
+        self.assertEqual(candidate.confidence, 100)
+        self.assertEqual(candidate.status, EntityResolutionCandidate.Status.PENDING)
+        self.assertEqual({candidate.entity_a_id, candidate.entity_b_id}, {self.company_a.id, self.company_b.id})
+        self.assertEqual({candidate.evidence_a_id, candidate.evidence_b_id}, {self.evidence_a.id, self.evidence_b.id})
+        self.assertEqual(Entity.objects.count(), 2)
+
+        command.handle(tipo=None, max_pares=0, dry_run=False)
+        self.assertEqual(EntityResolutionCandidate.objects.count(), 1)
+
+    def test_command_dry_run_does_not_persist_candidates(self):
+        EntityResolutionCommand().handle(tipo=None, max_pares=0, dry_run=True)
+        self.assertEqual(EntityResolutionCandidate.objects.count(), 0)
+
+    def test_review_requires_admin_and_justification_and_is_audited(self):
+        candidate = EntityResolutionCandidate.objects.create(
+            entity_a=self.company_b,
+            entity_b=self.company_a,
+            identifier_type=EntityIdentifier.Type.CNPJ,
+            identifier_value="12345678000190",
+            issuer="CNPJ — correspondência entre fontes",
+            evidence_a=self.evidence_b,
+            evidence_b=self.evidence_a,
+            confidence=100,
+            rationale="Mesmo CNPJ em duas fontes públicas.",
+        )
+        self.assertLess(str(candidate.entity_a_id), str(candidate.entity_b_id))
+        expected_evidence_a = self.evidence_a.id if candidate.entity_a_id == self.company_a.id else self.evidence_b.id
+        self.assertEqual(candidate.evidence_a_id, expected_evidence_a)
+
+        reader_client = APIClient()
+        reader_client.force_authenticate(user=self.reader)
+        denied = reader_client.post(
+            f"/api/entity-resolution-candidates/{candidate.id}/review/",
+            {"status": "same_entity", "note": "Revisado."},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.admin)
+        missing_note = admin_client.post(
+            f"/api/entity-resolution-candidates/{candidate.id}/review/",
+            {"status": "same_entity", "note": "  "},
+            format="json",
+        )
+        self.assertEqual(missing_note.status_code, 400)
+
+        response = admin_client.post(
+            f"/api/entity-resolution-candidates/{candidate.id}/review/",
+            {"status": "same_entity", "note": "CNPJ confirmado em documentos oficiais."},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        candidate.refresh_from_db()
+        self.assertEqual(candidate.status, EntityResolutionCandidate.Status.SAME_ENTITY)
+        self.assertEqual(candidate.reviewed_by, self.admin)
+        self.assertEqual(EntityResolutionReviewEvent.objects.filter(candidate=candidate).count(), 1)
+        self.assertEqual(response.data["review_events"][0]["note"], "CNPJ confirmado em documentos oficiais.")
+
+    def test_resolution_queue_requires_authentication(self):
+        self.assertEqual(APIClient().get("/api/entity-resolution-candidates/").status_code, 401)

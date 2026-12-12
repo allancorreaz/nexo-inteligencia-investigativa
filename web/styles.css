@@ -75,3 +75,7 @@
 .explorer-pagination button:disabled{opacity:.35;cursor:not-allowed}
 .explorer-pagination span{font-size:9px;color:#8c9bb0}
 @media(max-width:650px){.explorer-toolbar{grid-template-columns:1fr 1fr}.explorer-toolbar label{grid-column:1/-1}.explorer-toolbar form{grid-column:1/-1}.explorer-toolbar select{grid-column:1/-1}}
+
+
+.resolution-review-button{border:1px solid #497967;border-radius:5px;background:#203d33;color:#c8f0df;padding:6px 9px;font:600 8px 'DM Sans';cursor:pointer}
+.resolution-review-button:hover{background:#2b5143}

@@ -3,7 +3,7 @@ from django.contrib import admin
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    InvestigationCase, PublicRole, Relationship, Source, State,
+    EntityResolutionCandidate, EntityResolutionReviewEvent, InvestigationCase, PublicRole, Relationship, Source, State,
 )
 
 
@@ -164,6 +164,44 @@ class PublicRoleAdmin(admin.ModelAdmin):
         "appointment_type", "valid_from", "valid_to", "status", "primary_evidence",
         "metadata", "evidence", "created_at", "updated_at",
     )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EntityResolutionCandidate)
+class EntityResolutionCandidateAdmin(admin.ModelAdmin):
+    list_display = ("entity_a", "entity_b", "identifier_type", "identifier_value", "confidence", "status", "reviewed_at")
+    list_filter = ("status", "identifier_type")
+    search_fields = ("entity_a__name", "entity_b__name", "identifier_value", "issuer")
+    readonly_fields = (
+        "id", "entity_a", "entity_b", "identifier_type", "identifier_value",
+        "issuer", "evidence_a", "evidence_b", "confidence", "rationale",
+        "status", "reviewed_by", "reviewed_at", "review_note", "created_at", "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EntityResolutionReviewEvent)
+class EntityResolutionReviewEventAdmin(admin.ModelAdmin):
+    list_display = ("candidate", "reviewer", "previous_status", "new_status", "created_at")
+    list_filter = ("previous_status", "new_status")
+    search_fields = ("candidate__entity_a__name", "candidate__entity_b__name", "reviewer__username")
+    readonly_fields = ("id", "candidate", "reviewer", "previous_status", "new_status", "note", "created_at")
 
     def has_add_permission(self, request):
         return False

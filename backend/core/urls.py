@@ -12,6 +12,7 @@ from .views import (
     AnalysisRuleViewSet,
     AnalysisRunViewSet,
     EntityIdentifierViewSet,
+    EntityResolutionCandidateViewSet,
     EntityViewSet,
     EvidenceViewSet,
     IngestionRunViewSet,
@@ -27,6 +28,7 @@ router = DefaultRouter()
 router.register("sources", SourceViewSet, basename="source")
 router.register("entities", EntityViewSet, basename="entity")
 router.register("entity-identifiers", EntityIdentifierViewSet, basename="entity-identifier")
+router.register("entity-resolution-candidates", EntityResolutionCandidateViewSet, basename="entity-resolution-candidate")
 router.register("relationships", RelationshipViewSet, basename="relationship")
 router.register("public-roles", PublicRoleViewSet, basename="public-role")
 router.register("analysis-rules", AnalysisRuleViewSet, basename="analysis-rule")

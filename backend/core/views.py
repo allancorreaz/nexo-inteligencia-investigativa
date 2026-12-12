@@ -8,12 +8,12 @@ from rest_framework.response import Response
 
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
-    EntityIdentifier, Evidence, IngestionRun, InvestigationCase, PublicRole, Relationship, Source,
+    EntityIdentifier, EntityResolutionCandidate, EntityResolutionReviewEvent, Evidence, IngestionRun, InvestigationCase, PublicRole, Relationship, Source,
 )
 from .serializers import (
     AlertReviewEventSerializer, AlertSerializer, AnalysisRuleSerializer, CaseEventSerializer,
     AnalysisRunSerializer, CaseNoteSerializer, EntityIdentifierSerializer, EntitySerializer, InvestigationCaseSerializer,
-    EvidenceSerializer, IngestionRunSerializer, PublicRoleSerializer, RelationshipSerializer,
+    EntityResolutionCandidateSerializer, EvidenceSerializer, IngestionRunSerializer, PublicRoleSerializer, RelationshipSerializer,
     SourceSerializer,
 )
 
@@ -108,6 +108,65 @@ class EntityViewSet(viewsets.ReadOnlyModelViewSet):
 class EntityIdentifierViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = EntityIdentifier.objects.select_related("entity", "source_evidence").all()
     serializer_class = EntityIdentifierSerializer
+
+
+class EntityResolutionCandidateViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = EntityResolutionCandidateSerializer
+    filter_backends = [SearchFilter]
+    search_fields = [
+        "entity_a__name", "entity_b__name", "identifier_value",
+        "issuer", "rationale", "review_note",
+    ]
+
+    def get_queryset(self):
+        queryset = EntityResolutionCandidate.objects.select_related(
+            "entity_a", "entity_b", "evidence_a", "evidence_b", "reviewed_by"
+        ).prefetch_related("review_events__reviewer")
+        for field in ("status", "identifier_type"):
+            value = self.request.query_params.get(field)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        return queryset
+
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    def review(self, request, pk=None):
+        new_status = str(request.data.get("status") or "").strip()
+        note = str(request.data.get("note") or "").strip()
+        allowed = {
+            EntityResolutionCandidate.Status.SAME_ENTITY,
+            EntityResolutionCandidate.Status.DISTINCT_ENTITIES,
+        }
+        if new_status not in allowed:
+            return Response(
+                {"detail": "Informe status same_entity ou distinct_entities."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not note:
+            return Response(
+                {"detail": "A justificativa da revisão é obrigatória."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        selected = self.get_object()
+        with transaction.atomic():
+            candidate = EntityResolutionCandidate.objects.select_for_update().get(pk=selected.pk)
+            previous_status = candidate.status
+            candidate.status = new_status
+            candidate.reviewed_by = request.user
+            candidate.reviewed_at = timezone.now()
+            candidate.review_note = note
+            candidate.save(update_fields=[
+                "status", "reviewed_by", "reviewed_at", "review_note", "updated_at",
+            ])
+            EntityResolutionReviewEvent.objects.create(
+                candidate=candidate,
+                reviewer=request.user,
+                previous_status=previous_status,
+                new_status=new_status,
+                note=note,
+            )
+        candidate = self.get_queryset().get(pk=pk)
+        return Response(self.get_serializer(candidate).data)
 
 
 class PublicRoleViewSet(viewsets.ReadOnlyModelViewSet):
