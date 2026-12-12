@@ -1,5 +1,7 @@
 import uuid
+
 from django.db import models
+
 
 class Source(models.Model):
     class Status(models.TextChoices):
@@ -74,3 +76,39 @@ class Evidence(models.Model):
             models.Index(fields=["source", "-collected_at"]),
             models.Index(fields=["sha256"]),
         ]
+
+
+class State(models.Model):
+    ibge_id = models.PositiveIntegerField(unique=True)
+    name = models.CharField(max_length=120)
+    abbreviation = models.CharField(max_length=2, unique=True)
+    region = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["abbreviation"]
+        verbose_name = "Estado"
+        verbose_name_plural = "Estados"
+
+    def __str__(self):
+        return f"{self.abbreviation} — {self.name}"
+
+
+class Municipality(models.Model):
+    ibge_id = models.PositiveIntegerField(unique=True)
+    name = models.CharField(max_length=160)
+    state = models.ForeignKey(State, on_delete=models.PROTECT, related_name="municipalities")
+    intermediate_region = models.CharField(max_length=160, blank=True)
+    immediate_region = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["state__abbreviation", "name"]
+        verbose_name = "Município"
+        verbose_name_plural = "Municípios"
+        indexes = [models.Index(fields=["state", "name"], name="core_mun_state_name_idx")]
+
+    def __str__(self):
+        return f"{self.name}/{self.state.abbreviation}"

@@ -1,101 +1,75 @@
 # NEXO — Inteligência Investigativa
 
-Plataforma de inteligência cívica e investigativa para coleta, preservação, cruzamento e análise de dados de interesse público no Brasil.
+Plataforma em desenvolvimento para coleta, preservação, organização e análise de dados públicos oficiais no Brasil. O NEXO produz informações rastreáveis e hipóteses explicáveis para revisão humana; não determina culpa e não transforma correlação em prova.
 
-O NEXO identifica **padrões e hipóteses que merecem verificação humana**. Não determina culpa, não substitui autoridades competentes e não transforma correlação em prova.
+## O que está implementado
 
-## Objetivos
+- Backend em Python 3.12, Django 5.2 e Django REST Framework.
+- Registro de fontes, execuções de coleta e evidências com SHA-256.
+- Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
+- Coletor CGU para registros públicos de Pessoas Expostas Politicamente (PEPs), com chave de API e filtro obrigatório.
+- Catálogo territorial IBGE com estados e municípios relacionados por código oficial.
+- API autenticada para fontes, execuções e evidências; health check e consulta PNCP read-only públicos.
+- Testes automatizados e GitHub Actions para validação do backend.
 
-- Integrar fontes públicas oficiais e projetos abertos de fiscalização.
-- Preservar documentos e metadados de origem com rastreabilidade.
-- Resolver entidades com controle de homônimos e níveis de confiança.
-- Modelar relações temporais entre pessoas, organizações, contratos, órgãos e eventos.
-- Detectar anomalias e padrões documentais com regras explicáveis.
-- Produzir alertas e dossiês com evidências verificáveis e contexto contrário.
+## O que ainda não está implementado
 
-## Princípios obrigatórios
+O NEXO ainda não possui cobertura integral de todos os cargos públicos, servidores, assessores, suplentes, terceirizados ou vínculos funcionais de todos os entes federativos. Também não possui resolução de identidade, grafo de relacionamentos, motor de alertas, gestão de casos, armazenamento imutável de arquivos originais ou implantação de produção. Essas capacidades exigem fontes específicas, modelagem, validação jurídica, testes e infraestrutura.
 
-1. **Proveniência:** toda afirmação deve apontar para sua fonte, data de coleta e documento de suporte.
-2. **Preservação:** documentos coletados não são sobrescritos; correções geram novas versões.
-3. **Separação entre fato e hipótese:** dados observados, inferências e hipóteses aparecem claramente separados.
-4. **Explicabilidade:** cada alerta informa regra, dados utilizados, limitações e possíveis explicações alternativas.
-5. **Identidade cautelosa:** homônimos não são unidos automaticamente sem identificadores suficientes.
-6. **Privacidade e legalidade:** coletar apenas dados legitimamente acessíveis e necessários ao interesse público; respeitar LGPD, termos de uso e restrições legais.
-7. **Revisão humana:** nenhum alerta será apresentado como acusação ou conclusão de crime.
-8. **Segurança:** acesso mínimo necessário, trilhas de auditoria, gestão de segredos e proteção contra alterações indevidas.
+A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 
-## Escopo inicial
-
-O projeto começa privado, com arquitetura preparada para futura disponibilização pública. O escopo de dados é nacional e inclui agentes públicos, candidaturas, órgãos, empresas, fornecedores, contratos, licitações, despesas, transferências, sanções, atos oficiais e processos publicamente acessíveis.
-
-Não haverá tentativa de obter dados bancários sigilosos, comunicações privadas, credenciais, bases vazadas ou informações protegidas por segredo legal.
-
-## Arquitetura planejada
-
-- **Backend:** Python 3.12, Django e Django REST Framework.
-- **Dados transacionais:** PostgreSQL como fonte de verdade.
-- **Grafo:** Neo4j para análise de relacionamentos.
-- **Busca documental:** OpenSearch, após validação da necessidade.
-- **Orquestração:** Prefect para ingestões e rotinas.
-- **Frontend:** React e TypeScript.
-- **Armazenamento de evidências:** interface compatível com armazenamento de objetos S3.
-- **Execução local:** Windows com PowerShell; serviços conteinerizados via Docker quando necessário.
-
-As tecnologias serão introduzidas gradualmente. A primeira entrega prioriza documentação, modelo de dados, rastreabilidade e um conector público pequeno e reproduzível.
-
-## Estrutura planejada
-
-```text
-nexo/
-├── backend/
-├── frontend/
-├── infrastructure/
-├── docs/
-├── tests/
-├── .github/
-├── .gitignore
-├── .env.example
-└── README.md
-```
-
-## Estado do projeto
-
-**Fase atual:** fundação e arquitetura.
-
-Nenhuma coleta automatizada ou classificação de pessoas está ativa nesta etapa.
-
-## Desenvolvimento
-
-As decisões arquiteturais serão registradas em `docs/`. Mudanças relevantes devem incluir testes, documentação da fonte de dados e avaliação de riscos de privacidade, qualidade e identificação.
-
-## Aviso
-
-O NEXO é uma ferramenta de análise de informações públicas para controle social e pesquisa. Um alerta representa apenas uma indicação de que determinado conjunto de dados merece revisão. A existência de vínculo, contrato, investigação, processo ou variação patrimonial não demonstra, por si só, prática criminosa.
-
-## Estado atual do desenvolvimento
-
-O projeto já possui uma primeira interface demonstrativa em `web/` e um backend inicial em Django REST Framework.
-
-### Ver a interface
-
-Abra `web/index.html` no navegador ou execute na raiz:
+## Início rápido — Windows / PowerShell
 
 ```powershell
-py -m http.server 8000 --directory web
+cd .\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python manage.py migrate
+python manage.py check
+python manage.py test
 ```
 
-Acesse `http://localhost:8000`.
+Para executar a API:
 
-> A interface usa dados inteiramente fictícios. Nenhuma fonte externa está conectada nesta etapa.
+```powershell
+python manage.py runserver 8001
+```
 
-### Backend
+A API ficará em `http://127.0.0.1:8001/api/`.
 
-Consulte [backend/README.md](backend/README.md) para instalar e executar a API. O backend inicial registra fontes, execuções de coleta e metadados de evidências. Os endpoints de dados exigem autenticação.
+## Coletores
 
-### Documentação
+No diretório `backend`:
 
-- [Arquitetura do sistema](docs/ARCHITECTURE.md)
-- [Demonstração visual e publicação](docs/DEMO.md)
-- [Verificação do backend](backend/TESTING.md)
+```powershell
+# Importar as 27 UFs e os municípios disponíveis no serviço oficial do IBGE
+python manage.py coletar_ibge
 
-A publicação via GitHub Pages está preparada por workflow, mas depende de habilitar Pages nas configurações do repositório. Como o repositório é privado, confirme a elegibilidade do plano e a visibilidade pretendida antes de publicar: a demonstração pode ficar acessível publicamente.
+# Consultar opções do coletor PNCP
+python manage.py coletar_pncp --help
+
+# Coletar um recorte de PEPs (requer chave da CGU em backend/.env)
+python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --pagina-inicial 1 --max-paginas 1
+```
+
+Consulte [backend/README.md](backend/README.md) para detalhes, limites e configuração de credenciais.
+
+## Documentação
+
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [Cobertura e fontes](docs/coverage-and-sources.md)
+- [Demonstração](docs/DEMO.md)
+- [Testes do backend](backend/TESTING.md)
+
+## Segurança, privacidade e uso responsável
+
+Use apenas dados legitimamente acessíveis, respeitando finalidade, necessidade, proporcionalidade, LGPD, termos e limites das fontes. Não acessar dados sigilosos, comunicações privadas, credenciais ou bases vazadas. Não tentar reidentificar identificadores mascarados. PEP, cargo público, contrato, vínculo societário ou alerta analítico não constituem, isoladamente, indício de crime.
+
+O hash SHA-256 atualmente é calculado sobre uma representação JSON canônica do registro retornado pela API. Isso permite verificar integridade dessa representação armazenada, mas não comprova autoria, veracidade ou integridade dos bytes HTTP originais.
+
+## Interface
+
+A pasta `web/` contém uma interface demonstrativa. Seus indicadores e alertas não devem ser interpretados como dados reais nem como funcionalidades analíticas já entregues. A integração completa da interface com os módulos de backend permanece pendente.
