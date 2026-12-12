@@ -308,8 +308,10 @@ class Command(BaseCommand):
                 defaults={
                     "description": (
                         f"Registro {registry_type.upper()} nº {item['id']}; "
-                        f"tipo de sanção: {public_record['tipo_sancao'].get('descricao') or 'não informado'}; "
-                        f"órgão sancionador: {public_record['orgao_sancionador'].get('nome') or 'não informado'}."
+                        f"tipo de sanção: {public_record['tipo_sancao'].get('descricao') or public_record['tipo_sancao'].get('descricaoResumida') or 'não informado'}; "
+                        f"órgão: {public_record['orgao_sancionador'].get('nome') or 'não informado'}; "
+                        f"cargo efetivo: {public_record['cargo_efetivo'] or 'não informado'}; "
+                        f"cargo em comissão: {public_record['cargo_comissao'] or 'não informado'}."
                     ),
                     "status": Relationship.Status.OBSERVED,
                 },
@@ -321,6 +323,8 @@ class Command(BaseCommand):
         if not name:
             return None
         entity_type = Entity.Type.COMPANY if is_company else Entity.Type.PERSON
+        if not cnpj and not portal_person_id:
+            return None
         if cnpj:
             matches = list(
                 EntityIdentifier.objects.filter(
@@ -389,7 +393,7 @@ class Command(BaseCommand):
             return {}
         return {
             key: str(value.get(key) or "")
-            for key in ("nome", "siglaUf", "poder", "esfera")
+            for key in ("nome", "sigla", "siglaDaPasta", "siglaUf", "poder", "esfera")
             if value.get(key) is not None
         }
 
