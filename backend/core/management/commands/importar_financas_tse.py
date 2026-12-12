@@ -4,7 +4,6 @@ import io
 import re
 import shutil
 import tempfile
-import urllib.parse
 import urllib.request
 import zipfile
 from datetime import datetime
@@ -289,7 +288,7 @@ class Command(BaseCommand):
         value = str(value or "").strip()
         if not value:
             return ""
-        normalized = value.replace(".", "").replace(",", ".")
+        normalized = value.replace(".", "").replace(",", ".") if "," in value else value
         try:
             amount = Decimal(normalized)
         except InvalidOperation:
