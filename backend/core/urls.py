@@ -1,6 +1,8 @@
 from django.urls import include, path
+from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
+from .auth import CurrentUserView, LogoutView
 from .views import (
     AlertReviewEventViewSet,
     CaseEventViewSet,
@@ -37,6 +39,9 @@ router.register("evidence", EvidenceViewSet, basename="evidence")
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("auth/token/", obtain_auth_token, name="api-token-auth"),
+    path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
+    path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
     path("", include(router.urls)),
