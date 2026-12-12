@@ -786,6 +786,7 @@ class InvestigationCaseManagementTests(TestCase):
         note_id = note_response.data["id"]
         self.assertEqual(CaseNote.objects.get(id=note_id).author, self.admin)
         self.assertEqual(CaseEvent.objects.filter(case_id=case_id, event_type="case_note_added").count(), 1)
+        self.assertEqual(admin_client.get(f"/api/case-notes/{note_id}/").status_code, 200)
         self.assertEqual(
             admin_client.patch(f"/api/case-notes/{note_id}/", {"body": "Alterada."}, format="json").status_code,
             405,
