@@ -3,7 +3,7 @@ from django.contrib import admin
 from .models import (
     Alert, AlertReviewEvent, AnalysisRule, AnalysisRun, CaseEvent, CaseNote, Entity,
     EntityIdentifier, Evidence, IngestionRun, Municipality,
-    InvestigationCase, Relationship, Source, State,
+    InvestigationCase, PublicRole, Relationship, Source, State,
 )
 
 
@@ -142,6 +142,28 @@ class CaseEventAdmin(admin.ModelAdmin):
     list_filter = ("event_type",)
     search_fields = ("case__reference", "actor__username")
     readonly_fields = ("id", "case", "actor", "event_type", "details", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PublicRole)
+class PublicRoleAdmin(admin.ModelAdmin):
+    list_display = ("person", "role_name", "category", "organization", "valid_from", "valid_to", "status")
+    list_filter = ("category", "status")
+    search_fields = ("person__name", "organization__name", "role_name")
+    filter_horizontal = ("evidence",)
+    readonly_fields = (
+        "id", "person", "organization", "role_name", "category",
+        "appointment_type", "valid_from", "valid_to", "status",
+        "metadata", "evidence", "created_at", "updated_at",
+    )
 
     def has_add_permission(self, request):
         return False
