@@ -47,6 +47,7 @@ class Migration(migrations.Migration):
                     max_length=20,
                 )),
                 ("metadata", models.JSONField(blank=True, default=dict)),
+                ("primary_evidence", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="primary_public_roles", to="core.evidence")),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("evidence", models.ManyToManyField(related_name="public_roles", to="core.evidence")),
