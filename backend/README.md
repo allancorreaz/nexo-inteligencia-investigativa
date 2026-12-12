@@ -158,6 +158,18 @@ python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000
 
 O coletor importa o arquivo ZIP oficial, preserva campos eleitorais selecionados e exclui CPF/data de nascimento. Candidatura, resultado eleitoral, suplência, posse e exercício de mandato são conceitos distintos.
 
+### Receita Federal — Quadro de Sócios e Administradores (QSA)
+
+O importador processa arquivos ZIP oficiais Socios*.zip, mas exige CNPJ-base para limitar a operação a empresas de interesse. Baixe os arquivos da competência desejada no repositório de dados abertos da Receita Federal e informe os arquivos necessários (a competência é um retrato mensal).
+
+```powershell
+python manage.py importar_qsa_rfb --arquivo D:\Dados\Socios0.zip --arquivo D:\Dados\Socios1.zip --cnpj-base 12345678 --competencia 2026-10 --source-url https://www.gov.br/receitafederal/dados
+```
+
+O comando pode receber vários --arquivo e vários --cnpj-base. Para cada registro importado, cria relações societárias sustentadas por evidência. CNPJ de sócio PJ é preservado; CPF de sócio PF, CPF e nome de representante legal e faixa etária são descartados. Sócios PF não são consolidados por nome, pois homônimos não são identificadores confiáveis. A data de entrada na sociedade é registrada como início declarado, mas a relação não é considerada vigente sem confirmação atualizada.
+
+Consulte o layout oficial da RFB e a documentação de cobertura antes de importar uma competência.
+
 ### TCE-RJ — contratos, licitações e dados funcionais estaduais/municipais
 
 A API oficial do TCE-RJ oferece endpoints para dados municipais e estaduais. O conector preserva cada registro como evidência JSON canônica, incluindo endpoint, parâmetros, URL, licença ODbL e limitações de completude. Ele não cria vínculos de pessoas/empresas automaticamente até que os campos específicos de cada endpoint sejam mapeados e validados.
