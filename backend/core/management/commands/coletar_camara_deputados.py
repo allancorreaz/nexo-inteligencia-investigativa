@@ -270,11 +270,22 @@ class Command(BaseCommand):
                 "User-Agent": "NEXO-Inteligencia-Investigativa/1.0",
             },
         )
-        try:
-            with urllib.request.urlopen(request, timeout=45) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise CommandError(f"Falha na API da Câmara ({url}): {exc}") from exc
+        payload = None
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(request, timeout=45) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code in {429, 500, 502, 503, 504} and attempt < 3:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise CommandError(f"Falha HTTP {exc.code} na API da Câmara ({url}).") from exc
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                if attempt < 3:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise CommandError(f"Falha na API da Câmara ({url}): {exc}") from exc
         if not isinstance(payload, dict):
             raise CommandError(f"Resposta inesperada da API da Câmara: {url}")
         return payload
@@ -282,7 +293,7 @@ class Command(BaseCommand):
     def fetch_pages(self, path, filters, max_pages, delay):
         records = []
         for page in range(1, max_pages + 1):
-            params = {"pagina": page, "itens": 100, "ordem": "ASC", "ordenarPor": "id"}
+            params = {"pagina": page, "itens": 100}
             params.update(filters)
             payload = self.fetch_json(path, params)
             page_records = payload.get("dados", [])
