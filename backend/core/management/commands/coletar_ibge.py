@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from core.evidence_storage import archive_evidence_payload
 from core.models import Evidence, IngestionRun, Municipality, Source, State
 
 
@@ -141,7 +142,7 @@ class Command(BaseCommand):
     def save_evidence(self, source, run, external_id, payload, url):
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         digest = hashlib.sha256(raw).hexdigest()
-        _, created = Evidence.objects.get_or_create(
+        evidence, created = Evidence.objects.get_or_create(
             source=source,
             sha256=digest,
             defaults={
@@ -159,4 +160,5 @@ class Command(BaseCommand):
                 },
             },
         )
+        archive_evidence_payload(evidence, raw)
         return created
