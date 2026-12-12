@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 077
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$ROOT_DIR/.env.production"
@@ -13,6 +14,10 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 2
 fi
 
+if [[ "$BACKUP_ROOT" != /* ]]; then
+  BACKUP_ROOT="$ROOT_DIR/$BACKUP_ROOT"
+  DESTINATION="$BACKUP_ROOT/$TIMESTAMP"
+fi
 mkdir -p "$DESTINATION"
 COMPOSE=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 
@@ -22,7 +27,7 @@ COMPOSE=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 
 test -s "$DESTINATION/postgres.dump"
 test -s "$DESTINATION/evidence-media.tar.gz"
-sha256sum "$DESTINATION/postgres.dump" "$DESTINATION/evidence-media.tar.gz" > "$DESTINATION/SHA256SUMS"
+(cd "$DESTINATION" && sha256sum postgres.dump evidence-media.tar.gz > SHA256SUMS)
 
 echo "Backup NEXO concluído: $DESTINATION"
 echo "Copie o diretório para armazenamento externo criptografado e teste a restauração periodicamente."
