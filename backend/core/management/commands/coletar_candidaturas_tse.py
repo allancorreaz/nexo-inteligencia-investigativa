@@ -267,10 +267,17 @@ class Command(BaseCommand):
                     ),
                 },
             )
+            result_status = (record.get("DS_SIT_TOT_TURNO") or "").strip().upper()
+            if result_status.startswith("ELEITO"):
+                relationship_type = "eleito_para"
+            elif result_status.startswith("SUPLENTE"):
+                relationship_type = "suplente_para"
+            else:
+                relationship_type = "candidatou_se"
             relationship, _ = Relationship.objects.get_or_create(
                 source_entity=person,
                 target_entity=position,
-                relationship_type="candidatou_se",
+                relationship_type=relationship_type,
                 defaults={
                     "description": (
                         f"Ano {normalized_year}; turno {record.get('NR_TURNO') or 'não informado'}; "
