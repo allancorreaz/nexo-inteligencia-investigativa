@@ -74,3 +74,12 @@ chmod +x scripts/backup-nexo.sh
 Por padrão, os backups ficam em backups/ com diretório UTC por execução. Para outro destino, defina NEXO_BACKUP_DIR antes de executar. O script não apaga backups antigos. Copie os diretórios para armazenamento externo criptografado, com controle de acesso e retenção. O arquivo .env.production contém segredos e deve ser guardado separadamente em cofre de segredos; não o inclua no backup comum.
 
 O manifesto SHA256SUMS permite verificar integridade dos artefatos antes da restauração. A rotina de backup não substitui teste periódico de restauração em ambiente isolado. Restaure primeiro PostgreSQL e volume de evidências, depois inicie o backend e valide dashboard, downloads e histórico de coletas.
+
+Para restaurar um backup, primeiro teste o procedimento em ambiente isolado. O script de restauração verifica o manifesto SHA-256 e exige confirmação digitada porque substitui o banco e o conteúdo atual do volume de evidências:
+
+```bash
+chmod +x scripts/restore-nexo.sh
+./scripts/restore-nexo.sh --confirm backups/AAAAMMDDTHHMMSSZ
+```
+
+A restauração interrompe frontend/backend, recria o banco PostgreSQL, restaura o dump, substitui o conteúdo do volume de evidências e reinicia os serviços. Não execute em produção sem janela de manutenção, backup atual e autorização explícita.
