@@ -127,7 +127,7 @@ class EntityRelationshipTests(TestCase):
         self.assertEqual(client.get("/api/entities/").status_code, 200)
         response = client.get("/api/relationships/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(response.data["count"], 0)
 
     def test_entity_api_is_read_only(self):
         client = APIClient()
@@ -756,7 +756,7 @@ class InvestigationCaseManagementTests(TestCase):
         reader_client = APIClient()
         reader_client.force_authenticate(user=self.reader)
         response = reader_client.get("/api/cases/")
-        references = {item["reference"] for item in response.data}
+        references = {item["reference"] for item in response.data["results"]}
         self.assertIn(internal.data["reference"], references)
         self.assertNotIn(restricted.data["reference"], references)
 
@@ -796,3 +796,49 @@ class InvestigationCaseManagementTests(TestCase):
     def test_case_endpoints_require_authentication(self):
         self.assertEqual(APIClient().get("/api/cases/").status_code, 401)
         self.assertEqual(APIClient().get("/api/case-events/").status_code, 401)
+
+
+
+class DashboardAndPaginationTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_user(
+            username="dashboard-reader", password="test-pass",
+        )
+        self.source = Source.objects.create(name="Fonte do painel")
+        self.run = IngestionRun.objects.create(source=self.source)
+        self.evidence = Evidence.objects.create(
+            source=self.source,
+            ingestion_run=self.run,
+            external_id="DASH-1",
+            source_url="https://example.gov.br/dash/1",
+            collected_at=timezone.now(),
+            sha256="e" * 64,
+            metadata={"record": {"name": "Painel"}},
+        )
+        Entity.objects.create(entity_type=Entity.Type.COMPANY, name="Empresa Alfa")
+        Entity.objects.create(entity_type=Entity.Type.PERSON, name="Pessoa Beta")
+
+    def test_dashboard_requires_authentication_and_reports_database_counts(self):
+        self.assertEqual(APIClient().get("/api/dashboard/").status_code, 401)
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get("/api/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["counts"]["sources"], 1)
+        self.assertEqual(response.data["counts"]["evidence"], 1)
+        self.assertEqual(response.data["counts"]["entities"], 2)
+        self.assertIn("recent_ingestion_runs", response.data)
+
+    def test_collection_endpoints_are_paginated_and_searchable(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get("/api/entities/?page_size=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual(len(response.data["results"]), 1)
+
+        search = client.get("/api/entities/?search=Alfa")
+        self.assertEqual(search.data["count"], 1)
+        self.assertEqual(search.data["results"][0]["name"], "Empresa Alfa")
