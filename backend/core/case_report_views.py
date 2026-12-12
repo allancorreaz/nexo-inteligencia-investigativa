@@ -49,8 +49,37 @@ def _evidence_text(evidence):
     identifier = escape(evidence.external_id or "Registro sem identificador externo")
     url_line = f'<br/><link href="{escape(link, quote=True)}" color="#315b43">Consultar fonte</link>' if link else ""
     archive = "Arquivo canônico arquivado" if evidence.storage_key else "Arquivo canônico não disponível"
+    record = evidence.metadata.get("record", {})
+    detail_labels = {
+        "ano": "Ano",
+        "familia": "Família",
+        "nome_candidato": "Candidato",
+        "nome_contraparte": "Contraparte",
+        "nome_socio": "Sócio",
+        "qualificacao_socio": "Qualificação societária",
+        "valor": "Valor declarado (R$)",
+        "data_lancamento": "Data do lançamento",
+        "data_entrada_sociedade": "Entrada na sociedade",
+        "descricao_lancamento": "Descrição",
+        "partido": "Partido",
+        "uf_candidato": "UF",
+        "numeroControlePNCP": "Controle PNCP",
+        "nomeRazaoSocialFornecedor": "Fornecedor",
+        "valorGlobal": "Valor global",
+        "dataAssinatura": "Data de assinatura",
+    }
+    details = [
+        f"{escape(label)}: {escape(str(record[key]))}"
+        for key, label in detail_labels.items()
+        if isinstance(record, dict) and record.get(key) not in (None, "")
+    ]
+    agency = record.get("orgaoEntidade") if isinstance(record, dict) else None
+    if isinstance(agency, dict) and agency.get("razaoSocial"):
+        details.append(f"Órgão: {escape(str(agency['razaoSocial']))}")
+    detail_line = "<br/>".join(details)
     return (
         f"<b>{source}</b> — {identifier}<br/>"
+        f"{detail_line + '<br/>' if detail_line else ''}"
         f"SHA-256: {escape(evidence.sha256)}<br/>"
         f"Coletado em: {evidence.collected_at:%d/%m/%Y %H:%M UTC}<br/>"
         f"{archive}{url_line}"
