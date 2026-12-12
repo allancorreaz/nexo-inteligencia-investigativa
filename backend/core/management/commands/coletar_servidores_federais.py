@@ -100,11 +100,6 @@ class Command(BaseCommand):
             status=IngestionRun.Status.RUNNING,
             started_at=timezone.now(),
             connector_version=CONNECTOR_VERSION,
-            parameters={
-                "vinculo": options["vinculo"],
-                "todos_orgaos": options["todos_orgaos"],
-                "orgao": options["orgao"] or "",
-            },
         )
         seen = created = 0
         try:
