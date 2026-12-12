@@ -138,6 +138,75 @@ class ChamberOfDeputiesCollectorTests(TestCase):
         self.assertEqual(parsed["tipo"], "PL")
         self.assertEqual(parsed["data_apresentacao"], "2026-02-01")
 
+
+    def test_full_collection_creates_mandate_expense_and_proposition_evidence(self):
+        deputy = {
+            "id": 1001,
+            "nome": "Deputado Exemplo",
+            "siglaPartido": "ABC",
+            "siglaUf": "RJ",
+            "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/1001",
+        }
+        expense = {
+            "nomeFornecedor": "Fornecedor Exemplo",
+            "cnpjCpfFornecedor": "12345678000190",
+            "valorDocumento": "1000.00",
+            "dataDocumento": "2026-06-01T00:00:00",
+            "tipoDespesa": "Divulgação",
+            "codDocumento": 123,
+            "numDocumento": "NF-123",
+            "urlDocumento": "https://www.camara.leg.br/documento.pdf",
+        }
+        proposition = {
+            "id": 555,
+            "siglaTipo": "PL",
+            "numero": 10,
+            "ano": 2026,
+            "ementa": "Proposição de teste.",
+            "dataApresentacao": "2026-02-01T00:00:00",
+            "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/555",
+            "urlInteiroTeor": "https://www.camara.leg.br/proposicoes/555",
+        }
+
+        def pages(path, filters, max_pages, delay):
+            if path == "/deputados":
+                return [deputy]
+            if path.endswith("/despesas"):
+                return [expense]
+            if path == "/proposicoes":
+                return [proposition]
+            return []
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                with patch.object(
+                    Command,
+                    "fetch_json",
+                    return_value={"dados": {"id": 57, "dataInicio": "2023-02-01", "dataFim": "2027-01-31"}},
+                ):
+                    with patch.object(Command, "fetch_pages", side_effect=pages):
+                        with patch("core.management.commands.coletar_camara_deputados.time.sleep"):
+                            from django.core.management import call_command
+                            call_command(
+                                "coletar_camara_deputados",
+                                ano=2026,
+                                legislatura=57,
+                                max_deputados=1,
+                                max_paginas_deputados=1,
+                                max_paginas_despesas=1,
+                                include_proposicoes=True,
+                                max_paginas_proposicoes=1,
+                                delay=0,
+                            )
+
+        person = Entity.objects.get(name="Deputado Exemplo")
+        supplier = Entity.objects.get(name="Fornecedor Exemplo")
+        proposition_entity = Entity.objects.get(name="PL 10/2026")
+        self.assertTrue(PublicRole.objects.filter(person=person, category=PublicRole.Category.ELECTED_MANDATE).exists())
+        self.assertTrue(Relationship.objects.filter(source_entity=person, target_entity=supplier, relationship_type="despesa_parlamentar_com").exists())
+        self.assertTrue(Relationship.objects.filter(source_entity=person, target_entity=proposition_entity, relationship_type="apresentou_proposicao").exists())
+        self.assertEqual(IngestionRun.objects.filter(status=IngestionRun.Status.SUCCEEDED).count(), 3)
+
     def test_save_evidence_archives_only_selected_fields(self):
         record = {
             "deputado_id": "1001",
