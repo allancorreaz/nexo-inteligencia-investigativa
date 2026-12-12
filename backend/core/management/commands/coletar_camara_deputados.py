@@ -396,7 +396,7 @@ class Command(BaseCommand):
         relation, _ = Relationship.objects.get_or_create(
             source_entity=person,
             target_entity=chamber,
-            relationship_type="exerce_mandato_em",
+            relationship_type="mandato_documentado_em",
             valid_from=None,
             defaults={
                 "description": (
