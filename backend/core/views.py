@@ -232,7 +232,7 @@ class InvestigationCaseViewSet(viewsets.ModelViewSet):
             )
 
 
-class CaseNoteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+class CaseNoteViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     serializer_class = CaseNoteSerializer
     http_method_names = ["get", "post", "head", "options"]
 
