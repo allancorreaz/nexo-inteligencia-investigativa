@@ -25,6 +25,7 @@ Parâmetros relevantes:
 - RunFederalServers: coleta até dez órgãos SIAPE por execução.
 - RunTSE: importa o conjunto eleitoral de candidaturas do ano indicado, com limite padrão de 10.000 registros.
 - RunTSEFinance: importa receitas, despesas contratadas e despesas pagas do ZIP financeiro oficial do TSE. Exige TseFinanceArchive e TseFinanceUF para limitar a ingestão.
+- RunQSA: importa QSA de um ou mais ZIPs oficiais da Receita Federal, limitado a CNPJ-base(s) informados. Exige QsaArchives, QsaCnpjBases e QsaCompetencia no formato AAAA-MM; QsaMaxRecords controla o limite de linhas correspondentes. Use caminhos absolutos para os ZIPs.
 - RunCamara: coleta deputados federais, Cota Parlamentar e, opcionalmente, proposições. Pode limitar por CamaraUF e CamaraMaxDeputies.
 - RunTCE: coleta endpoints estaduais básicos e, para cada município passado em TceMunicipalities, contratos, licitações, vencedores e situação funcional.
 - TceExtended: habilita também os endpoints ampliados de compras, convênios, obras, receitas, despesas, educação, saúde, pessoal e transparência; é uma rotina mais longa e deve ser ativada de forma deliberada.
@@ -33,6 +34,12 @@ Parâmetros relevantes:
 - TceMaxPages e TcePageSize: controlam volume TCE-RJ.
 
 Cada coletor registra sua própria execução em IngestionRun. O script grava transcript em logs/coletas/, continua após falhas individuais e retorna código de saída 1 se alguma coleta falhar. Reexecuções são seguras para evidências com hash idêntico.
+
+Exemplo de importação seletiva do QSA (ajuste arquivo, competência e CNPJ-base):
+
+```powershell
+.\scripts\run-nexo-collections.ps1 -RunQSA -QsaArchives "D:\\Dados\\Socios0.zip" -QsaCnpjBases "12345678" -QsaCompetencia "2026-11"
+```
 
 ## Agendar no Windows
 
