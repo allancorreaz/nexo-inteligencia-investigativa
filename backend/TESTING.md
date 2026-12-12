@@ -35,7 +35,7 @@ Os testes de conectores usam respostas controladas/mocks; não representam uma c
 
 ## Limites da validação
 
-O workflow adicional **NEXO production container checks** valida a configuração Docker Compose, constrói a imagem de backend, verifica a sintaxe dos scripts de backup/restauração e valida a configuração do Nginx. Ele é acionado por mudanças em qualquer arquivo do backend. O CI não executa coletas reais, não precisa de chave CGU e não comprova:
+O workflow adicional **NEXO production container checks** valida a configuração Docker Compose, constrói a imagem de backend, sobe o stack real com PostgreSQL 16, cria uma evidência de teste, executa backup do banco e do volume de mídia, restaura ambos e confirma que o registro e o arquivo continuam acessíveis. Também verifica a sintaxe dos scripts e a configuração do Nginx. Ele é acionado por mudanças em qualquer arquivo do backend. O CI não executa coletas reais, não precisa de chave CGU e não comprova:
 
 - cobertura nacional integral ou completude das bases de terceiros;
 - correção de todos os mapeamentos de campos em cada endpoint externo;
