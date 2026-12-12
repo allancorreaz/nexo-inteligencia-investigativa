@@ -20,6 +20,7 @@ from .views import (
     RelationshipViewSet,
     SourceViewSet,
     dashboard,
+    entity_graph,
     health,
     pncp_contracts,
 )
@@ -47,6 +48,7 @@ urlpatterns = [
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
+    path("entities/<uuid:entity_id>/graph/", entity_graph, name="entity-graph"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
     path("", include(router.urls)),
 ]
