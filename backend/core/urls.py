@@ -26,6 +26,7 @@ from .views import (
     SourceViewSet,
     dashboard,
     health,
+    health_ready,
     pncp_contracts,
 )
 
@@ -48,6 +49,7 @@ router.register("evidence", EvidenceViewSet, basename="evidence")
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("health/ready/", health_ready, name="health-ready"),
     path("auth/token/", obtain_auth_token, name="api-token-auth"),
     path("auth/first-admin/", FirstAdminSetupView.as_view(), name="api-first-admin-setup"),
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
