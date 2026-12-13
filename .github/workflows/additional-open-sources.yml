@@ -2,10 +2,6 @@ name: NEXO additional official open sources
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/additional-open-sources.yml"
   schedule:
     - cron: "17 7 1 * *"
 
