@@ -9,13 +9,13 @@ Este documento distingue implementação, validação automatizada, implantaçã
 - [x] Módulos Python compilam com `compileall`.
 - [x] Sintaxe JavaScript e PowerShell validada.
 - [x] `manage.py check --deploy` executado com configuração de produção no CI; resta uma advertência opcional de HSTS preload.
-- [x] 135 testes passaram em SQLite no workflow #222, commit `35d6356575891ed46b6f698b04cadc9ca19fa429`.
-- [x] 135 testes passaram em PostgreSQL 16 no workflow #222, mesmo commit.
-- [x] Imagem Docker de produção construída no workflow #115, mesmo commit.
-- [x] Stack Docker com PostgreSQL, backup e restauração de banco/mídia exercitados no CI.
+- [x] 136 testes passaram em SQLite no workflow #232, commit `464f41e8cbf4ea1fbdce6d1827d80cf9b28fbd8e`.
+- [x] 136 testes passaram em PostgreSQL 16 no workflow #232, mesmo commit.
+- [x] Imagem Docker de produção construída no workflow #125, mesmo commit.
+- [x] Stack Docker com PostgreSQL, backup e restauração de banco/mídia exercitados no CI (workflow #125).
 - [x] Configuração Nginx validada no CI.
-- [ ] Reexecutar os workflows de backend e produção no HEAD atual da PR #61 antes de integrar as alterações finais. A suíte atual contém 136 testes; a última execução verde comprovou 135 antes dos ajustes finais.
-- [x] Corrigido o health check para não consumir o limite anônimo de 60 requisições/hora; há teste de regressão com 65 chamadas consecutivas. A correção ainda aguarda CI e deploy. Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
+- [x] Workflows finais de backend e produção executados com sucesso antes do merge; PR #62 integrada à `main`.
+- [x] Corrigido o health check para não consumir o limite anônimo de 60 requisições/hora; o teste de regressão com 65 chamadas passou e o novo deploy Render ficou live com respostas HTTP 200 repetidas. Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
 
 ## B. Funcionalidades implementadas
 
@@ -48,7 +48,7 @@ Este documento distingue implementação, validação automatizada, implantaçã
 - [x] Health check da API respondeu HTTP 200 nos logs recentes do Render.
 - [x] Interface estática publicada no Render: https://nexo-dashboard-6e1c.onrender.com
 - [x] Segredos de conexão e configuração de aplicação presentes nos ambientes Render/GitHub Actions; valores não são documentados neste repositório.
-- [x] Workflow de backup automatizado existente, com artefato compactado, SHA-256 e retenção configurada de 30 dias.
+- [x] Workflow de backup automatizado após releases do backend e diariamente, com artefato compactado, SHA-256 e retenção de 30 dias. Backup #49052046712 concluído em 13/12/2026: artefato de 38.065.475 bytes, expira em 12/01/2027.
 - [ ] Validar a interface no navegador e concluir o fluxo ponta a ponta (login, dashboard, pesquisa, perfil, grafo, caso, revisão e PDF).
 - [ ] Confirmar login real do administrador já cadastrado. A conta existe, mas a consulta anterior não mostrava login concluído; não redefinir credenciais automaticamente.
 - [ ] Validar cookies, CSRF, CORS, hosts e permissões com sessão real do usuário.
