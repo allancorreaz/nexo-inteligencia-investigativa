@@ -16,6 +16,14 @@
 - Backup is encrypted to GPG fingerprint `69850ED8BB67B0616EDC347EE412EFCED7113F58`. The private key is not stored in this repository or in Render.
 - The latest federal-servants validation completed before suspension: SIAPE 37000, 17 records seen, 15 new evidence records persisted. TSE has 8,944 historical evidence records.
 
+## Render degraded mode
+
+- Render environment variable `NEXO_ALLOW_DB_OFFLINE_START=1` is set.
+- Startup management commands (`migrate`, `bootstrap_admin`, `issue_admin_setup_token`) now skip only database connection failures while Neon is unavailable; Gunicorn can start instead of entering a restart loop.
+- `/api/health/` is the process liveness endpoint and returns HTTP 200 without querying PostgreSQL, so Render keeps the process alive.
+- `/api/health/ready/` is the database readiness endpoint. It returns HTTP 503 while Neon is suspended; the daily operational monitor checks this route.
+- This is degraded operation, not full application availability: API functions that need PostgreSQL remain unavailable until Neon resumes.
+
 ## Why the quota was exhausted
 
 The production backup workflow was configured to run on every push affecting backend files. Each full `pg_dump` reads the entire database from Neon; several code commits therefore caused repeated full exports. The project usage reached 8.59 GB, exceeding the 5 GB Free allowance.
