@@ -44,6 +44,8 @@ jobs:
                 [ -n "$artifact_id" ] || continue
                 gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}"
               done
+      - name: Checkout repository public encryption key
+        uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
