@@ -24,7 +24,6 @@ concurrency:
 
 jobs:
   live-public-sources:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'ops: run live source validation') || (github.event_name == 'schedule' && vars.NEXO_COLLECTIONS_ENABLED == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
