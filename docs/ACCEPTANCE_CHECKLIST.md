@@ -88,6 +88,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
   - uma execução anterior da Câmara — Cota Parlamentar: zero registros;
   - uma execução anterior de Proposições: zero registros.
 - A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
+- Os erros históricos `cursor does not exist` são compatíveis com cursores server-side do Django sobre PgBouncer em transaction pooling. Os workflows de coleta foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência, reduzindo incompatibilidade e sobreposição de cargas.
 - Uma execução PNCP iniciada na última validação ainda estava em andamento na última consulta; não declarar seu resultado até que finalize.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 

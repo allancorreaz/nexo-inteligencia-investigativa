@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: nexo-public-source-collections
+  cancel-in-progress: false
+
 jobs:
   collect-open-sources:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-additional-sources')) || (github.event_name == 'schedule' && vars.NEXO_COLLECTIONS_ENABLED == 'true')
@@ -22,7 +26,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DB_SSLMODE: require
       NEXO_DEBUG: "0"
