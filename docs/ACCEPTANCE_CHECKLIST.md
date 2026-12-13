@@ -123,9 +123,10 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; deploy `dep-dcf9mbou01pc73b3hhs0` está `live` e a nova instância respondeu HTTP 200 em `/api/health/`.
 - [x] Monitor automatizado confirmou API sem token = HTTP 401 e preflight CORS do dashboard aprovado.
 - [ ] Validar login real, sessão, cookies e CSRF no navegador autenticado.
-- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
+- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, HSTS, cookie CSRF `Secure`, headers de segurança, tamanho lógico do banco, ingestões abandonadas e workflows operacionais com mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
 - [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
 - [x] Segunda execução `49114718319` também validou HSTS de um ano, cookie CSRF `Secure`, `X-Content-Type-Options: nosniff` e `X-Frame-Options: DENY`; DB 862 MiB / 1.024 MiB e uma ingestão antiga em `running` antes de sua reconciliação/cancelamento.
+- [x] Execução `49115262909` validou o monitor de workflows: identificou a manutenção do grafo com 65 minutos e emitiu warning, sem falha, pois ainda não atingiu 90 minutos.
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
 ## 7. Automação e mudanças desta entrega
