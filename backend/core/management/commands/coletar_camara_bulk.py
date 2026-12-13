@@ -250,10 +250,11 @@ class Command(BaseCommand):
             elif normalized == "txtcnpjcpf":
                 digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
                 row[key] = digits if len(digits) == 14 else ""
-                if not row[key]:
+                if digits and len(digits) != 14:
                     removed_fields.append(key)
+                if not row[key]:
                     for supplier_key in list(row):
-                        if supplier_key.strip().lower() == "txtfornecedor":
+                        if supplier_key.strip().lower() == "txtfornecedor" and row.get(supplier_key):
                             row[supplier_key] = ""
                             removed_fields.append(supplier_key)
         if removed_fields:
