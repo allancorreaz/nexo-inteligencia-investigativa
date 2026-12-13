@@ -89,7 +89,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
   - uma execução anterior de Proposições: zero registros.
 - A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
 - A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
-- Execução PNCP iniciada às 12:06 UTC permanece em `running`; na última consulta não havia evidências vinculadas nem contadores atualizados. O job está parado na etapa de consulta da API PNCP há mais de uma hora; resultado não homologado e investigação de timeout pendente.
+- A execução PNCP `49107139174` foi cancelada após mais de 75 minutos na consulta da API, sem progresso: 0 registros vistos, 0 evidências criadas e 0 vinculadas. A `IngestionRun` correspondente foi encerrada como `failed`, sem apagar dados. As 5.000 evidências PNCP de execuções anteriores permanecem válidas; reprocessamento com timeout e checkpoint por página ainda pendente.
 - A manutenção do grafo está em execução na etapa de vinculação de deputados e fornecedores; as contagens de entidades/relacionamentos cresceram durante a execução. Não marcar como concluída até a verificação final.
 - O workflow adicional de fontes oficiais `49114491198` está `pending` por concorrência; executará o código SIAPE 37000 e a lógica corrigida de status de fonte quando a fila liberar.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
@@ -123,7 +123,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [ ] Validar login real, sessão, cookies e CSRF no navegador autenticado.
 - [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
 - [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
-- [x] O monitor registrou 861 MiB / 1.024 MiB, com alerta preventivo acima de 80%, e uma ingestão `running` há mais de 45 min (zero acima de 90 min).
+- [x] Segunda execução `49114718319` também validou HSTS de um ano, cookie CSRF `Secure`, `X-Content-Type-Options: nosniff` e `X-Frame-Options: DENY`; DB 862 MiB / 1.024 MiB e uma ingestão antiga em `running` antes de sua reconciliação/cancelamento.
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
 ## 7. Automação e mudanças desta entrega
