@@ -16,4 +16,4 @@ class Command(BaseCommand):
             salt="nexo-first-admin-setup",
         )
         self.stdout.write("NEXO_ADMIN_SETUP_TOKEN=" + token)
-        self.stdout.write("Token válido por 15 minutos e inutilizável após a criação do primeiro administrador.")
+        self.stdout.write("Token válido por 1 hora e inutilizável após a criação do primeiro administrador.")
