@@ -12,7 +12,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 - **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `80ff67e3086335fbee40ac86dda91ddec32a2cc9` concluiu como `live`; migrations sem pendências, bootstrap preservou o administrador existente e `/api/health/` respondeu HTTP 200 na nova instância. O deploy seguinte, apenas com teste automatizado, está na fila.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
-- **Capacidade Neon:** consulta direta mais recente: 903.659.520 bytes (862 MiB; 84,2% de 1 GiB). A tabela `core_evidence` ocupa 851.148.800 bytes (812 MiB). O limite está próximo; evitar novas coletas volumosas até planejar armazenamento externo ou ampliação de capacidade.
+- **Capacidade Neon:** consulta direta mais recente: 906.706.944 bytes (865 MiB; 84,4% de 1 GiB). A tabela `core_evidence` ocupa aproximadamente 812 MiB. O limite está próximo; evitar novas coletas volumosas até planejar armazenamento externo ou ampliação de capacidade.
 - **Armazenamento de evidências:** os payloads canônicos são persistidos em JSONB no PostgreSQL, com SHA-256. Isso é durável, mas pressiona a cota do banco. Neon Object Storage não está disponível na região atual; armazenamento externo compatível com S3 (por exemplo, R2) ou migração regional precisa ser planejado antes de ampliar muito o volume.
 - **Regiões diferentes:** API Render em Oregon e banco Neon em São Paulo; a latência inter-regional deve ser medida antes de escalar.
 - **Execução de coletas:** GitHub Actions; não há worker, fila ou Redis/Key Value provisionado no Render.
@@ -24,9 +24,9 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 | Indicador | Quantidade |
 |---|---:|
-| Evidências | 350.226 |
-| Entidades | 23.008 |
-| Relacionamentos | 13.488 |
+| Evidências | 350.240 |
+| Entidades | 23.320 |
+| Relacionamentos | 13.804 |
 | Papéis públicos | 7.575 |
 | Alertas | 12 |
 | Estados | 27 |
@@ -47,10 +47,10 @@ O status `active` indica que o conector/fonte foi habilitado tecnicamente; não 
 | CGU — CEIS | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
 | CGU — CNEP | Consulta concluída, zero registros na janela de 365 dias | **Conexão/consulta validada; resultado vazio não prova ausência histórica** |
 | CGU — CEAF | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
-| TCE-RJ | Workflow de validação controlada foi cancelado; nova validação aguarda liberação do grupo de concorrência | **Pendente de confirmação** |
+| TCE-RJ | Coletor agora mantém fonte em `preparation` até amostra positiva; teste de resposta vazia e positiva passou. Execução controlada ainda pendente | **Pendente de confirmação** |
 | TSE — candidaturas | Amostra de 1.000 registros concluída; 998 evidências novas persistidas | **Validado em amostra** |
 | Receita Federal — QSA | Importador seletivo de ZIP oficial existe; requer arquivos oficiais e CNPJs-base escolhidos | **Pendente** |
-| CGU — servidores federais | A amostra inicial retornou zero; fonte foi corretamente rebaixada para `preparation` e `last_success_at` removido até existir amostra positiva. Nova execução usa SIAPE 37000 | **Pendente — validação positiva aguardando** |
+| CGU — servidores federais | Fonte em `preparation`; SIAPE 37000 está em nova execução controlada, com 2 evidências parciais de uma tentativa cancelada reconciliada e reprocessamento atual pendente | **Pendente — validação positiva aguardando** |
 
 A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica status de execução e persistência; o código evita armazenar chaves de CPF nos payloads amostrados. Nas evidências CGU verificadas, não foi encontrado nenhum dos campos de chave CPF que a consulta de auditoria procurou.
 
@@ -90,6 +90,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
 - A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
 - A execução PNCP `49107139174` foi cancelada após mais de 75 minutos na consulta da API, sem progresso: 0 registros vistos, 0 evidências criadas e 0 vinculadas. A `IngestionRun` correspondente foi encerrada como `failed`, sem apagar dados. As 5.000 evidências PNCP de execuções anteriores permanecem válidas; reprocessamento com timeout e checkpoint por página ainda pendente.
+- A manutenção do grafo `49108870417` foi cancelada após 70+ minutos com apenas 180 vínculos de fornecedores; o algoritmo por par estava lento demais para 41.625 pares parlamentar/CNPJ. A implementação foi reescrita com `bulk_create` e lotes de 5.000 vínculos de evidência; 142 testes passaram em SQLite/PostgreSQL. A nova execução otimizada ainda precisa ser disparada.
 - A manutenção do grafo está em execução na etapa de vinculação de deputados e fornecedores; as contagens de entidades/relacionamentos cresceram durante a execução. Não marcar como concluída até a verificação final.
 - O workflow adicional de fontes oficiais `49114491198` está `pending` por concorrência; executará o código SIAPE 37000 e a lógica corrigida de status de fonte quando a fila liberar.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
@@ -140,7 +141,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49114491198` aguardando liberação da concorrência.
 - [x] O coletor de servidores federais não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva.
 - [x] O coletor TCE-RJ também mantém a fonte em `preparation` até receber uma amostra positiva; dois testes cobrem resposta vazia e positiva.
-- [x] Suíte completa passou em SQLite e PostgreSQL: 141 testes (`49115424263`).
+- [x] Suíte completa passou em SQLite e PostgreSQL: 142 testes (`49115863099`), incluindo idempotência do vínculo em lote e recusa de CNPJ ambíguo sem fusão automática.
+- [x] Auditoria de identificadores encontrou 3.771 grupos duplicados por CNPJ e 2.076 por identificador oficial (5.847 pares); todos os grupos analisados têm mesmo tipo e nome, sem conflitos. Nenhuma entidade foi mesclada automaticamente.
+- [ ] Workflow `49116128193` foi criado para gerar candidatos de resolução humana (CNPJ e identificador oficial); aguarda a fila de coleta liberar.
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
