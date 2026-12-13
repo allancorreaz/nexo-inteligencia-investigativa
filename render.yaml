@@ -23,9 +23,9 @@ services:
       - key: DB_SSLMODE
         value: require
       - key: NEXO_CORS_ALLOWED_ORIGINS
-        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev
+        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev,https://nexo-dashboard-6e1c.onrender.com
       - key: NEXO_CSRF_TRUSTED_ORIGINS
-        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev
+        value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev,https://nexo-dashboard-6e1c.onrender.com
       - key: NEXO_SECURE_SSL_REDIRECT
         value: "1"
       - key: NEXO_SESSION_COOKIE_SECURE
