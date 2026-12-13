@@ -1,3 +1,50 @@
+# Auditoria operacional — 13/12/2026
+
+Esta seção registra o estado observado diretamente no Render, Neon e GitHub nesta data. Os itens abaixo são uma fotografia do ambiente, não uma declaração de conclusão do produto.
+
+## Infraestrutura observada
+
+- Render workspace: `My Workspace`.
+- API: serviço `nexo-api-gze0`, ID `srv-dcet96utlv9c73bl4i40`, URL https://nexo-api-gze0.onrender.com, plano Free, região Oregon, branch `main`, health check `/api/health/`.
+- O deploy ativo da API estava `live`, commit `3170a83282b8df0bd55b1f1bcb78d00a8b1e4f70`. Logs recentes mostraram respostas HTTP 200 repetidas em `/api/health/`; não foram encontrados logs recentes de erro da aplicação na consulta realizada.
+- Frontend: serviço estático `nexo-dashboard`, ID `srv-dceu1rvf3r2c73f211mg`, URL https://nexo-dashboard-6e1c.onrender.com, publicação da pasta `web`. O deploy do commit `8b7d211546487f85ac1696978e5df9eb31bcec08` concluiu como `live`.
+- Neon: projeto `silent-dream-15247797`, PostgreSQL 16, região `aws-sa-east-1` (São Paulo), branch `production` pronta.
+- A branch Neon reportou 917.389.312 bytes de tamanho lógico frente ao limite configurado de 1.073.741.824 bytes (aproximadamente 85,4%). A tabela `core_evidence` ocupa aproximadamente 686 MB. As evidências canônicas estão atualmente armazenadas em JSONB no PostgreSQL.
+- API Render e banco Neon estão em regiões diferentes (Oregon e São Paulo); existe latência inter-regional a avaliar.
+- Não foram encontrados serviços Render de PostgreSQL, Key Value, workers, cron jobs ou Workflows. As rotinas agendadas existentes usam GitHub Actions.
+- API e Neon estão em planos gratuitos; não há garantia de SLA ou capacidade de produção. Nenhum upgrade ou recurso pago foi criado.
+
+## Dados e fontes observados no banco
+
+- 349.138 evidências; 22.505 entidades; 13.041 relacionamentos; 12 alertas.
+- 27 estados e 5.571 municípios.
+- 16 fontes cadastradas: 5 ativas e 11 em preparação.
+- As cinco fontes ativas ainda apresentam `terms_reviewed=false`; o estado ativo não equivale a homologação jurídica ou cobertura integral.
+- PNCP: última execução concluída com sucesso observada recebeu 5.000 registros e criou 889 evidências, todas vinculadas à execução.
+- IBGE: última execução concluída com sucesso observada leu 5.598 registros.
+- Câmara — parlamentares: última execução concluída com sucesso observada leu 513 registros.
+- CGU: os coletores PEPs, CEIS/CNEP/CEAF e servidores federais existem no repositório. O teste PEP local foi reportado como bem-sucedido anteriormente, mas as fontes CGU no banco de produção ainda não têm execução bem-sucedida.
+- TSE, Receita Federal/QSA e TCE-RJ continuam sem homologação de coleta de produção nesta fotografia.
+
+## Pendências operacionais confirmadas
+
+- Cinco execuções permaneciam com status `running` sem `finished_at`: duas execuções antigas da Câmara com zero registros; uma execução da Câmara com 136.066 registros vistos e 136.027 criados; uma execução de proposições da Câmara com zero registros; e uma execução de candidaturas TSE com zero registros. Há também 12 execuções `failed`. Não alterar status manualmente sem verificar se o processo responsável ainda está ativo.
+- A lista de variáveis diretamente cadastradas na API Render não inclui `PORTAL_TRANSPARENCIA_API_KEY`. A chave no `.env` local não é automaticamente disponibilizada no Render ou no GitHub Actions. A existência de variável em grupo vinculado não foi confirmada.
+- O workflow `.github/workflows/live-public-sources.yml` foi atualizado no commit `8b7d211546487f85ac1696978e5df9eb31bcec08` para executar amostras CGU quando o secret `PORTAL_TRANSPARENCIA_API_KEY` estiver presente. A execução desse workflow após a alteração ainda não foi confirmada.
+- O backup criptografado `nexo-postgres-backup-encrypted-49052683488` existe, tem 38.700.375 bytes e expira em 12/01/2027. Checksum e formato do dump foram validados na rotina de backup; restauração real desse artefato em banco isolado e cópia independente de longo prazo continuam pendentes.
+- A chave privada GPG de restauração deve permanecer sob custódia do operador, fora do repositório, Render e Neon.
+- O fluxo autenticado completo no navegador ainda depende de validação com a conta administrativa existente; não redefinir credenciais automaticamente.
+
+## Riscos de capacidade e arquitetura
+
+1. O banco está próximo do limite lógico atual. A expansão de coletas sem uma estratégia de armazenamento externo pode esgotar a capacidade disponível.
+2. A API está hospedada em Oregon e o banco em São Paulo; deve-se planejar co-localização regional sem interromper a aplicação.
+3. A infraestrutura gratuita atual é adequada para validação/MVP, mas não deve ser descrita como produção com alta disponibilidade.
+4. Não há worker ou fila independente para coletas demoradas; as execuções longas dependem de GitHub Actions ou de execução local controlada.
+5. A cobertura nacional continua progressiva. A existência de conectores no código não comprova cobertura de todos os órgãos, estados e municípios.
+
+---
+
 # Critérios de aceite e pendências operacionais do NEXO
 
 Este documento distingue implementação, validação automatizada, implantação em ambiente gratuito e aceite operacional. Um item não é concluído apenas porque existe código para ele.
@@ -31,8 +78,8 @@ Este documento distingue implementação, validação automatizada, implantaçã
 ## C. Homologação das fontes externas
 
 - [x] Coleta real IBGE concluída no workflow #9: 5.598 registros territoriais lidos.
-- [ ] Coleta real PNCP no workflow #9: etapa de coleta ainda estava em andamento na última consulta; uma execução anterior foi encerrada por interrupção administrativa.
-- [ ] Confirmar persistência, hashes, deduplicação e análise após o término da coleta PNCP.
+- [x] Coleta real PNCP concluída em produção: execução `5910c3e6-2a07-4f86-9e01-83313f6447e2`, 5.000 registros recebidos, 889 evidências novas persistidas e status `succeeded`.
+- [x] Confirmar persistência da amostra PNCP: 889 linhas de evidência vinculadas à execução e 889 registros criados; análise cruzada continua dependente da cobertura coletada.
 - [ ] Validar individualmente os 40 endpoints TCE-RJ: parâmetros, paginação, semântica, cobertura e datas.
 - [ ] Executar amostras reais dos conectores CGU com chave válida.
 - [ ] Validar arquivos oficiais da Câmara e do TSE por competência/ano.
