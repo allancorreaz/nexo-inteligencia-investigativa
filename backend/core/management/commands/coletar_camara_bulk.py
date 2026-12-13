@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from core.models import Evidence, IngestionRun, Source
@@ -87,7 +87,6 @@ class Command(BaseCommand):
             self.finish_run(runs["deputies"], len(deputies), deputies_source)
 
             # Sanitize any earlier CEAP evidence created before this privacy policy was added.
-            self.sanitize_existing_ceap_evidence(ceap_source)
             ceap_url = f"https://www.camara.leg.br/cotas/Ano-{year}.csv.zip"
             ceap_rows = self.read_zip_csv(ceap_url)
             if not ceap_rows:
@@ -99,6 +98,13 @@ class Command(BaseCommand):
                 lambda row: f"CD-CEAP-{row.get('ideDocumento') or self.hash_record(row)}",
                 ceap_url,
                 "ceap",
+            )
+            deleted_legacy, cleared_false_redactions = self.cleanup_legacy_ceap_evidence(
+                ceap_source, runs["ceap"]
+            )
+            self.stdout.write(
+                f"CEAP legado conciliado: {deleted_legacy} duplicatas removidas; "
+                f"{cleared_false_redactions} marcações antigas corrigidas."
             )
             self.finish_run(runs["ceap"], len(ceap_rows), ceap_source)
 
@@ -272,6 +278,46 @@ class Command(BaseCommand):
                 return [dict(row) for row in reader]
         finally:
             path.unlink(missing_ok=True)
+
+    @staticmethod
+    def cleanup_legacy_ceap_evidence(source, run):
+        # Old evidence was sanitized in-place by an earlier connector version, which
+        # marked empty personal columns as redacted. Reimporting the official CSV lets
+        # us distinguish real redactions from empty columns without rewriting 136k rows.
+        # No relationships are attached to CEAP evidence before the linking command runs.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                DELETE FROM core_evidence AS legacy
+                USING core_evidence AS sanitized
+                WHERE legacy.source_id = %s
+                  AND sanitized.source_id = %s
+                  AND sanitized.ingestion_run_id = %s
+                  AND legacy.external_id = sanitized.external_id
+                  AND legacy.id <> sanitized.id
+                  AND legacy.ingestion_run_id IS DISTINCT FROM %s
+                """,
+                [source.pk, source.pk, run.pk, run.pk],
+            )
+            deleted = cursor.rowcount
+            cursor.execute(
+                """
+                UPDATE core_evidence AS legacy
+                SET metadata = legacy.metadata - 'redaction'
+                WHERE legacy.source_id = %s
+                  AND legacy.metadata ? 'redaction'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM core_evidence AS sanitized
+                      WHERE sanitized.source_id = legacy.source_id
+                        AND sanitized.external_id = legacy.external_id
+                        AND sanitized.ingestion_run_id = %s
+                  )
+                """,
+                [source.pk, run.pk],
+            )
+            cleared = cursor.rowcount
+        return deleted, cleared
 
     @classmethod
     def sanitize_existing_ceap_evidence(cls, source):
