@@ -1,4 +1,10 @@
+import hashlib
+import json
+
 from django.test import SimpleTestCase
+from django.utils import timezone
+
+from core.models import Evidence, Source
 
 from core.management.commands.coletar_camara_bulk import Command
 
@@ -31,3 +37,38 @@ class ChamberBulkPrivacyTests(SimpleTestCase):
         self.assertEqual(sanitized["txtcnpjcpf"], "")
         self.assertEqual(sanitized["txtfornecedor"], "")
         self.assertNotIn("txtpassageiro", sanitized)
+
+    def test_legacy_evidence_is_redacted_and_rehashed_without_duplicate(self):
+        source = Source.objects.create(name="Câmara — CEAP privacy test")
+        original = {
+            "cpf": "12345678900",
+            "txtcnpjcpf": "12345678900",
+            "txtfornecedor": "Fornecedor pessoa física",
+            "txtpassageiro": "Pessoa",
+            "txttrecho": "RIO-BSB",
+            "ideDocumento": "456",
+        }
+        original_bytes = json.dumps(original, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        original_digest = hashlib.sha256(original_bytes).hexdigest()
+        evidence = Evidence.objects.create(
+            source=source,
+            collected_at=timezone.now(),
+            sha256=original_digest,
+            byte_size=len(original_bytes),
+            storage_key=f"postgres-jsonb:{original_digest}",
+            metadata={"record": original, "_archive": {"sha256": original_digest}},
+        )
+
+        Command.sanitize_existing_ceap_evidence(source)
+
+        evidence.refresh_from_db()
+        record = evidence.metadata["record"]
+        self.assertNotIn("cpf", record)
+        self.assertNotIn("txtpassageiro", record)
+        self.assertNotIn("txttrecho", record)
+        self.assertEqual(record["txtcnpjcpf"], "")
+        self.assertEqual(record["txtfornecedor"], "")
+        self.assertEqual(evidence.metadata["redaction"]["source_record_sha256"], original_digest)
+        self.assertNotEqual(evidence.sha256, original_digest)
+        self.assertEqual(evidence.metadata["_archive"]["sha256"], evidence.sha256)
+        self.assertEqual(Evidence.objects.filter(source=source).count(), 1)
