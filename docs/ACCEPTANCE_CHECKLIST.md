@@ -24,15 +24,15 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 | Indicador | Quantidade |
 |---|---:|
-| Evidências | 349.228 |
-| Entidades | 22.617 |
-| Relacionamentos | 13.098 |
-| Papéis públicos | 7.257 |
+| Evidências | 350.226 |
+| Entidades | 22.936 |
+| Relacionamentos | 13.416 |
+| Papéis públicos | 7.575 |
 | Alertas | 12 |
 | Estados | 27 |
 | Municípios | 5.571 |
 | Fontes cadastradas | 16 |
-| Fontes com status ativo | 9 |
+| Fontes com status ativo | 11 |
 | Fontes sem revisão formal de termos | 11 |
 
 O status `active` indica que o conector/fonte foi habilitado tecnicamente; não representa parecer jurídico, cobertura integral ou confirmação de todos os endpoints.
@@ -47,10 +47,10 @@ O status `active` indica que o conector/fonte foi habilitado tecnicamente; não 
 | CGU — CEIS | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
 | CGU — CNEP | Consulta concluída, zero registros na janela de 365 dias | **Conexão/consulta validada; resultado vazio não prova ausência histórica** |
 | CGU — CEAF | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
-| TCE-RJ | Coletores e workflow existem; execução de contratos e compras diretas ainda em validação nesta etapa | **Pendente de confirmação** |
-| TSE — candidaturas | Arquivo oficial de 2026 baixado; amostra limitada de 1.000 linhas está em processamento e ainda não finalizou | **Em validação** |
+| TCE-RJ | Workflow de validação controlada foi cancelado; nova validação aguarda liberação do grupo de concorrência | **Pendente de confirmação** |
+| TSE — candidaturas | Amostra de 1.000 registros concluída; 998 evidências novas persistidas | **Validado em amostra** |
 | Receita Federal — QSA | Importador seletivo de ZIP oficial existe; requer arquivos oficiais e CNPJs-base escolhidos | **Pendente** |
-| CGU — servidores federais | Coletor existe; amostra de produção ainda não homologada | **Pendente** |
+| CGU — servidores federais | Execução de 10 órgãos/1 página concluída sem erro, mas retornou 0 registros; ainda sem amostra positiva | **Pendente — filtro/órgão a corrigir** |
 
 A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica status de execução e persistência; o código evita armazenar chaves de CPF nos payloads amostrados. Nas evidências CGU verificadas, não foi encontrado nenhum dos campos de chave CPF que a consulta de auditoria procurou.
 
@@ -89,7 +89,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
   - uma execução anterior de Proposições: zero registros.
 - A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
 - A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
-- Uma execução PNCP iniciada na última validação ainda estava em andamento na última consulta; não declarar seu resultado até que finalize.
+- Execução PNCP iniciada às 12:06 UTC permanece em `running`; na última consulta não havia evidências vinculadas nem contadores atualizados. O job está parado na etapa de consulta da API PNCP há mais de uma hora; resultado não homologado e investigação de timeout pendente.
+- A manutenção do grafo está em execução na etapa de vinculação de deputados e fornecedores; as contagens de entidades/relacionamentos cresceram durante a execução. Não marcar como concluída até a verificação final.
+- O workflow adicional de fontes oficiais está `pending` por concorrência; a correção do validador de servidores federais foi aprovada pelo CI no commit `cf90e49627015295ec84b5050342d3d4c76cfad`.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 
 ## 5. Backup e recuperação
@@ -116,6 +118,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Chave `PORTAL_TRANSPARENCIA_API_KEY` cadastrada como secret do GitHub Actions e utilizada sem expor seu valor.
 - [x] Conta administrativa existente preservada; bootstrap não redefine senha nem permissões.
 - [ ] Confirmar login real da conta administrativa no ambiente hospedado; não redefinir credenciais automaticamente.
+- [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; build concluído e deploy em validação. Não considerar homologado até confirmar `/api/health/` e login após a troca.
 - [ ] Validar sessão, cookies, CSRF, CORS e permissões com navegador autenticado.
 - [ ] Configurar alertas para indisponibilidade, falha de coleta, estado `running` abandonado e aproximação do limite Neon.
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
@@ -126,7 +129,8 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Removidas condições de etapa que impediam a avaliação correta do workflow; a chave CGU é verificada dentro do shell sem expor o segredo.
 - [x] PEPs agora consulta com filtro de função; CEIS/CNEP usam período de sanção; CEAF usa período de publicação.
 - [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
-- [x] Workflow adicional foi preparado para permitir execução manual e validação controlada de TSE e servidores federais; depende de integração e execução em `main`.
+- [x] Workflow adicional executado: TSE validado em amostra de 1.000; servidores federais retornaram zero e permanecem não homologados.
+- [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou no commit `cf90e49627015295ec84b5050342d3d4c76cfad`.
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
