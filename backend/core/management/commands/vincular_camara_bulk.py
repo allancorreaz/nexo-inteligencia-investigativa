@@ -2,18 +2,28 @@ import re
 from collections import defaultdict
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from core.management.commands.coletar_camara_deputados import Command as ChamberHelpers
-from core.models import Evidence, Entity, Relationship, Source
+from core.models import Evidence, Entity, EntityIdentifier, Relationship, Source
 
 
 DEPUTIES_SOURCE = "Câmara dos Deputados — Parlamentares e mandatos"
 CEAP_SOURCE = "Câmara dos Deputados — Cota Parlamentar"
 CNPJ_PATTERN = re.compile(r"^[A-Z0-9]{12}[0-9]{2}$")
+RELATIONSHIP_TYPE = "despesa_parlamentar_com"
+RELATIONSHIP_DESCRIPTION = (
+    "Cota Parlamentar: fornecedor pessoa jurídica identificado por CNPJ. "
+    "As despesas, valores e documentos individuais estão nas evidências associadas; "
+    "a relação não indica irregularidade."
+)
+SUPPLIER_DESCRIPTION = (
+    "Pessoa jurídica identificada como fornecedora em despesa da cota parlamentar."
+)
 
 
 class Command(BaseCommand):
-    help = "Vincula evidências em lote da Câmara a parlamentares e fornecedores PJ."
+    help = "Vincula evidências da Câmara a parlamentares e fornecedores PJ com operações em lote."
 
     def handle(self, *args, **options):
         deputies_source = Source.objects.filter(name=DEPUTIES_SOURCE).first()
@@ -93,53 +103,161 @@ class Command(BaseCommand):
                     continue
                 pair = (deputy_id, cnpj)
                 evidence_by_pair[pair].append(evidence.pk)
-                supplier_names.setdefault(cnpj, str(self.get_value(record, "txtfornecedor") or cnpj)[:300])
+                supplier_names.setdefault(
+                    cnpj,
+                    str(self.get_value(record, "txtfornecedor") or cnpj)[:300],
+                )
                 eligible_expenses += 1
             last_pk = batch[-1].pk
 
-        relationships_created = 0
-        evidence_links = 0
-        for (deputy_id, cnpj), evidence_ids in evidence_by_pair.items():
-            person = people[deputy_id]
-            first_evidence = Evidence.objects.get(pk=evidence_ids[0])
-            supplier = helper.resolve_supplier(
-                {
-                    "fornecedor_cnpj": cnpj,
-                    "fornecedor_nome": supplier_names[cnpj],
-                    "fornecedor_tipo": "PJ",
-                },
-                first_evidence,
-            )
-            if supplier is None:
-                continue
+        if not evidence_by_pair:
+            self.stdout.write(self.style.WARNING(
+                f"Câmara: {deputy_count} parlamentares; nenhuma despesa PJ com CNPJ válido para vincular."
+            ))
+            return
 
-            relation = Relationship.objects.filter(
-                source_entity=person,
-                target_entity=supplier,
-                relationship_type="despesa_parlamentar_com",
-            ).order_by("created_at").first()
-            if relation is None:
-                relation = Relationship.objects.create(
-                    source_entity=person,
-                    target_entity=supplier,
-                    relationship_type="despesa_parlamentar_com",
-                    status=Relationship.Status.OBSERVED,
-                    description=(
-                        "Cota Parlamentar: fornecedor pessoa jurídica identificado por CNPJ. "
-                        "As despesas, valores e documentos individuais estão nas evidências associadas; "
-                        "a relação não indica irregularidade."
-                    ),
+        # Resolve every CNPJ once. Existing duplicates are deliberately skipped for human review;
+        # they are never merged or arbitrarily selected.
+        supplier_entities = defaultdict(dict)
+        identifiers = EntityIdentifier.objects.filter(
+            identifier_type=EntityIdentifier.Type.CNPJ,
+            entity__entity_type=Entity.Type.COMPANY,
+        ).select_related("entity").only("value", "entity_id", "entity__name")
+        requested_cnpjs = set(supplier_names)
+        for identifier in identifiers.iterator(chunk_size=2000):
+            normalized = self.normalize_cnpj(identifier.value)
+            if normalized in requested_cnpjs:
+                supplier_entities[normalized][identifier.entity_id] = identifier.entity
+
+        ambiguous_cnpjs = {
+            cnpj for cnpj, matches in supplier_entities.items() if len(matches) > 1
+        }
+        missing_cnpjs = [
+            cnpj for cnpj in sorted(requested_cnpjs)
+            if not supplier_entities.get(cnpj)
+        ]
+
+        first_evidence_by_cnpj = {}
+        for (_, cnpj), evidence_ids in evidence_by_pair.items():
+            first_evidence_by_cnpj.setdefault(cnpj, evidence_ids[0])
+
+        new_entities = [
+            Entity(
+                entity_type=Entity.Type.COMPANY,
+                name=supplier_names[cnpj],
+                description=SUPPLIER_DESCRIPTION,
+            )
+            for cnpj in missing_cnpjs
+        ]
+        if new_entities:
+            with transaction.atomic():
+                Entity.objects.bulk_create(new_entities, batch_size=1000)
+                new_identifiers = [
+                    EntityIdentifier(
+                        entity=entity,
+                        identifier_type=EntityIdentifier.Type.CNPJ,
+                        value=cnpj,
+                        issuer="Câmara dos Deputados — Cota Parlamentar",
+                        source_evidence_id=first_evidence_by_cnpj[cnpj],
+                    )
+                    for cnpj, entity in zip(missing_cnpjs, new_entities)
+                ]
+                EntityIdentifier.objects.bulk_create(new_identifiers, batch_size=1000)
+            for cnpj, entity in zip(missing_cnpjs, new_entities):
+                supplier_entities[cnpj][entity.id] = entity
+
+        supplier_id_by_cnpj = {
+            cnpj: next(iter(matches))
+            for cnpj, matches in supplier_entities.items()
+            if len(matches) == 1
+        }
+        valid_pairs = [
+            (deputy_id, cnpj, evidence_ids)
+            for (deputy_id, cnpj), evidence_ids in evidence_by_pair.items()
+            if cnpj in supplier_id_by_cnpj
+        ]
+
+        # Preserve the entity-to-evidence provenance the previous per-row resolver created.
+        entity_evidence_through = Entity.source_evidence.through
+        entity_evidence_batch = []
+        for deputy_id, cnpj, evidence_ids in valid_pairs:
+            entity_evidence_batch.append(entity_evidence_through(
+                entity_id=supplier_id_by_cnpj[cnpj],
+                evidence_id=evidence_ids[0],
+            ))
+            if len(entity_evidence_batch) >= 5000:
+                entity_evidence_through.objects.bulk_create(
+                    entity_evidence_batch, batch_size=5000, ignore_conflicts=True,
                 )
-                relationships_created += 1
-            for offset in range(0, len(evidence_ids), 1000):
-                relation.evidence.add(*evidence_ids[offset:offset + 1000])
+                entity_evidence_batch = []
+        if entity_evidence_batch:
+            entity_evidence_through.objects.bulk_create(
+                entity_evidence_batch, batch_size=5000, ignore_conflicts=True,
+            )
+
+        people_ids = {person.id for person in people.values()}
+        supplier_ids = set(supplier_id_by_cnpj.values())
+        relation_by_pair = {}
+        existing_relations = Relationship.objects.filter(
+            relationship_type=RELATIONSHIP_TYPE,
+            source_entity_id__in=people_ids,
+            target_entity_id__in=supplier_ids,
+        ).order_by("created_at")
+        for relation in existing_relations.iterator(chunk_size=2000):
+            relation_by_pair.setdefault(
+                (relation.source_entity_id, relation.target_entity_id),
+                relation.id,
+            )
+
+        new_relations = []
+        for deputy_id, cnpj, _ in valid_pairs:
+            pair_ids = (people[deputy_id].id, supplier_id_by_cnpj[cnpj])
+            if pair_ids in relation_by_pair:
+                continue
+            relation = Relationship(
+                source_entity_id=pair_ids[0],
+                target_entity_id=pair_ids[1],
+                relationship_type=RELATIONSHIP_TYPE,
+                status=Relationship.Status.OBSERVED,
+                description=RELATIONSHIP_DESCRIPTION,
+            )
+            new_relations.append(relation)
+            relation_by_pair[pair_ids] = relation.id
+
+        if new_relations:
+            Relationship.objects.bulk_create(new_relations, batch_size=1000)
+
+        # Bulk insert the many-to-many evidence links instead of one ORM round trip per pair.
+        relationship_evidence_through = Relationship.evidence.through
+        evidence_batch = []
+        evidence_links = 0
+        for deputy_id, cnpj, evidence_ids in valid_pairs:
+            relation_id = relation_by_pair[
+                (people[deputy_id].id, supplier_id_by_cnpj[cnpj])
+            ]
             evidence_links += len(evidence_ids)
+            for evidence_id in evidence_ids:
+                evidence_batch.append(relationship_evidence_through(
+                    relationship_id=relation_id,
+                    evidence_id=evidence_id,
+                ))
+                if len(evidence_batch) >= 5000:
+                    relationship_evidence_through.objects.bulk_create(
+                        evidence_batch, batch_size=5000, ignore_conflicts=True,
+                    )
+                    evidence_batch = []
+        if evidence_batch:
+            relationship_evidence_through.objects.bulk_create(
+                evidence_batch, batch_size=5000, ignore_conflicts=True,
+            )
 
         self.stdout.write(self.style.SUCCESS(
-            f"Vínculos da Câmara concluídos: {deputy_count} parlamentares; "
-            f"{len(evidence_by_pair)} pares parlamentar/fornecedor; "
-            f"{relationships_created} relações novas; "
-            f"{evidence_links} evidências associadas de {eligible_expenses} despesas PJ elegíveis."
+            f"Vínculos da Câmara concluídos em lote: {deputy_count} parlamentares; "
+            f"{len(evidence_by_pair)} pares encontrados; {len(valid_pairs)} pares vinculados; "
+            f"{len(new_entities)} fornecedores novos; {len(new_relations)} relações novas; "
+            f"{evidence_links} evidências associadas; "
+            f"{len(ambiguous_cnpjs)} CNPJs ambíguos enviados para revisão, sem fusão automática; "
+            f"{eligible_expenses} despesas PJ elegíveis."
         ))
 
     @staticmethod
