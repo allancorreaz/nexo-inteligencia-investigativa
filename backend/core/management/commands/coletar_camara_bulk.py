@@ -280,14 +280,27 @@ class Command(BaseCommand):
             if not removed:
                 continue
             metadata["record"] = sanitized
+            original_digest = evidence.sha256
+            canonical = json.dumps(sanitized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            sanitized_digest = hashlib.sha256(canonical).hexdigest()
             metadata["redaction"] = {
                 "removed_fields": removed,
                 "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
-                "source_record_sha256": evidence.sha256,
-                "note": "O SHA-256 original foi preservado para rastreabilidade do registro de origem.",
+                "source_record_sha256": original_digest,
+                "note": "O SHA-256 da evidência agora representa o registro sanitizado; o hash original foi preservado aqui.",
             }
+            archive = dict(metadata.get("_archive") or {})
+            archive.update({
+                "sha256": sanitized_digest,
+                "byte_size": len(canonical),
+                "mime_type": "application/json",
+            })
+            metadata["_archive"] = archive
             evidence.metadata = metadata
-            evidence.save(update_fields=["metadata"])
+            evidence.sha256 = sanitized_digest
+            evidence.byte_size = len(canonical)
+            evidence.storage_key = f"postgres-jsonb:{sanitized_digest}"
+            evidence.save(update_fields=["metadata", "sha256", "byte_size", "storage_key"])
 
     @staticmethod
     def hash_record(record):
