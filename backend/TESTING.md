@@ -2,7 +2,7 @@
 
 ## Pipeline automatizado
 
-O workflow **NEXO backend checks** executa em Python 3.12 e, na execução #222, commit `35d6356575891ed46b6f698b04cadc9ca19fa429`, concluiu as etapas abaixo. Essa validação ocorreu antes dos últimos ajustes da PR #61; a revisão final precisa de uma nova execução CI:
+O workflow **NEXO backend checks** executa em Python 3.12 e, na execução #232, commit `464f41e8cbf4ea1fbdce6d1827d80cf9b28fbd8e` (integrado à `main` em `8f58746845e0379daa8d2480159222b30953c36a`), concluiu as etapas abaixo:
 
 1. validação de sintaxe do script PowerShell de coleta;
 2. validação de sintaxe dos módulos JavaScript do frontend;
@@ -12,7 +12,7 @@ O workflow **NEXO backend checks** executa em Python 3.12 e, na execução #222,
 6. aplicação de todas as migrações em banco SQLite descartável;
 7. compilação de todos os módulos Python com `compileall`;
 8. verificação de segurança de produção com `python manage.py check --deploy`, usando configuração de CI;
-9. execução de **135 testes automatizados** na revisão validada; a suíte atual contém **136 testes** após adicionar uma regressão para o health check sem throttling., concluídos em aproximadamente 9 segundos.
+9. execução de **136 testes automatizados**., concluídos em aproximadamente 9 segundos.
 
 ## Cobertura exercitada
 
