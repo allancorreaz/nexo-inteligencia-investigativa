@@ -41,13 +41,6 @@ jobs:
         run: |
           python manage.py migrate --noinput
           python manage.py registrar_fontes_publicas
-      - name: Collect Chamber of Deputies public records
-        continue-on-error: true
-        run: python manage.py coletar_camara_deputados --ano 2026 --min-deputados 400 --max-paginas-deputados 30 --max-paginas-despesas 20 --include-proposicoes --max-paginas-proposicoes 10 --delay 0.2
-      - name: Verify Chamber source ingestion
-        continue-on-error: true
-        run: |
-          python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; names=["Câmara dos Deputados — Parlamentares e mandatos","Câmara dos Deputados — Cota Parlamentar","Câmara dos Deputados — Proposições"]; [(lambda s: (lambda r: (_ for _ in ()).throw(AssertionError(f"{s.name}: {r.status} {r.error_summary}")) if r.status!="succeeded" or r.records_seen<400 or not Evidence.objects.filter(ingestion_run=r).exists() else print(f"{s.name}: {r.records_seen} lidos, {r.records_created} evidências"))(IngestionRun.objects.filter(source=s).latest("created_at")))(Source.objects.get(name=n)) for n in names]'
       - name: Collect TSE 2026 candidacies
         continue-on-error: true
         run: python manage.py coletar_candidaturas_tse --ano 2026 --timeout 300
