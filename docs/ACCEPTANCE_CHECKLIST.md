@@ -105,7 +105,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [ ] Definir retenção de longo prazo e procedimento de recuperação testado.
 
 Último artefato de backup confirmado:
-- Nome: `nexo-postgres-backup-encrypted-49108702729`
+- Nome: `nexo-postgres-backup-encrypted-49114499020`
+- Tamanho: 84.727.645 bytes; SHA-256: `c3c0020ca90987ccd1a5e7ffc53152ca55c6721dab970fa869b8dac0f3d4fcfe`; expira em 12/01/2027.
+- Execução de produção do backup: `49114499020` concluída com sucesso.
 - Tamanho: 84.640.964 bytes
 - Digest do ZIP do artefato: `sha256:692730330bc2b642ff48a703e03102cc31ba797b2092134d989360a87d220f44`
 - Expiração: 12/01/2027
