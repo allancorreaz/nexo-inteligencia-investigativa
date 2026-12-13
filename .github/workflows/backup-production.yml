@@ -16,6 +16,10 @@ permissions:
   contents: read
   actions: write
 
+concurrency:
+  group: nexo-production-database-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     if: vars.NEXO_BACKUP_ENABLED == 'true'
@@ -29,6 +33,17 @@ jobs:
             echo "::error::Configure o secret NEXO_DATABASE_URL_UNPOOLED com a conexão direta do Neon."
             exit 1
           fi
+      - name: Remove unencrypted backup artifacts from the public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select((.name | startswith("nexo-postgres-backup-")) and ((.name | startswith("nexo-postgres-backup-encrypted-")) | not)) | .id' \
+            | while IFS= read -r artifact_id; do
+                [ -n "$artifact_id" ] || continue
+                gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}"
+              done
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -43,12 +58,24 @@ jobs:
           pg_dump --no-owner --no-acl --format=custom --dbname="$DATABASE_URL" --file="$RUNNER_TEMP/nexo-backup/nexo.dump"
           gzip -9 "$RUNNER_TEMP/nexo-backup/nexo.dump"
           sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
-      - name: Upload backup artifact (30-day retention)
+      - name: Encrypt backup for public-repository storage
+        env:
+          BACKUP_FINGERPRINT: 69850ED8BB67B0616EDC347EE412EFCED7113F58
+        run: |
+          set -euo pipefail
+          gpg --batch --import ops/nexo-backup-public.asc
+          gpg --batch --yes --trust-model always --encrypt \
+            --recipient "$BACKUP_FINGERPRINT" \
+            --output "$RUNNER_TEMP/nexo-backup/nexo.dump.gz.gpg" \
+            "$RUNNER_TEMP/nexo-backup/nexo.dump.gz"
+          sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz.gpg" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
+          rm -f "$RUNNER_TEMP/nexo-backup/nexo.dump.gz"
+      - name: Upload encrypted backup artifact (30-day retention)
         uses: actions/upload-artifact@v4
         with:
-          name: nexo-postgres-backup-${{ github.run_id }}
+          name: nexo-postgres-backup-encrypted-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/nexo-backup/nexo.dump.gz
+            ${{ runner.temp }}/nexo-backup/nexo.dump.gz.gpg
             ${{ runner.temp }}/nexo-backup/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
