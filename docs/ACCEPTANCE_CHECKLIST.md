@@ -48,12 +48,15 @@ Este documento distingue implementação, validação automatizada, implantaçã
 - [x] Health check da API respondeu HTTP 200 nos logs recentes do Render.
 - [x] Interface estática publicada no Render: https://nexo-dashboard-6e1c.onrender.com
 - [x] Segredos de conexão e configuração de aplicação presentes nos ambientes Render/GitHub Actions; valores não são documentados neste repositório.
-- [x] Workflow de backup automatizado após releases do backend e diariamente, com artefato compactado, SHA-256 e retenção de 30 dias. Backup #49052046712 concluído em 13/12/2026: artefato de 38.065.475 bytes, expira em 12/01/2027.
+- [x] Workflow de backup automatizado após releases do backend e diariamente, com artefato GPG criptografado, SHA-256 e retenção de 30 dias. Backup #49052683488 concluído em 13/12/2026: artefato criptografado de 38.700.375 bytes, expira em 12/01/2027.
+- [x] Artefatos antigos sem criptografia removidos do repositório público; lista de artefatos conferida: apenas backups com prefixo `nexo-postgres-backup-encrypted-` permanecem.
+- [x] Checksum do artefato atual validado, GPG descriptografado com a chave privada correspondente e arquivo PostgreSQL custom-format confirmado; `pg_restore --list` passou no workflow.
+- [ ] Responsável operacional deve baixar e guardar a chave privada fora do repositório, em local protegido. Perder a chave impede restaurar os backups.
 - [ ] Validar a interface no navegador e concluir o fluxo ponta a ponta (login, dashboard, pesquisa, perfil, grafo, caso, revisão e PDF).
 - [ ] Confirmar login real do administrador já cadastrado. A conta existe, mas a consulta anterior não mostrava login concluído; não redefinir credenciais automaticamente.
 - [ ] Validar cookies, CSRF, CORS, hosts e permissões com sessão real do usuário.
 - [ ] Executar teste de restauração do backup do ambiente hospedado em banco isolado e documentar o resultado. O teste atual do CI restaura um ambiente Docker descartável, não o Neon de produção.
-- [ ] Configurar cópia de backup externa criptografada e retenção além dos 30 dias do artefato GitHub.
+- [ ] Configurar cópia de backup externa e independente, com retenção além dos 30 dias do artefato GitHub.
 - [ ] Definir monitoramento operacional e alertas de indisponibilidade, falha de coleta, limite de banco e armazenamento.
 - [ ] Resolver e documentar execuções de coleta que permaneçam em estado `running`; na última consulta havia cinco execuções nesse estado.
 - [ ] Definir domínio próprio, política de acesso, responsável operacional e plano de resposta a incidentes.
