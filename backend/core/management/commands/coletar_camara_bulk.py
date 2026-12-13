@@ -52,8 +52,8 @@ class Command(BaseCommand):
         )
         ceap_source = self.get_source(
             CEAP_SOURCE,
-            "Despesas documentadas da Cota para Exercício da Atividade Parlamentar.",
-            "https://www.camara.leg.br/transparencia/gastos-parlamentares",
+            "Despesas da Cota Parlamentar; CPF, passageiros e trechos são removidos; CNPJ de fornecedores PJ é preservado.",
+            "https://www.camara.leg.br/cotas/",
             "bulk_download",
         )
         propositions_source = self.get_source(
