@@ -32,7 +32,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 | Estados | 27 |
 | Municípios | 5.571 |
 | Fontes cadastradas | 16 |
-| Fontes com status ativo | 11 |
+| Fontes com status ativo | 10 |
 | Fontes sem revisão formal de termos | 11 |
 
 O status `active` indica que o conector/fonte foi habilitado tecnicamente; não representa parecer jurídico, cobertura integral ou confirmação de todos os endpoints.
@@ -50,7 +50,7 @@ O status `active` indica que o conector/fonte foi habilitado tecnicamente; não 
 | TCE-RJ | Workflow de validação controlada foi cancelado; nova validação aguarda liberação do grupo de concorrência | **Pendente de confirmação** |
 | TSE — candidaturas | Amostra de 1.000 registros concluída; 998 evidências novas persistidas | **Validado em amostra** |
 | Receita Federal — QSA | Importador seletivo de ZIP oficial existe; requer arquivos oficiais e CNPJs-base escolhidos | **Pendente** |
-| CGU — servidores federais | Execução de 10 órgãos/1 página concluída sem erro, mas retornou 0 registros; ainda sem amostra positiva | **Pendente — filtro/órgão a corrigir** |
+| CGU — servidores federais | A amostra inicial retornou zero; fonte foi corretamente rebaixada para `preparation` e `last_success_at` removido até existir amostra positiva. Nova execução usa SIAPE 37000 | **Pendente — validação positiva aguardando** |
 
 A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica status de execução e persistência; o código evita armazenar chaves de CPF nos payloads amostrados. Nas evidências CGU verificadas, não foi encontrado nenhum dos campos de chave CPF que a consulta de auditoria procurou.
 
