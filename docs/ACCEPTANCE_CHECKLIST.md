@@ -118,10 +118,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Chave `PORTAL_TRANSPARENCIA_API_KEY` cadastrada como secret do GitHub Actions e utilizada sem expor seu valor.
 - [x] Conta administrativa existente preservada; bootstrap não redefine senha nem permissões.
 - [ ] Confirmar login real da conta administrativa no ambiente hospedado; não redefinir credenciais automaticamente.
-- [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; deploy `dep-dcf9jnvb9u1s738rj0fg` está `live` e a nova instância respondeu HTTP 200 em `/api/health/`.
-- [ ] Validar login real, CORS/preflight e CSRF com o navegador do frontend.
-- [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; build concluído e deploy em validação. Não considerar homologado até confirmar `/api/health/` e login após a troca.
-- [ ] Validar sessão, cookies, CSRF, CORS e permissões com navegador autenticado.
+- [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; deploy `dep-dcf9mbou01pc73b3hhs0` está `live` e a nova instância respondeu HTTP 200 em `/api/health/`.
+- [x] Monitor automatizado confirmou API sem token = HTTP 401 e preflight CORS do dashboard aprovado.
+- [ ] Validar login real, sessão, cookies e CSRF no navegador autenticado.
 - [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
 - [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
 - [x] O monitor registrou 861 MiB / 1.024 MiB, com alerta preventivo acima de 80%, e uma ingestão `running` há mais de 45 min (zero acima de 90 min).
