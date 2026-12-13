@@ -54,6 +54,8 @@ jobs:
         run: python manage.py coletar_camara_bulk --ano 2026 --min-deputados 400
       - name: Link Chamber deputies and company suppliers
         run: python manage.py vincular_camara_bulk
+      - name: Analyze parliamentary allowance suppliers against PNCP
+        run: python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000
       - name: Verify all three Chamber datasets
         run: |
           python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; names=["Câmara dos Deputados — Parlamentares e mandatos","Câmara dos Deputados — Cota Parlamentar","Câmara dos Deputados — Proposições"]; [(lambda s: (lambda r: (_ for _ in ()).throw(AssertionError(f"{s.name}: {r.status}, vistos={r.records_seen}, criados={r.records_created}, erro={r.error_summary}")) if r.status!="succeeded" or r.records_seen<1 or not Evidence.objects.filter(ingestion_run=r).exists() else print(f"{s.name}: {r.records_seen} lidos; {r.records_created} novos"))(IngestionRun.objects.filter(source=s).latest("created_at")))(Source.objects.get(name=n)) for n in names]'

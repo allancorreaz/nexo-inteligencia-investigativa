@@ -35,32 +35,41 @@ class Command(BaseCommand):
 
         people = {}
         deputy_count = 0
-        for evidence in Evidence.objects.filter(source=deputies_source).iterator(chunk_size=500):
-            record = evidence.metadata.get("record") or {}
-            deputy_id = str(record.get("id") or "").strip()
-            name = str(record.get("nome") or "").strip()
-            if not deputy_id or not name:
-                continue
-            deputy = {
-                "deputado_id": deputy_id,
-                "nome": name,
-                "partido": str(record.get("siglaPartido") or ""),
-                "uf": str(record.get("siglaUf") or ""),
-            }
-            person = helper.resolve_deputy(deputy, evidence)
-            if person is None:
-                continue
-            mandate = {
-                "partido": deputy["partido"],
-                "uf": deputy["uf"],
-                "legislatura": record.get("idLegislatura") or "",
-                "legislatura_inicio": "",
-                "legislatura_fim": "",
-                "periodo_individual": "Não inferido; consultar a evidência oficial.",
-            }
-            helper.create_mandate(person, chamber, mandate, evidence)
-            people[deputy_id] = person
-            deputy_count += 1
+        last_pk = None
+        while True:
+            batch_query = Evidence.objects.filter(source=deputies_source)
+            if last_pk is not None:
+                batch_query = batch_query.filter(pk__gt=last_pk)
+            batch = list(batch_query.order_by("pk")[:500])
+            if not batch:
+                break
+            for evidence in batch:
+                record = evidence.metadata.get("record") or {}
+                deputy_id = str(record.get("id") or "").strip()
+                name = str(record.get("nome") or "").strip()
+                if not deputy_id or not name:
+                    continue
+                deputy = {
+                    "deputado_id": deputy_id,
+                    "nome": name,
+                    "partido": str(record.get("siglaPartido") or ""),
+                    "uf": str(record.get("siglaUf") or ""),
+                }
+                person = helper.resolve_deputy(deputy, evidence)
+                if person is None:
+                    continue
+                mandate = {
+                    "partido": deputy["partido"],
+                    "uf": deputy["uf"],
+                    "legislatura": record.get("idLegislatura") or "",
+                    "legislatura_inicio": "",
+                    "legislatura_fim": "",
+                    "periodo_individual": "Não inferido; consultar a evidência oficial.",
+                }
+                helper.create_mandate(person, chamber, mandate, evidence)
+                people[deputy_id] = person
+                deputy_count += 1
+            last_pk = batch[-1].pk
 
         if not people:
             raise CommandError("Nenhum parlamentar pôde ser resolvido pelos identificadores oficiais.")
@@ -68,16 +77,25 @@ class Command(BaseCommand):
         evidence_by_pair = defaultdict(list)
         supplier_names = {}
         eligible_expenses = 0
-        for evidence in Evidence.objects.filter(source=ceap_source).iterator(chunk_size=1000):
-            record = evidence.metadata.get("record") or {}
-            deputy_id = str(record.get("ideCadastro") or "").strip()
-            cnpj = self.normalize_cnpj(self.get_value(record, "txtcnpjcpf"))
-            if not deputy_id or deputy_id not in people or not cnpj:
-                continue
-            pair = (deputy_id, cnpj)
-            evidence_by_pair[pair].append(evidence.pk)
-            supplier_names.setdefault(cnpj, str(self.get_value(record, "txtfornecedor") or cnpj)[:300])
-            eligible_expenses += 1
+        last_pk = None
+        while True:
+            batch_query = Evidence.objects.filter(source=ceap_source)
+            if last_pk is not None:
+                batch_query = batch_query.filter(pk__gt=last_pk)
+            batch = list(batch_query.order_by("pk")[:1000])
+            if not batch:
+                break
+            for evidence in batch:
+                record = evidence.metadata.get("record") or {}
+                deputy_id = str(record.get("ideCadastro") or "").strip()
+                cnpj = self.normalize_cnpj(self.get_value(record, "txtcnpjcpf"))
+                if not deputy_id or deputy_id not in people or not cnpj:
+                    continue
+                pair = (deputy_id, cnpj)
+                evidence_by_pair[pair].append(evidence.pk)
+                supplier_names.setdefault(cnpj, str(self.get_value(record, "txtfornecedor") or cnpj)[:300])
+                eligible_expenses += 1
+            last_pk = batch[-1].pk
 
         relationships_created = 0
         evidence_links = 0
@@ -113,7 +131,8 @@ class Command(BaseCommand):
                     ),
                 )
                 relationships_created += 1
-            relation.evidence.add(*evidence_ids)
+            for offset in range(0, len(evidence_ids), 1000):
+                relation.evidence.add(*evidence_ids[offset:offset + 1000])
             evidence_links += len(evidence_ids)
 
         self.stdout.write(self.style.SUCCESS(
