@@ -98,7 +98,9 @@ class Command(BaseCommand):
             "propositions_seen": 0, "propositions_created": 0,
         }
         try:
-            query = {"idLegislatura": legislature_id}
+            # Without a time filter the official API returns the full set of deputies currently in exercise.
+            # Apply idLegislatura only when the operator explicitly requests a historical legislature.
+            query = {"idLegislatura": legislature_id} if options.get("legislatura") else {}
             if uf:
                 query["siglaUf"] = uf
             deputies = self.fetch_pages(
