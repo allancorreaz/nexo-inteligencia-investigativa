@@ -90,4 +90,4 @@ jobs:
             elif [ "$age_minutes" -ge 45 ]; then
               echo "::warning::Operational workflow $workflow_name has been running for at least 45 minutes."
             fi
-          done < <(echo "$active_runs" | jq -r '.workflow_runs[] | select(.name | test("graph and entity-resolution maintenance|live public-source collections|additional official open sources|TCE-RJ controlled source validation")) | [.name, .run_started_at] | @tsv')
+          done < <(echo "$active_runs" | jq -r '.workflow_runs[] | select(.name | test("graph and entity-resolution maintenance|live public-source collections|additional official open sources|TCE-RJ controlled source validation")) | [.name, .run_started_at] | join("|")')
