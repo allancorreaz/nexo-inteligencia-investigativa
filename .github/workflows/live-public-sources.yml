@@ -62,7 +62,13 @@ jobs:
         run: |
           START_DATE="$(date -u -d '90 days ago' +%Y%m%d)"
           END_DATE="$(date -u +%Y%m%d)"
-          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas 1 --tamanho-pagina 10
+          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas 10 --tamanho-pagina 500
       - name: Verify PNCP live collection and evidence
         run: |
-          python manage.py shell -c 'from core.models import Evidence, IngestionRun; run=IngestionRun.objects.filter(source__name="Portal Nacional de Contratações Públicas (PNCP)").latest("created_at"); assert run.status == "succeeded", f"PNCP falhou: {run.error_summary}"; assert run.records_seen > 0, "PNCP não retornou contratos no recorte de 90 dias"; evidence=Evidence.objects.filter(ingestion_run=run).count(); assert evidence > 0, "PNCP não persistiu evidências"; print(f"PNCP persistido: {run.records_seen} registros recebidos, {evidence} evidências")'
+          python manage.py shell -c 'from core.models import Evidence, IngestionRun; run=IngestionRun.objects.filter(source__name="Portal Nacional de Contratações Públicas (PNCP)").latest("created_at"); assert run.status == "succeeded", f"PNCP falhou: {run.error_summary}"; assert run.records_seen >= 100, f"PNCP retornou amostra insuficiente: {run.records_seen} registros"; evidence=Evidence.objects.filter(ingestion_run=run).count(); assert evidence > 0, "PNCP não persistiu evidências"; print(f"PNCP persistido: {run.records_seen} registros recebidos, {evidence} evidências")'
+      - name: Analyze supplier concentration in PNCP
+        run: python manage.py analisar_concentracao_pncp --minimo-contratos 3 --limite-registros 20000
+      - name: Analyze suppliers across contracting agencies
+        run: python manage.py analisar_rede_fornecedores_pncp --minimo-orgaos 2 --limite-registros 50000
+      - name: Cross-check parliamentary allowance suppliers against PNCP
+        run: python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000
