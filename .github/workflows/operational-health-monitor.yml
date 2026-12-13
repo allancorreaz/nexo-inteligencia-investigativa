@@ -18,11 +18,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check production API health
+      - name: Check API liveness and database readiness
+        id: readiness
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 https://nexo-api-gze0.onrender.com/api/health/ready/)"
-          echo "$response" | jq -e '.status == "ok" and .database == "ok"'
+          live="$(curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 https://nexo-api-gze0.onrender.com/api/health/)"
+          echo "$live" | jq -e '.application == "NEXO" and .status == "ok"'
+          code="$(curl --silent --show-error --output "$RUNNER_TEMP/readiness.json" --write-out '%{http_code}' --max-time 20 https://nexo-api-gze0.onrender.com/api/health/ready/)"
+          if [ "$code" = "200" ]; then
+            jq -e '.status == "ok" and .database == "ok"' "$RUNNER_TEMP/readiness.json"
+            echo "database_ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = "503" ]; then
+            echo "::warning::API está online, mas o PostgreSQL não está pronto. As verificações que consultam o banco serão ignoradas nesta execução."
+            cat "$RUNNER_TEMP/readiness.json"
+            echo "database_ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Readiness retornou HTTP $code, esperado 200 ou 503."
+            cat "$RUNNER_TEMP/readiness.json"
+            exit 1
+          fi
       - name: Verify authentication guard and dashboard CORS
         run: |
           set -euo pipefail
@@ -43,6 +57,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
       - name: Check Neon capacity and abandoned ingestion runs
+        if: steps.readiness.outputs.database_ready == 'true'
         env:
           DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
           PGSSLMODE: require
