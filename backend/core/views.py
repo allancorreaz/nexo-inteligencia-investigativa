@@ -31,6 +31,7 @@ def health(request):
     })
 
 
+@api_view(["GET"])
 def health_ready(request):
     """Readiness endpoint; returns 503 when PostgreSQL is unavailable."""
     try:
