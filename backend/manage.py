@@ -2,9 +2,13 @@
 import os
 import sys
 
-if __name__ == "__main__":
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "nexo.settings")
-    from django.core.management import execute_from_command_line
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "nexo.settings")
+
+from django.core.management import execute_from_command_line
+from django.db import InterfaceError, OperationalError
+
+
+def main():
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
         execute_from_command_line(sys.argv)
@@ -15,5 +19,10 @@ if __name__ == "__main__":
                 f"WARNING: skipped {command} because the database is temporarily unavailable: {exc}",
                 file=sys.stderr,
             )
-            return
+            return 0
         raise
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
