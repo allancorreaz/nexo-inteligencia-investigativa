@@ -68,8 +68,10 @@ jobs:
       - name: Collect and verify CGU public registers (limited smoke sample)
         run: |
           if [ -n "$PORTAL_TRANSPARENCIA_API_KEY" ]; then
-            python manage.py coletar_peps_cgu --todos --max-paginas 2
-            python manage.py coletar_sancoes_cgu --tipo todos --max-paginas 2
+            python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --max-paginas 2
+            CGU_START_DATE="$(date -u -d '365 days ago' +%d/%m/%Y)"
+            CGU_END_DATE="$(date -u +%d/%m/%Y)"
+            python manage.py coletar_sancoes_cgu --tipo todos --data-inicial "$CGU_START_DATE" --data-final "$CGU_END_DATE" --max-paginas 2
             python manage.py shell -c 'from core.models import IngestionRun; names=["Portal da Transparência — Pessoas Expostas Politicamente (PEPs)","Portal da Transparência — CEIS","Portal da Transparência — CNEP","Portal da Transparência — CEAF"]; runs=[IngestionRun.objects.filter(source__name=name).latest("created_at") for name in names]; assert all(r.status=="succeeded" for r in runs), [(r.source.name,r.status,r.error_summary) for r in runs]; assert runs[0].records_seen>0, "A amostra PEP não retornou registros"; print("CGU homologação de amostra: "+", ".join(f"{r.source.name}: {r.records_seen} recebidos/{r.records_created} novos" for r in runs))'
           else
             echo "::notice::CGU não coletada: configure o secret PORTAL_TRANSPARENCIA_API_KEY no GitHub Actions."
