@@ -9,7 +9,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 ### Infraestrutura
 
-- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `8b8aea4a7f56595b09948015c4fe2e0ea26dbc60` concluiu como `live`.
+- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `5ee3e33b53f2c60a72df853a2c8aa7c4c3601da6` concluiu como `live`; `/api/health/` respondeu HTTP 200 repetidamente e não foram encontrados logs de erro da aplicação no período auditado.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
 - **Capacidade Neon:** último tamanho lógico observado: 917.389.312 bytes de 1.073.741.824 bytes (aprox. 85,4%). `core_evidence` ocupa aproximadamente 686 MB.
@@ -48,7 +48,7 @@ O status `active` indica que o conector/fonte foi habilitado tecnicamente; não 
 | CGU — CNEP | Consulta concluída, zero registros na janela de 365 dias | **Conexão/consulta validada; resultado vazio não prova ausência histórica** |
 | CGU — CEAF | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
 | TCE-RJ | Coletores e workflow existem; execução de contratos e compras diretas ainda em validação nesta etapa | **Pendente de confirmação** |
-| TSE — candidaturas | Coletor de arquivo ZIP oficial existe; ainda sem homologação de produção confirmada | **Pendente** |
+| TSE — candidaturas | Arquivo oficial de 2026 baixado; amostra limitada de 1.000 linhas está em processamento e ainda não finalizou | **Em validação** |
 | Receita Federal — QSA | Importador seletivo de ZIP oficial existe; requer arquivos oficiais e CNPJs-base escolhidos | **Pendente** |
 | CGU — servidores federais | Coletor existe; amostra de produção ainda não homologada | **Pendente** |
 
@@ -71,8 +71,8 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Sintaxe JavaScript e PowerShell validada no CI.
 - [x] `manage.py check --deploy` executado com configuração de produção no CI.
 - [x] Migrações verificadas e aplicadas em CI.
-- [x] **136 testes passaram em SQLite.**
-- [x] **136 testes passaram em PostgreSQL 16.**
+- [x] **137 testes passaram em SQLite.**
+- [x] **137 testes passaram em PostgreSQL 16.**
 - [x] Imagem Docker de produção construída.
 - [x] Compose de produção validado.
 - [x] Backup e restauração do ambiente Docker descartável testados no CI.
@@ -88,7 +88,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
   - uma execução anterior da Câmara — Cota Parlamentar: zero registros;
   - uma execução anterior de Proposições: zero registros.
 - A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
-- Os erros históricos `cursor does not exist` são compatíveis com cursores server-side do Django sobre PgBouncer em transaction pooling. Os workflows de coleta foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência, reduzindo incompatibilidade e sobreposição de cargas.
+- A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
 - Uma execução PNCP iniciada na última validação ainda estava em andamento na última consulta; não declarar seu resultado até que finalize.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 
@@ -103,9 +103,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [ ] Definir retenção de longo prazo e procedimento de recuperação testado.
 
 Último artefato de backup confirmado:
-- Nome: `nexo-postgres-backup-encrypted-49107318702`
-- Tamanho: 84.548.972 bytes
-- Digest do ZIP do artefato: `sha256:3d227d4ca7c8ec96e5c0c9aaa3fe9ed6bc440da7d6dda6597dc38254c8760fcd`
+- Nome: `nexo-postgres-backup-encrypted-49108702729`
+- Tamanho: 84.640.964 bytes
+- Digest do ZIP do artefato: `sha256:692730330bc2b642ff48a703e03102cc31ba797b2092134d989360a87d220f44`
 - Expiração: 12/01/2027
 
 ## 6. Segurança e operação
@@ -127,6 +127,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] PEPs agora consulta com filtro de função; CEIS/CNEP usam período de sanção; CEAF usa período de publicação.
 - [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
 - [x] Workflow adicional foi preparado para permitir execução manual e validação controlada de TSE e servidores federais; depende de integração e execução em `main`.
+- [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
 
