@@ -239,6 +239,8 @@ class Command(BaseCommand):
     def sanitize_ceap_record(row):
         # The official CEAP file includes personal CPF and passenger/travel fields.
         # Keep supplier identity only when it is a valid CNPJ; discard CPF and passenger data.
+        source_bytes = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        source_digest = hashlib.sha256(source_bytes).hexdigest()
         removed_fields = []
         for key in list(row):
             normalized = key.strip().lower()
@@ -248,10 +250,11 @@ class Command(BaseCommand):
             elif normalized == "txtcnpjcpf":
                 digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
                 row[key] = digits if len(digits) == 14 else ""
-                if not row[key]:
+                if digits and len(digits) != 14:
                     removed_fields.append(key)
+                if not row[key]:
                     for supplier_key in list(row):
-                        if supplier_key.strip().lower() == "txtfornecedor":
+                        if supplier_key.strip().lower() == "txtfornecedor" and row.get(supplier_key):
                             row[supplier_key] = ""
                             removed_fields.append(supplier_key)
         # Normalize the fields consumed by cross-source analysis while preserving source columns.
@@ -267,6 +270,7 @@ class Command(BaseCommand):
             row["documento_numero"] = str(row.get("numDocumento") or "").strip()
         if removed_fields:
             row["_nexo_redacted_fields"] = sorted(set(removed_fields))
+            row["_nexo_source_record_sha256"] = source_digest
         return row
 
     @classmethod
@@ -286,19 +290,56 @@ class Command(BaseCommand):
             record = metadata.get("record")
             if not isinstance(record, dict):
                 continue
+            existing_redaction = dict(metadata.get("redaction") or {})
             sanitized = cls.sanitize_ceap_record(dict(record))
             removed = sanitized.pop("_nexo_redacted_fields", [])
-            if not removed:
+            source_digest = sanitized.pop("_nexo_source_record_sha256", None)
+            canonical = json.dumps(sanitized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            sanitized_digest = hashlib.sha256(canonical).hexdigest()
+            if evidence.sha256 == sanitized_digest and not removed:
                 continue
+
+            original_digest = existing_redaction.get("source_record_sha256") or source_digest or evidence.sha256
+            duplicate = Evidence.objects.filter(source=source, sha256=sanitized_digest).exclude(pk=evidence.pk).first()
+            if duplicate is not None:
+                duplicate.relationships.add(*evidence.relationships.all())
+                duplicate.public_roles.add(*evidence.public_roles.all())
+                duplicate.alerts.add(*evidence.alerts.all())
+                evidence.entity_identifiers.update(source_evidence=duplicate)
+                evidence.primary_public_roles.update(primary_evidence=duplicate)
+                duplicate_metadata = dict(duplicate.metadata or {})
+                duplicate_metadata["redaction"] = {
+                    "removed_fields": sorted(set(
+                        (duplicate_metadata.get("redaction") or {}).get("removed_fields", []) + removed
+                    )),
+                    "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                    "source_record_sha256": original_digest,
+                    "note": "O SHA-256 da evidência representa o registro sanitizado; o hash original foi preservado aqui.",
+                }
+                duplicate.metadata = duplicate_metadata
+                duplicate.save(update_fields=["metadata"])
+                evidence.delete()
+                continue
+
             metadata["record"] = sanitized
             metadata["redaction"] = {
-                "removed_fields": removed,
+                "removed_fields": sorted(set(existing_redaction.get("removed_fields", []) + removed)),
                 "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
-                "source_record_sha256": evidence.sha256,
-                "note": "O SHA-256 original foi preservado para rastreabilidade do registro de origem.",
+                "source_record_sha256": original_digest,
+                "note": "O SHA-256 da evidência representa o registro sanitizado; o hash original foi preservado aqui.",
             }
+            archive = dict(metadata.get("_archive") or {})
+            archive.update({
+                "sha256": sanitized_digest,
+                "byte_size": len(canonical),
+                "mime_type": "application/json",
+            })
+            metadata["_archive"] = archive
             evidence.metadata = metadata
-            evidence.save(update_fields=["metadata"])
+            evidence.sha256 = sanitized_digest
+            evidence.byte_size = len(canonical)
+            evidence.storage_key = f"postgres-jsonb:{sanitized_digest}"
+            evidence.save(update_fields=["metadata", "sha256", "byte_size", "storage_key"])
 
     @staticmethod
     def hash_record(record):
@@ -311,6 +352,7 @@ class Command(BaseCommand):
         collected_at = timezone.now()
         for row in records:
             redacted_fields = row.pop("_nexo_redacted_fields", [])
+            source_record_digest = row.pop("_nexo_source_record_sha256", None)
             canonical = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
             digest = hashlib.sha256(canonical).hexdigest()
             metadata = {
@@ -321,6 +363,7 @@ class Command(BaseCommand):
                 "redaction": {
                     "removed_fields": redacted_fields,
                     "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                    "source_record_sha256": source_record_digest,
                 } if redacted_fields else None,
                 "_archive": {
                     "backend": "postgres-jsonb",
