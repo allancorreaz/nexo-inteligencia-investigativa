@@ -128,7 +128,7 @@ class ChamberBulkPrivacyTests(TestCase):
         self.assertNotIn("_nexo_redacted_fields", sanitized)
         self.assertNotIn("_nexo_source_record_sha256", sanitized)
 
-    def test_legacy_ceap_cleanup_deletes_replaced_rows_and_clears_false_redactions(self):
+    def test_legacy_ceap_cleanup_preserves_redaction_provenance(self):
         source = Source.objects.create(name="Câmara — CEAP cleanup test")
         run = IngestionRun.objects.create(
             source=source,
