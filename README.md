@@ -27,7 +27,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
 - Interface web autenticada: login/logout, dashboard, gestão de casos, perfis investigativos de entidades, grafo navegável, explorador pesquisável, alertas revisáveis e exportação de dossiês em PDF.
 - API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, cargos/vínculos públicos, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
-- Suíte com 135 testes automatizados, executada em SQLite e PostgreSQL 16 no GitHub Actions; verificações de segurança Django, build do contêiner e teste integrado de backup/restauração com recuperação de evidência.
+- Suíte com 136 testes automatizados, executada em SQLite e PostgreSQL 16 no GitHub Actions; verificações de segurança Django, build do contêiner e teste integrado de backup/restauração com recuperação de evidência.
 
 ## Inteligência investigativa
 
