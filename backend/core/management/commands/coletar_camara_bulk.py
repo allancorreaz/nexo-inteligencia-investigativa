@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from core.models import Evidence, IngestionRun, Source
@@ -281,42 +281,37 @@ class Command(BaseCommand):
 
     @staticmethod
     def cleanup_legacy_ceap_evidence(source, run):
-        # Old evidence was sanitized in-place by an earlier connector version, which
-        # marked empty personal columns as redacted. Reimporting the official CSV lets
-        # us distinguish real redactions from empty columns without rewriting 136k rows.
-        # No relationships are attached to CEAP evidence before the linking command runs.
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                DELETE FROM core_evidence AS legacy
-                USING core_evidence AS sanitized
-                WHERE legacy.source_id = %s
-                  AND sanitized.source_id = %s
-                  AND sanitized.ingestion_run_id = %s
-                  AND legacy.external_id = sanitized.external_id
-                  AND legacy.id <> sanitized.id
-                  AND legacy.ingestion_run_id IS DISTINCT FROM %s
-                """,
-                [source.pk, source.pk, run.pk, run.pk],
+        # Use Django's portable ORM so the same cleanup is exercised on SQLite in CI
+        # and PostgreSQL in production. The current import is the authoritative replacement
+        # for matching external IDs; unrelated legacy evidence is retained.
+        sanitized = Evidence.objects.filter(source=source, ingestion_run=run).exclude(
+            external_id__isnull=True
+        )
+        legacy_duplicates = (
+            Evidence.objects.filter(
+                source=source,
+                external_id__in=sanitized.values("external_id"),
             )
-            deleted = cursor.rowcount
-            cursor.execute(
-                """
-                UPDATE core_evidence AS legacy
-                SET metadata = legacy.metadata - 'redaction'
-                WHERE legacy.source_id = %s
-                  AND legacy.metadata ? 'redaction'
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM core_evidence AS sanitized
-                      WHERE sanitized.source_id = legacy.source_id
-                        AND sanitized.external_id = legacy.external_id
-                        AND sanitized.ingestion_run_id = %s
-                  )
-                """,
-                [source.pk, run.pk],
-            )
-            cleared = cursor.rowcount
+            .exclude(ingestion_run=run)
+            .exclude(external_id__isnull=True)
+        )
+        deleted, _ = legacy_duplicates.delete()
+
+        # Earlier code marked empty personal columns as redacted. Remove only those
+        # stale markers where the current official import has no matching record.
+        stale_redactions = (
+            Evidence.objects.filter(source=source, metadata__has_key="redaction")
+            .exclude(external_id__in=sanitized.values("external_id"))
+        )
+        cleared = 0
+        for evidence in stale_redactions.only("id", "metadata").iterator(chunk_size=500):
+            metadata = dict(evidence.metadata or {})
+            if "redaction" not in metadata:
+                continue
+            metadata.pop("redaction", None)
+            evidence.metadata = metadata
+            evidence.save(update_fields=["metadata"])
+            cleared += 1
         return deleted, cleared
 
     @classmethod
