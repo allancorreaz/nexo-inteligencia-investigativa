@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nexo-live-public-source-collection
+  group: nexo-public-source-collections
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
       DB_SSLMODE: require
