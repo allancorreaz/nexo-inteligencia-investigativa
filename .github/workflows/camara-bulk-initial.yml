@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nexo-camara-bulk-collection
+  group: nexo-public-source-collections
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
       DB_SSLMODE: require
       NEXO_DEBUG: "0"
