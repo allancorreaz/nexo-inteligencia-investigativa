@@ -122,8 +122,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [ ] Validar login real, CORS/preflight e CSRF com o navegador do frontend.
 - [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; build concluído e deploy em validação. Não considerar homologado até confirmar `/api/health/` e login após a troca.
 - [ ] Validar sessão, cookies, CSRF, CORS e permissões com navegador autenticado.
-- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos. A sintaxe YAML passou na validação do CI; primeira execução agendada ainda pendente.
-- [ ] Confirmar que o primeiro ciclo do monitor termina com acesso ao secret Neon e ao `psql`; alertas são emitidos como warning/error no GitHub Actions.
+- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
+- [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
+- [x] O monitor registrou 861 MiB / 1.024 MiB, com alerta preventivo acima de 80%, e uma ingestão `running` há mais de 45 min (zero acima de 90 min).
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
 ## 7. Automação e mudanças desta entrega
