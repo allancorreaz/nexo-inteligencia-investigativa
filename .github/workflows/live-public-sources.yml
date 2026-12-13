@@ -65,18 +65,15 @@ jobs:
       - name: Verify IBGE live collection
         run: |
           python manage.py shell -c 'from core.models import State, Municipality, IngestionRun; assert State.objects.count() == 27, f"UFs: {State.objects.count()}"; assert Municipality.objects.count() >= 5000, f"Municípios: {Municipality.objects.count()}"; run=IngestionRun.objects.filter(source__name="IBGE — Divisão territorial brasileira").latest("created_at"); assert run.status == "succeeded" and run.records_seen >= 5027, f"Execução IBGE inválida: {run.status}, {run.records_seen}"; print(f"IBGE persistido: {State.objects.count()} UFs, {Municipality.objects.count()} municípios, {run.records_created} novas evidências")'
-      - name: Collect CGU public registers (limited smoke sample)
-        if: ${{ env.PORTAL_TRANSPARENCIA_API_KEY != '' }}
+      - name: Collect and verify CGU public registers (limited smoke sample)
         run: |
-          python manage.py coletar_peps_cgu --todos --max-paginas 2
-          python manage.py coletar_sancoes_cgu --tipo todos --max-paginas 2
-      - name: Verify CGU live collection
-        if: ${{ env.PORTAL_TRANSPARENCIA_API_KEY != '' }}
-        run: |
-          python manage.py shell -c 'from core.models import IngestionRun; names=["Portal da Transparência — Pessoas Expostas Politicamente (PEPs)","Portal da Transparência — CEIS","Portal da Transparência — CNEP","Portal da Transparência — CEAF"]; runs=[IngestionRun.objects.filter(source__name=name).latest("created_at") for name in names]; assert all(r.status=="succeeded" for r in runs), [(r.source.name,r.status,r.error_summary) for r in runs]; assert runs[0].records_seen>0, "A amostra PEP não retornou registros"; print("CGU homologação de amostra: "+", ".join(f"{r.source.name}: {r.records_seen} recebidos/{r.records_created} novos" for r in runs))'
-      - name: Report CGU secret not configured
-        if: ${{ env.PORTAL_TRANSPARENCIA_API_KEY == '' }}
-        run: echo "::notice::CGU não coletada: configure o secret PORTAL_TRANSPARENCIA_API_KEY no GitHub Actions para habilitar a amostra."
+          if [ -n "$PORTAL_TRANSPARENCIA_API_KEY" ]; then
+            python manage.py coletar_peps_cgu --todos --max-paginas 2
+            python manage.py coletar_sancoes_cgu --tipo todos --max-paginas 2
+            python manage.py shell -c 'from core.models import IngestionRun; names=["Portal da Transparência — Pessoas Expostas Politicamente (PEPs)","Portal da Transparência — CEIS","Portal da Transparência — CNEP","Portal da Transparência — CEAF"]; runs=[IngestionRun.objects.filter(source__name=name).latest("created_at") for name in names]; assert all(r.status=="succeeded" for r in runs), [(r.source.name,r.status,r.error_summary) for r in runs]; assert runs[0].records_seen>0, "A amostra PEP não retornou registros"; print("CGU homologação de amostra: "+", ".join(f"{r.source.name}: {r.records_seen} recebidos/{r.records_created} novos" for r in runs))'
+          else
+            echo "::notice::CGU não coletada: configure o secret PORTAL_TRANSPARENCIA_API_KEY no GitHub Actions."
+          fi
       - name: Collect real PNCP contract data (rolling 90-day window)
         run: |
           START_DATE="$(date -u -d '90 days ago' +%Y%m%d)"
