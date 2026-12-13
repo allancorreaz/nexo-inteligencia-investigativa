@@ -144,6 +144,14 @@ class Command(BaseCommand):
                 "expected_frequency": "Atualização diária",
             },
         )
+        # Keep the catalog accurate when a source already existed in preparation.
+        changed = []
+        for field, value in (("description", description), ("base_url", base_url), ("access_method", access_method)):
+            if getattr(source, field) != value:
+                setattr(source, field, value)
+                changed.append(field)
+        if changed:
+            source.save(update_fields=changed + ["updated_at"])
         return source
 
     @staticmethod
@@ -221,9 +229,26 @@ class Command(BaseCommand):
                 with archive.open(csv_names[0]) as raw:
                     text = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
                     reader = csv.DictReader(text, delimiter=";")
-                    return [dict(row) for row in reader]
+                    return [cls.sanitize_ceap_record(dict(row)) for row in reader]
         finally:
             path.unlink(missing_ok=True)
+
+    @staticmethod
+    def sanitize_ceap_record(row):
+        # The official CEAP file includes personal CPF and passenger/travel fields.
+        # Keep supplier identity only when it is a valid CNPJ; discard CPF and passenger data.
+        for key in list(row):
+            normalized = key.strip().lower()
+            if normalized in {"cpf", "txtpassageiro", "txttrecho"}:
+                row.pop(key, None)
+            elif normalized == "txtcnpjcpf":
+                digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
+                row[key] = digits if len(digits) == 14 else ""
+                if not row[key]:
+                    for supplier_key in list(row):
+                        if supplier_key.strip().lower() == "txtfornecedor":
+                            row[supplier_key] = ""
+        return row
 
     @classmethod
     def read_csv_url(cls, url):
