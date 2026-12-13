@@ -21,7 +21,6 @@ jobs:
     concurrency:
       group: nexo-public-source-collections
       cancel-in-progress: false
-    timeout-minutes: 30
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
