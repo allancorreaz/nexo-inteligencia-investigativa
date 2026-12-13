@@ -167,9 +167,15 @@ class Command(BaseCommand):
             run.save(update_fields=[
                 "status", "records_seen", "records_created", "finished_at",
             ])
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            if seen > 0:
+                source.last_success_at = timezone.now()
+                source.status = Source.Status.ACTIVE
+                source.save(update_fields=["last_success_at", "status"])
+            elif source.last_success_at is None:
+                # A successful HTTP response with zero rows is not a positive
+                # validation of the source connector.
+                source.status = Source.Status.PREPARATION
+                source.save(update_fields=["status"])
             self.stdout.write(self.style.SUCCESS(
                 f"Servidores federais: registros consultados {seen}; novas evidências {created}; "
                 f"órgãos processados {len(organizations)}."
