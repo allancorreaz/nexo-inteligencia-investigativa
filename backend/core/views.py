@@ -110,7 +110,7 @@ class IngestionRunViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class EvidenceViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Evidence.objects.select_related("source", "ingestion_run").all()
+    queryset = Evidence.objects.select_related("source", "ingestion_run").defer("metadata").all()
     serializer_class = EvidenceSerializer
     filter_backends = [SearchFilter]
     search_fields = ["external_id", "sha256", "source__name"]
