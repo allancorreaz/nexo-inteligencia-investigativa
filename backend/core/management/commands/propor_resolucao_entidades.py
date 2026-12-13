@@ -60,18 +60,27 @@ class Command(BaseCommand):
         ).filter(identifier_type__in=[selected_type] if selected_type else SUPPORTED_TYPES)
 
         groups = defaultdict(dict)
-        for identifier in identifiers.iterator():
-            normalized = self.normalize(identifier.identifier_type, identifier.value)
-            if not normalized:
-                continue
-            if identifier.identifier_type == EntityIdentifier.Type.CNPJ:
-                issuer_key = "CNPJ — correspondência entre fontes"
-            else:
-                issuer_key = identifier.issuer.strip()
-                if not issuer_key:
+        last_pk = None
+        while True:
+            batch_query = identifiers
+            if last_pk is not None:
+                batch_query = batch_query.filter(pk__gt=last_pk)
+            batch = list(batch_query.order_by("pk")[:500])
+            if not batch:
+                break
+            for identifier in batch:
+                normalized = self.normalize(identifier.identifier_type, identifier.value)
+                if not normalized:
                     continue
-            key = (identifier.identifier_type, issuer_key, normalized, identifier.entity.entity_type)
-            groups[key].setdefault(identifier.entity_id, identifier)
+                if identifier.identifier_type == EntityIdentifier.Type.CNPJ:
+                    issuer_key = "CNPJ — correspondência entre fontes"
+                else:
+                    issuer_key = identifier.issuer.strip()
+                    if not issuer_key:
+                        continue
+                key = (identifier.identifier_type, issuer_key, normalized, identifier.entity.entity_type)
+                groups[key].setdefault(identifier.entity_id, identifier)
+            last_pk = batch[-1].pk
 
         created = 0
         existing = 0
