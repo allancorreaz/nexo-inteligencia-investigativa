@@ -15,13 +15,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: nexo-public-source-collections
-  cancel-in-progress: false
-
 jobs:
   collect-open-sources:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-additional-sources')) || (github.event_name == 'schedule' && vars.NEXO_COLLECTIONS_ENABLED == 'true')
+    concurrency:
+      group: nexo-public-source-collections
+      cancel-in-progress: false
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
