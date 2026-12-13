@@ -1,3 +1,4 @@
+# Manual/automatic source collection workflow; push-triggered validation.
 name: NEXO live public-source collections
 
 on:
