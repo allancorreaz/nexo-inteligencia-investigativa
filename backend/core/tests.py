@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import IntegrityError, transaction
 from django.db.utils import OperationalError
 from django.contrib.auth import get_user_model
@@ -1107,6 +1109,61 @@ class EntityResolutionCandidateTests(TestCase):
     def test_command_dry_run_does_not_persist_candidates(self):
         EntityResolutionCommand().handle(tipo=None, max_pares=0, dry_run=True)
         self.assertEqual(EntityResolutionCandidate.objects.count(), 0)
+
+    def test_keyset_pagination_keeps_match_across_batch_boundary(self):
+        EntityIdentifier.objects.all().delete()
+        identifiers = [
+            EntityIdentifier(
+                id=uuid.UUID(int=1),
+                entity=self.company_a,
+                identifier_type=EntityIdentifier.Type.CNPJ,
+                value="12345678000190",
+                issuer="PNCP",
+                source_evidence=self.evidence_a,
+            )
+        ]
+        filler_entities = [
+            Entity(entity_type=Entity.Type.COMPANY, name=f"Paginated filler {index:04d}")
+            for index in range(501)
+        ]
+        Entity.objects.bulk_create(filler_entities)
+        identifiers.extend(
+            EntityIdentifier(
+                id=uuid.UUID(int=index + 2),
+                entity=entity,
+                identifier_type=EntityIdentifier.Type.CNPJ,
+                value=f"{index + 1:014d}",
+                issuer="test",
+                source_evidence=self.evidence_a,
+            )
+            for index, entity in enumerate(filler_entities)
+        )
+        identifiers.append(
+            EntityIdentifier(
+                id=uuid.UUID(int=503),
+                entity=self.company_b,
+                identifier_type=EntityIdentifier.Type.CNPJ,
+                value="12345678000190",
+                issuer="CGU",
+                source_evidence=self.evidence_b,
+            )
+        )
+        EntityIdentifier.objects.bulk_create(identifiers)
+
+        EntityResolutionCommand().handle(tipo="cnpj", max_pares=0, dry_run=False)
+
+        self.assertTrue(
+            EntityResolutionCandidate.objects.filter(
+                entity_a=self.company_a,
+                entity_b=self.company_b,
+                identifier_value="12345678000190",
+            ).exists()
+            or EntityResolutionCandidate.objects.filter(
+                entity_a=self.company_b,
+                entity_b=self.company_a,
+                identifier_value="12345678000190",
+            ).exists()
+        )
 
     def test_review_requires_admin_and_justification_and_is_audited(self):
         candidate = EntityResolutionCandidate.objects.create(
