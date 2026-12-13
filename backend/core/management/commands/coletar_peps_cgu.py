@@ -201,7 +201,11 @@ class Command(BaseCommand):
                 raise CommandError(
                     "CGU limitou a taxa de requisições (HTTP 429); aguarde antes de tentar novamente."
                 ) from exc
-            raise CommandError(f"CGU respondeu HTTP {exc.code}.") from exc
+            detail = exc.read().decode("utf-8", errors="replace").strip()[:500]
+            message = f"CGU respondeu HTTP {exc.code}"
+            if detail:
+                message += f": {detail}"
+            raise CommandError(message) from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             raise CommandError(f"Falha de conexão com a CGU: {exc}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
