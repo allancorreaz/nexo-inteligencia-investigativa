@@ -27,7 +27,7 @@ class FirstAdminSetupView(APIView):
             return Response({"detail": "Usuário ou e-mail excede o tamanho permitido."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            payload = signing.loads(token, salt="nexo-first-admin-setup", max_age=900)
+            payload = signing.loads(token, salt="nexo-first-admin-setup", max_age=3600)
         except signing.SignatureExpired:
             return Response({"detail": "O link expirou. Reinicie o serviço para emitir outro link."}, status=status.HTTP_410_GONE)
         except signing.BadSignature:
