@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.db.utils import OperationalError
 from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
+from django.core import signing
 from django.test import TestCase
 from django.utils import timezone
 from unittest.mock import patch
@@ -1150,3 +1151,50 @@ class EntityResolutionCandidateTests(TestCase):
 
     def test_resolution_queue_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/entity-resolution-candidates/").status_code, 401)
+
+
+class FirstAdminSetupTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.token = signing.dumps(
+            {"purpose": "nexo-first-admin"},
+            salt="nexo-first-admin-setup",
+        )
+
+    def test_valid_one_time_token_creates_first_superuser_and_api_token(self):
+        response = self.client.post("/api/auth/first-admin/", {
+            "token": self.token,
+            "username": "initial-admin",
+            "email": "owner@example.com",
+            "password": "Nexo!TestPass-2026-Strong-98",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        user = get_user_model().objects.get(username="initial-admin")
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.is_staff)
+        self.assertTrue(Token.objects.filter(user=user, key=response.data["token"]).exists())
+
+    def test_setup_is_disabled_after_first_superuser_exists(self):
+        get_user_model().objects.create_superuser(
+            username="existing-admin",
+            email="existing@example.com",
+            password="Existing!AdminPass-2026-98",
+        )
+        response = self.client.post("/api/auth/first-admin/", {
+            "token": self.token,
+            "username": "second-admin",
+            "email": "second@example.com",
+            "password": "Nexo!TestPass-2026-Strong-98",
+        }, format="json")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(get_user_model().objects.filter(is_superuser=True).count(), 1)
+
+    def test_invalid_setup_token_is_rejected(self):
+        response = self.client.post("/api/auth/first-admin/", {
+            "token": "invalid-token",
+            "username": "initial-admin",
+            "email": "owner@example.com",
+            "password": "Nexo!TestPass-2026-Strong-98",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(get_user_model().objects.filter(is_superuser=True).exists())

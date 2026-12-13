@@ -7,6 +7,7 @@ from .case_report_views import investigation_case_report
 from .evidence_views import download_evidence_archive
 from .entity_profile_views import entity_profile
 from .graph_views import entity_graph
+from .first_admin_views import FirstAdminSetupView
 from .views import (
     AlertReviewEventViewSet,
     CaseEventViewSet,
@@ -48,6 +49,7 @@ router.register("evidence", EvidenceViewSet, basename="evidence")
 urlpatterns = [
     path("health/", health, name="health"),
     path("auth/token/", obtain_auth_token, name="api-token-auth"),
+    path("auth/first-admin/", FirstAdminSetupView.as_view(), name="api-first-admin-setup"),
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
