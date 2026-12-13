@@ -72,11 +72,26 @@ async function checkApiHealth() {
     const response = await fetch(`${API_BASE}/health/`, { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const health = await response.json();
-    const connected = health.application === "NEXO" && health.status === "ok" && health.database === "ok";
-    apiStatus.textContent = connected ? "API e banco conectados" : "API com degradação";
-    apiStatus.dataset.state = connected ? "online" : "warning";
-    apiStatus.title = "API: " + health.status + " · Banco: " + health.database;
-    return connected;
+    if (health.application !== "NEXO" || health.status !== "ok") {
+      throw new Error("Resposta de liveness inválida");
+    }
+
+    try {
+      const readyResponse = await fetch(`${API_BASE}/health/ready/`, { headers: { Accept: "application/json" } });
+      const readiness = await readyResponse.json().catch(() => ({}));
+      const ready = readyResponse.ok && readiness.status === "ok" && readiness.database === "ok";
+      apiStatus.textContent = ready ? "API e banco conectados" : "API online · banco indisponível";
+      apiStatus.dataset.state = ready ? "online" : "warning";
+      apiStatus.title = ready
+        ? "API e PostgreSQL disponíveis"
+        : `API: online · Banco: ${readiness.database || "indisponível"}`;
+      return ready;
+    } catch {
+      apiStatus.textContent = "API online · banco não verificado";
+      apiStatus.dataset.state = "warning";
+      apiStatus.title = "A API respondeu, mas não foi possível verificar a prontidão do banco.";
+      return false;
+    }
   } catch {
     apiStatus.textContent = "API indisponível";
     apiStatus.dataset.state = "offline";
