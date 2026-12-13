@@ -2,6 +2,12 @@ name: NEXO additional official open sources
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/additional-open-sources.yml"
+      - "backend/core/management/commands/coletar_candidaturas_tse.py"
+      - "backend/core/management/commands/coletar_servidores_federais.py"
   schedule:
     - cron: "17 7 1 * *"
 
@@ -10,7 +16,7 @@ permissions:
 
 jobs:
   collect-open-sources:
-    if: vars.NEXO_COLLECTIONS_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-additional-sources')) || (github.event_name == 'schedule' && vars.NEXO_COLLECTIONS_ENABLED == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,6 +28,7 @@ jobs:
       NEXO_DEBUG: "0"
       NEXO_SECRET_KEY: "github-actions-ephemeral-collection-key-not-for-production"
       NEXO_ALLOWED_HOSTS: "localhost"
+      PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate persistent database credentials
@@ -41,15 +48,13 @@ jobs:
         run: |
           python manage.py migrate --noinput
           python manage.py registrar_fontes_publicas
-      - name: Collect TSE 2026 candidacies
-        continue-on-error: true
-        run: python manage.py coletar_candidaturas_tse --ano 2026 --timeout 300
+      - name: Collect TSE 2026 candidacies (limited validation sample)
+        run: python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 1000 --timeout 300
       - name: Verify TSE candidacy ingestion
-        continue-on-error: true
         run: |
           python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; s=Source.objects.get(name="TSE — Dados Abertos de Candidaturas"); r=IngestionRun.objects.filter(source=s).latest("created_at"); assert r.status=="succeeded" and r.records_seen>0 and Evidence.objects.filter(ingestion_run=r).exists(), f"TSE candidaturas falhou: {r.error_summary}"; print(f"TSE candidaturas: {r.records_seen} registros, {r.records_created} evidências")'
-      - name: Collect TCE-RJ contracts for Itaguaí
-        run: python manage.py coletar_tcerj --endpoint contratos_estado --inicio 0 --limite-pagina 500 --max-paginas 10
-      - name: Verify TCE-RJ ingestion
+      - name: Collect federal public servants (limited sample)
+        run: python manage.py coletar_servidores_federais --todos-orgaos --limite-orgaos 10 --max-paginas 1 --limite-registros 100 --timeout 60
+      - name: Verify federal public servants ingestion
         run: |
-          python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; s=Source.objects.get(name="TCE-RJ — API de Dados Abertos"); r=IngestionRun.objects.filter(source=s).latest("created_at"); assert r.status=="succeeded" and r.records_seen>0 and Evidence.objects.filter(ingestion_run=r).exists(), f"TCE-RJ falhou: {r.error_summary}"; print(f"TCE-RJ: {r.records_seen} registros, {r.records_created} evidências")'
+          python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; s=Source.objects.get(name="Portal da Transparência — Servidores do Poder Executivo Federal"); r=IngestionRun.objects.filter(source=s).latest("created_at"); assert r.status=="succeeded" and Evidence.objects.filter(ingestion_run=r).exists(), f"Servidores federais falhou: {r.error_summary}"; print(f"Servidores federais: {r.records_seen} registros, {r.records_created} evidências")'
