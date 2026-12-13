@@ -294,6 +294,10 @@ class Command(BaseCommand):
             batch = list(batch_query.order_by("pk")[:500])
             if not batch:
                 break
+
+            pending_updates = []
+            pending_by_digest = {}
+            pending_ids = set()
             for evidence in batch:
                 metadata = dict(evidence.metadata or {})
                 record = metadata.get("record")
@@ -310,6 +314,8 @@ class Command(BaseCommand):
 
                 original_digest = existing_redaction.get("source_record_sha256") or source_digest or evidence.sha256
                 duplicate = Evidence.objects.filter(source=source, sha256=sanitized_digest).exclude(pk=evidence.pk).first()
+                if duplicate is None:
+                    duplicate = pending_by_digest.get(sanitized_digest)
                 if duplicate is not None:
                     duplicate.relationships.add(*evidence.relationships.all())
                     duplicate.public_roles.add(*evidence.public_roles.all())
@@ -326,7 +332,8 @@ class Command(BaseCommand):
                         "note": "O SHA-256 da evidência representa o registro sanitizado; o hash original foi preservado aqui.",
                     }
                     duplicate.metadata = duplicate_metadata
-                    duplicate.save(update_fields=["metadata"])
+                    if duplicate.pk not in pending_ids:
+                        duplicate.save(update_fields=["metadata"])
                     evidence.delete()
                     continue
 
@@ -348,7 +355,16 @@ class Command(BaseCommand):
                 evidence.sha256 = sanitized_digest
                 evidence.byte_size = len(canonical)
                 evidence.storage_key = f"postgres-jsonb:{sanitized_digest}"
-                evidence.save(update_fields=["metadata", "sha256", "byte_size", "storage_key"])
+                pending_updates.append(evidence)
+                pending_by_digest[sanitized_digest] = evidence
+                pending_ids.add(evidence.pk)
+
+            if pending_updates:
+                Evidence.objects.bulk_update(
+                    pending_updates,
+                    ["metadata", "sha256", "byte_size", "storage_key"],
+                    batch_size=500,
+                )
             last_pk = batch[-1].pk
 
     @staticmethod
