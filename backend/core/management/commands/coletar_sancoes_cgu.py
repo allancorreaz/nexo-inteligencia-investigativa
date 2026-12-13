@@ -179,7 +179,11 @@ class Command(BaseCommand):
                 raise CommandError("A API recusou a chave PORTAL_TRANSPARENCIA_API_KEY.") from exc
             if exc.code == 429:
                 raise CommandError("Limite da API atingido (HTTP 429); aguarde antes de repetir.") from exc
-            raise CommandError(f"Portal da Transparência respondeu HTTP {exc.code}.") from exc
+            detail = exc.read().decode("utf-8", errors="replace").strip()[:500]
+            message = f"Portal da Transparência respondeu HTTP {exc.code}"
+            if detail:
+                message += f": {detail}"
+            raise CommandError(message) from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise CommandError(f"Falha de comunicação com o Portal da Transparência: {exc}") from exc
 
