@@ -9,10 +9,10 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 ### Infraestrutura
 
-- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `80ff67e3086335fbee40ac86dda91ddec32a2cc9` concluiu como `live`; migrations sem pendências, bootstrap preservou o administrador existente e `/api/health/` respondeu HTTP 200 na nova instância. O deploy seguinte, apenas com teste automatizado, está na fila.
+- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do código de segurança e do coletor TCE concluiu como `live`; a instância respondeu HTTP 200 antes da suspensão do Neon. A API fica sem acesso funcional ao banco enquanto o compute Neon estiver suspenso por egress.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
-- **Capacidade Neon:** consulta direta mais recente: 906.706.944 bytes (865 MiB; 84,4% de 1 GiB). A tabela `core_evidence` ocupa aproximadamente 812 MiB. O limite está próximo; evitar novas coletas volumosas até planejar armazenamento externo ou ampliação de capacidade.
+- **Capacidade Neon:** último estado de gerenciamento antes da suspensão: branch lógico 930.283.520 bytes (aprox. 887 MiB; 86,6% de 1 GiB). A tabela `core_evidence` ocupa aproximadamente 812 MiB. **A causa da suspensão não foi storage:** o projeto consumiu 8.595.334.143 bytes de rede pública, acima dos 5 GB mensais do Free.
 - **Armazenamento de evidências:** os payloads canônicos são persistidos em JSONB no PostgreSQL, com SHA-256. Isso é durável, mas pressiona a cota do banco. Neon Object Storage não está disponível na região atual; armazenamento externo compatível com S3 (por exemplo, R2) ou migração regional precisa ser planejado antes de ampliar muito o volume.
 - **Regiões diferentes:** API Render em Oregon e banco Neon em São Paulo; a latência inter-regional deve ser medida antes de escalar.
 - **Execução de coletas:** GitHub Actions; não há worker, fila ou Redis/Key Value provisionado no Render.
@@ -106,9 +106,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [ ] Definir retenção de longo prazo e procedimento de recuperação testado.
 
 Último artefato de backup confirmado:
-- Nome: `nexo-postgres-backup-encrypted-49114499020`
-- Tamanho: 84.727.645 bytes; SHA-256: `c3c0020ca90987ccd1a5e7ffc53152ca55c6721dab970fa869b8dac0f3d4fcfe`; expira em 12/01/2027.
-- Execução de produção do backup: `49114499020` concluída com sucesso.
+- Nome: `nexo-postgres-backup-encrypted-49115863027`
+- Tamanho: 85.056.025 bytes; SHA-256: `87d1d3502e255070cf06a39a873958993bc28f0dc76318ed0ba09c0a48641a47`; expira em 12/01/2027.
+- Execução de produção do backup: `49115863027` concluída com sucesso antes da suspensão do compute.
 - Tamanho: 84.640.964 bytes
 - Digest do ZIP do artefato: `sha256:692730330bc2b642ff48a703e03102cc31ba797b2092134d989360a87d220f44`
 - Expiração: 12/01/2027
@@ -125,9 +125,10 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Monitor automatizado confirmou API sem token = HTTP 401 e preflight CORS do dashboard aprovado.
 - [ ] Validar login real, sessão, cookies e CSRF no navegador autenticado.
 - [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, HSTS, cookie CSRF `Secure`, headers de segurança, tamanho lógico do banco, ingestões abandonadas e workflows operacionais com mais de 45 minutos de aviso, 90 minutos de falha (180 para o lote de grafo); agenda a cada 30 minutos e executa após mudanças no próprio workflow.
-- [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
-- [x] Segunda execução `49114718319` também validou HSTS de um ano, cookie CSRF `Secure`, `X-Content-Type-Options: nosniff` e `X-Frame-Options: DENY`; DB 862 MiB / 1.024 MiB e uma ingestão antiga em `running` antes de sua reconciliação/cancelamento.
-- [x] Execução `49115262909` validou o monitor de workflows: identificou a manutenção do grafo com 65 minutos e emitiu warning, sem falha, pois ainda não atingiu 90 minutos.
+- [x] Primeira execução real `49114363898` confirmou health 200/database ok; API sem token = 401; preflight CORS do dashboard aprovado; conexão Neon/`psql` funcionou.
+- [x] Segunda execução `49114718319` validou HSTS de um ano, cookie CSRF `Secure`, `X-Content-Type-Options: nosniff` e `X-Frame-Options: DENY`.
+- [x] Execução `49115262909` validou alerta para workflow longo do grafo.
+- [x] Monitor agora roda diariamente (não a cada 30 min) enquanto o Neon estiver suspenso; será retomado automaticamente após o reset/reativação.
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
 ## 7. Automação e mudanças desta entrega
@@ -143,7 +144,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] O coletor TCE-RJ também mantém a fonte em `preparation` até receber uma amostra positiva; dois testes cobrem resposta vazia e positiva.
 - [x] Suíte completa passou em SQLite e PostgreSQL: 142 testes (`49115863099`), incluindo idempotência do vínculo em lote e recusa de CNPJ ambíguo sem fusão automática.
 - [x] Auditoria de identificadores encontrou 3.771 grupos duplicados por CNPJ e 2.076 por identificador oficial (5.847 pares); todos os grupos analisados têm mesmo tipo e nome, sem conflitos. Nenhuma entidade foi mesclada automaticamente.
-- [ ] Workflow `49116128193` foi criado para gerar candidatos de resolução humana (CNPJ e identificador oficial); aguarda a fila de coleta liberar.
+- [ ] Workflow de candidatos de resolução humana (CNPJ e identificador oficial) foi criado; aguarda a fila de coleta liberar.
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
