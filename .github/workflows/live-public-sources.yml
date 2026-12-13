@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   live-public-sources:
-    if: vars.NEXO_COLLECTIONS_ENABLED == 'true'
+    if: vars.NEXO_COLLECTIONS_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
