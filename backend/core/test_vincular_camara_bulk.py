@@ -18,6 +18,50 @@ class ChamberBulkLinkingTests(TestCase):
             metadata={"record": record},
         )
 
+
+    def test_skips_ambiguous_cnpj_without_arbitrarily_merging_entities(self):
+        deputies = Source.objects.create(name="Câmara dos Deputados — Parlamentares e mandatos")
+        ceap = Source.objects.create(name="Câmara dos Deputados — Cota Parlamentar")
+        self.create_evidence(deputies, "deputy-2002", {
+            "id": 2002,
+            "nome": "Deputada de Teste",
+            "siglaPartido": "XYZ",
+            "siglaUf": "RJ",
+            "idLegislatura": 57,
+        })
+        expense_evidence = self.create_evidence(ceap, "expense-ambiguous", {
+            "ideCadastro": "2002",
+            "txtcnpjcpf": "12345678000190",
+            "txtfornecedor": "Empresa Duplicada Ltda.",
+        })
+        for suffix in ("A", "B"):
+            entity = Entity.objects.create(
+                entity_type=Entity.Type.COMPANY,
+                name="Empresa Duplicada Ltda.",
+            )
+            EntityIdentifier.objects.create(
+                entity=entity,
+                identifier_type=EntityIdentifier.Type.CNPJ,
+                value="12345678000190",
+                issuer=f"Fonte {suffix}",
+                source_evidence=expense_evidence,
+            )
+
+        call_command("vincular_camara_bulk")
+
+        self.assertEqual(
+            Entity.objects.filter(
+                entity_type=Entity.Type.COMPANY,
+                name="Empresa Duplicada Ltda.",
+            ).count(),
+            2,
+        )
+        self.assertFalse(
+            Relationship.objects.filter(
+                relationship_type="despesa_parlamentar_com",
+            ).exists()
+        )
+
     def test_links_deputy_to_company_and_is_idempotent(self):
         deputies = Source.objects.create(name="Câmara dos Deputados — Parlamentares e mandatos")
         ceap = Source.objects.create(name="Câmara dos Deputados — Cota Parlamentar")
