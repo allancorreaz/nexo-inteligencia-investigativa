@@ -43,7 +43,7 @@ def health_ready(request):
             "application": "NEXO",
             "status": "degraded",
             "database": "unavailable",
-            "error": str(exc),
+            "detail": "Database connection unavailable",
             "timestamp": timezone.now().isoformat(),
         }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     return Response({
