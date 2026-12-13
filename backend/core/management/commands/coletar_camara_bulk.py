@@ -1,0 +1,297 @@
+import csv
+import hashlib
+import io
+import json
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from core.models import Evidence, IngestionRun, Source
+
+
+CONNECTOR_VERSION = "0.2.0"
+API_BASE = "https://dadosabertos.camara.leg.br/api/v2"
+DEPUTIES_SOURCE = "Câmara dos Deputados — Parlamentares e mandatos"
+CEAP_SOURCE = "Câmara dos Deputados — Cota Parlamentar"
+PROPOSITIONS_SOURCE = "Câmara dos Deputados — Proposições"
+
+
+class Command(BaseCommand):
+    help = "Importa dados oficiais da Câmara usando arquivos de distribuição em lote."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--ano", type=int, default=2026)
+        parser.add_argument("--min-deputados", type=int, default=400)
+        parser.add_argument("--delay", type=float, default=1.0)
+
+    def handle(self, *args, **options):
+        year = options["ano"]
+        minimum = options["min_deputados"]
+        delay = options["delay"]
+        if year < 2008 or year > timezone.now().year:
+            raise CommandError("--ano fora do intervalo disponível para a Cota Parlamentar.")
+        if minimum < 400 or minimum > 600:
+            raise CommandError("--min-deputados deve ficar entre 400 e 600.")
+        if delay < 0.5:
+            raise CommandError("O intervalo entre chamadas deve ser de pelo menos 0,5 segundo.")
+
+        deputies_source = self.get_source(
+            DEPUTIES_SOURCE,
+            "Dados oficiais de deputados federais atualmente em exercício.",
+            "https://dadosabertos.camara.leg.br",
+            "api",
+        )
+        ceap_source = self.get_source(
+            CEAP_SOURCE,
+            "Despesas documentadas da Cota para Exercício da Atividade Parlamentar.",
+            "https://www.camara.leg.br/transparencia/gastos-parlamentares",
+            "bulk_download",
+        )
+        propositions_source = self.get_source(
+            PROPOSITIONS_SOURCE,
+            "Proposições legislativas da Câmara, por ano de apresentação.",
+            "https://dadosabertos.camara.leg.br",
+            "bulk_download",
+        )
+
+        runs = {
+            "deputies": self.start_run(deputies_source),
+            "ceap": self.start_run(ceap_source),
+            "propositions": self.start_run(propositions_source),
+        }
+
+        try:
+            deputies = self.fetch_current_deputies(delay)
+            if len(deputies) < minimum:
+                raise CommandError(
+                    f"A API retornou {len(deputies)} deputados; mínimo exigido: {minimum}. "
+                    "A fonte não será marcada como ativa."
+                )
+            self.persist_records(
+                deputies_source,
+                runs["deputies"],
+                deputies,
+                lambda row: f"CD-DEPUTADO-{row.get('id')}",
+                "https://dadosabertos.camara.leg.br/api/v2/deputados",
+                "deputy",
+            )
+            self.finish_run(runs["deputies"], len(deputies), deputies_source)
+
+            ceap_url = f"https://www.camara.leg.br/cotas/Ano-{year}.csv.zip"
+            ceap_rows = self.read_zip_csv(ceap_url)
+            if not ceap_rows:
+                raise CommandError(f"O arquivo CEAP de {year} veio vazio.")
+            self.persist_records(
+                ceap_source,
+                runs["ceap"],
+                ceap_rows,
+                lambda row: f"CD-CEAP-{row.get('ideDocumento') or self.hash_record(row)}",
+                ceap_url,
+                "ceap",
+            )
+            self.finish_run(runs["ceap"], len(ceap_rows), ceap_source)
+
+            propositions_url = (
+                f"https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/"
+                f"proposicoes-{year}.csv"
+            )
+            proposition_rows = self.read_csv_url(propositions_url)
+            if not proposition_rows:
+                raise CommandError(f"O arquivo de proposições de {year} veio vazio.")
+            self.persist_records(
+                propositions_source,
+                runs["propositions"],
+                proposition_rows,
+                lambda row: f"CD-PROPOSICAO-{row.get('id') or self.hash_record(row)}",
+                propositions_url,
+                "proposition",
+            )
+            self.finish_run(runs["propositions"], len(proposition_rows), propositions_source)
+
+            self.stdout.write(self.style.SUCCESS(
+                f"Câmara homologada: {len(deputies)} deputados, "
+                f"{len(ceap_rows)} despesas CEAP e {len(proposition_rows)} proposições de {year}."
+            ))
+        except Exception as exc:
+            for run in runs.values():
+                if run.status == IngestionRun.Status.RUNNING:
+                    run.status = IngestionRun.Status.FAILED
+                    run.error_summary = str(exc)[:4000]
+                    run.finished_at = timezone.now()
+                    run.save(update_fields=["status", "error_summary", "finished_at"])
+            if isinstance(exc, CommandError):
+                raise
+            raise CommandError(f"Falha na importação em lote da Câmara: {exc}") from exc
+
+    @staticmethod
+    def get_source(name, description, base_url, access_method):
+        source, _ = Source.objects.get_or_create(
+            name=name,
+            defaults={
+                "publisher": "Câmara dos Deputados",
+                "description": description,
+                "base_url": base_url,
+                "access_method": access_method,
+                "expected_frequency": "Atualização diária",
+            },
+        )
+        return source
+
+    @staticmethod
+    def start_run(source):
+        return IngestionRun.objects.create(
+            source=source,
+            status=IngestionRun.Status.RUNNING,
+            started_at=timezone.now(),
+            connector_version=CONNECTOR_VERSION,
+        )
+
+    @staticmethod
+    def fetch_current_deputies(delay):
+        records = []
+        page = 1
+        while page <= 10:
+            query = urllib.parse.urlencode({"pagina": page, "itens": 100})
+            url = f"{API_BASE}/deputados?{query}"
+            request = urllib.request.Request(
+                url,
+                headers={"Accept": "application/json", "User-Agent": "NEXO-OpenData/0.2"},
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                    retry_after = response.headers.get("Retry-After")
+            except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+                raise CommandError(f"Falha ao consultar lista de deputados (página {page}): {exc}") from exc
+            page_rows = payload.get("dados") if isinstance(payload, dict) else None
+            if not isinstance(page_rows, list):
+                raise CommandError("Resposta inesperada da API de deputados.")
+            records.extend(page_rows)
+            if len(page_rows) < 100:
+                break
+            try:
+                wait = max(delay, min(float(retry_after or 0), 30.0))
+            except ValueError:
+                wait = delay
+            time.sleep(wait)
+            page += 1
+        return records
+
+    @staticmethod
+    def download_to_temp(url):
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "NEXO-OpenData/0.2", "Accept": "*/*"},
+        )
+        temp = tempfile.NamedTemporaryFile(prefix="nexo-camara-", suffix=".download", delete=False)
+        try:
+            with urllib.request.urlopen(request, timeout=240) as response:
+                length = int(response.headers.get("Content-Length") or 0)
+                if length and length > 1_500_000_000:
+                    raise CommandError(f"Arquivo excede o limite de segurança de 1,5 GB: {url}")
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    temp.write(chunk)
+            temp.close()
+            return Path(temp.name)
+        except Exception:
+            temp.close()
+            Path(temp.name).unlink(missing_ok=True)
+            raise
+
+    @classmethod
+    def read_zip_csv(cls, url):
+        path = cls.download_to_temp(url)
+        try:
+            with zipfile.ZipFile(path) as archive:
+                csv_names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+                if len(csv_names) != 1:
+                    raise CommandError(f"Esperado um CSV no ZIP da Câmara; encontrados {len(csv_names)}.")
+                with archive.open(csv_names[0]) as raw:
+                    text = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
+                    reader = csv.DictReader(text, delimiter=";")
+                    return [dict(row) for row in reader]
+        finally:
+            path.unlink(missing_ok=True)
+
+    @classmethod
+    def read_csv_url(cls, url):
+        path = cls.download_to_temp(url)
+        try:
+            with path.open("r", encoding="utf-8-sig", newline="") as stream:
+                reader = csv.DictReader(stream, delimiter=";")
+                return [dict(row) for row in reader]
+        finally:
+            path.unlink(missing_ok=True)
+
+    @staticmethod
+    def hash_record(record):
+        payload = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    def persist_records(self, source, run, records, external_id, source_url, record_type):
+        before = Evidence.objects.filter(source=source).count()
+        batch = []
+        collected_at = timezone.now()
+        for row in records:
+            canonical = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            digest = hashlib.sha256(canonical).hexdigest()
+            metadata = {
+                "record": row,
+                "record_type": record_type,
+                "connector_version": CONNECTOR_VERSION,
+                "hash_algorithm": "SHA-256",
+                "_archive": {
+                    "backend": "postgres-jsonb",
+                    "sha256": digest,
+                    "byte_size": len(canonical),
+                    "mime_type": "application/json",
+                },
+            }
+            batch.append(Evidence(
+                source=source,
+                ingestion_run=run,
+                external_id=str(external_id(row))[:240],
+                source_url=source_url,
+                collected_at=collected_at,
+                sha256=digest,
+                mime_type="application/json",
+                byte_size=len(canonical),
+                storage_key=f"postgres-jsonb:{digest}",
+                metadata=metadata,
+            ))
+            if len(batch) >= 500:
+                with transaction.atomic():
+                    Evidence.objects.bulk_create(batch, batch_size=500, ignore_conflicts=True)
+                batch.clear()
+        if batch:
+            with transaction.atomic():
+                Evidence.objects.bulk_create(batch, batch_size=500, ignore_conflicts=True)
+        after = Evidence.objects.filter(source=source).count()
+        run.records_seen = len(records)
+        run.records_created = max(0, after - before)
+        run.save(update_fields=["records_seen", "records_created"])
+
+    @staticmethod
+    def finish_run(run, records_seen, source):
+        if records_seen < 1:
+            raise CommandError(f"Nenhum registro importado para {source.name}.")
+        run.records_seen = records_seen
+        run.records_created = Evidence.objects.filter(ingestion_run=run).count()
+        run.status = IngestionRun.Status.SUCCEEDED
+        run.finished_at = timezone.now()
+        run.save(update_fields=["records_seen", "records_created", "status", "finished_at"])
+        source.status = Source.Status.ACTIVE
+        source.last_success_at = timezone.now()
+        source.save(update_fields=["status", "last_success_at"])
