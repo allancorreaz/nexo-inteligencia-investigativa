@@ -9,7 +9,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 ### Infraestrutura
 
-- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do código de segurança e do coletor TCE concluiu como `live`; a instância respondeu HTTP 200 antes da suspensão do Neon. A API fica sem acesso funcional ao banco enquanto o compute Neon estiver suspenso por egress.
+- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. Deploy `dep-dcfa33ddisgs73fb3d10` está `live`; `/api/health/` responde HTTP 200 como liveness sem depender do banco. `NEXO_ALLOW_DB_OFFLINE_START=1` evita loop de reinicialização; migrações/bootstrap são pulados somente quando a conexão falha. `/api/health/ready/` verifica PostgreSQL e retorna 503 quando indisponível. A API permanece em modo degradado até o Neon reativar.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
 - **Capacidade Neon:** último estado de gerenciamento antes da suspensão: branch lógico 930.283.520 bytes (aprox. 887 MiB; 86,6% de 1 GiB). A tabela `core_evidence` ocupa aproximadamente 812 MiB. **A causa da suspensão não foi storage:** o projeto consumiu 8.595.334.143 bytes de rede pública, acima dos 5 GB mensais do Free.
@@ -142,9 +142,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49116039811` em andamento.
 - [x] O coletor de servidores federais não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva.
 - [x] O coletor TCE-RJ também mantém a fonte em `preparation` até receber uma amostra positiva; dois testes cobrem resposta vazia e positiva.
-- [x] Suíte completa passou em SQLite e PostgreSQL: 142 testes (`49115863099`), incluindo idempotência do vínculo em lote e recusa de CNPJ ambíguo sem fusão automática.
+- [x] Suíte completa passou em SQLite e PostgreSQL: 143 testes (`49117233435`), incluindo liveness/readiness separados; o batch linker e a recusa de CNPJ ambíguo passaram nos 142 testes anteriores (`49115863099`).
 - [x] Auditoria de identificadores encontrou 3.771 grupos duplicados por CNPJ e 2.076 por identificador oficial (5.847 pares); todos os grupos analisados têm mesmo tipo e nome, sem conflitos. Nenhuma entidade foi mesclada automaticamente.
-- [ ] Workflow de candidatos de resolução humana (CNPJ e identificador oficial) foi criado; aguarda a fila de coleta liberar.
+- [ ] Workflow de candidatos de resolução humana (CNPJ e identificador oficial) foi criado, mas a execução `49116128193` falhou na migração por HTTP 402 do Neon; nenhuma proposta foi gravada.
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
