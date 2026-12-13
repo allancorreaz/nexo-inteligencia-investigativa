@@ -22,16 +22,24 @@ from .models import (
 
 
 class HealthEndpointTests(TestCase):
-    def test_health_reports_application_and_database(self):
+    def test_liveness_reports_application_without_checking_database(self):
         response = APIClient().get("/api/health/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["application"], "NEXO")
         self.assertEqual(response.data["status"], "ok")
+        self.assertEqual(response.data["database"], "not_checked")
+
+    @patch("core.views.connection.ensure_connection")
+    def test_readiness_reports_database_available(self, ensure_connection):
+        response = APIClient().get("/api/health/ready/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "ok")
         self.assertEqual(response.data["database"], "ok")
+        ensure_connection.assert_called_once()
 
     @patch("core.views.connection.ensure_connection", side_effect=OperationalError("database unavailable"))
-    def test_health_returns_service_unavailable_when_database_is_down(self, _ensure_connection):
-        response = APIClient().get("/api/health/")
+    def test_readiness_returns_service_unavailable_when_database_is_down(self, _ensure_connection):
+        response = APIClient().get("/api/health/ready/")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["status"], "degraded")
         self.assertEqual(response.data["database"], "unavailable")
