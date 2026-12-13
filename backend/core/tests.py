@@ -43,6 +43,8 @@ class HealthEndpointTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["status"], "degraded")
         self.assertEqual(response.data["database"], "unavailable")
+        self.assertEqual(response.data["detail"], "Database connection unavailable")
+        self.assertNotIn("error", response.data)
 
     def test_health_check_is_not_rate_limited(self):
         client = APIClient()
