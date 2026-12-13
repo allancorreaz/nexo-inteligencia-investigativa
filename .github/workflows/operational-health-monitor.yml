@@ -1,0 +1,54 @@
+name: NEXO operational health monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexo-operational-health-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production API health
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 https://nexo-api-gze0.onrender.com/api/health/)"
+          echo "$response" | jq -e '.status == "ok" and .database == "ok"'
+      - name: Check Neon capacity and abandoned ingestion runs
+        env:
+          DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+          PGSSLMODE: require
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing NEXO_DATABASE_URL_UNPOOLED"; exit 1; }
+
+          db_bytes="$(psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c 'SELECT pg_database_size(current_database())')"
+          running_45m="$(psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM core_ingestionrun WHERE status='running' AND started_at < now() - interval '45 minutes'")"
+          running_90m="$(psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM core_ingestionrun WHERE status='running' AND started_at < now() - interval '90 minutes'")"
+
+          db_mib="$((db_bytes / 1024 / 1024))"
+          echo "Neon logical database size: ${db_mib} MiB / 1024 MiB"
+          echo "Ingestion runs running >45 min: $running_45m"
+          echo "Ingestion runs running >90 min: $running_90m"
+
+          if [ "$db_bytes" -ge 966367642 ]; then
+            echo "::error::Neon logical database is at or above 90% of the 1 GiB free-tier limit."
+            exit 1
+          elif [ "$db_bytes" -ge 858993459 ]; then
+            echo "::warning::Neon logical database is at or above 80% of the 1 GiB free-tier limit."
+          fi
+
+          if [ "$running_90m" -gt 0 ]; then
+            echo "::error::There are ingestion runs stuck in running state for more than 90 minutes."
+            exit 1
+          elif [ "$running_45m" -gt 0 ]; then
+            echo "::warning::There are ingestion runs running for more than 45 minutes; inspect their workflow and database progress."
+          fi
