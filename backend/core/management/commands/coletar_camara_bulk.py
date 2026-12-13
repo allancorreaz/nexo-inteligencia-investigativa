@@ -99,12 +99,12 @@ class Command(BaseCommand):
                 ceap_url,
                 "ceap",
             )
-            deleted_legacy, cleared_false_redactions = self.cleanup_legacy_ceap_evidence(
+            deleted_legacy = self.cleanup_legacy_ceap_evidence(
                 ceap_source, runs["ceap"]
             )
             self.stdout.write(
-                f"CEAP legado conciliado: {deleted_legacy} duplicatas removidas; "
-                f"{cleared_false_redactions} marcações antigas corrigidas."
+                f"CEAP legado conciliado: {deleted_legacy} duplicatas substituídas; "
+                "proveniência de anonimização preservada."
             )
             self.finish_run(runs["ceap"], len(ceap_rows), ceap_source)
 
@@ -336,7 +336,7 @@ class Command(BaseCommand):
         # Do not erase redaction provenance from records absent in the current official
         # file: without a matching replacement, the system cannot prove those markers
         # were false positives.
-        return deleted, 0
+        return deleted
 
     @classmethod
     def sanitize_existing_ceap_evidence(cls, source):
