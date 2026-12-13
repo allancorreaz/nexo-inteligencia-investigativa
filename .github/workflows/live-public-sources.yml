@@ -72,3 +72,10 @@ jobs:
         run: python manage.py analisar_rede_fornecedores_pncp --minimo-orgaos 2 --limite-registros 50000
       - name: Cross-check parliamentary allowance suppliers against PNCP
         run: python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000
+      - name: Collect state-level contracts from TCE-RJ
+        run: python manage.py coletar_tcerj --endpoint contratos_estado --inicio 0 --limite-pagina 500 --max-paginas 5 --pausa 0.3
+      - name: Collect state-level direct purchases from TCE-RJ
+        run: python manage.py coletar_tcerj --endpoint compras_diretas_estado --inicio 0 --limite-pagina 500 --max-paginas 5 --pausa 0.3
+      - name: Verify TCE-RJ state datasets
+        run: |
+          python manage.py shell -c 'from django.utils import timezone; from datetime import timedelta; from core.models import Evidence, IngestionRun, Source; s=Source.objects.get(name="TCE-RJ — API de Dados Abertos"); recent=IngestionRun.objects.filter(source=s,started_at__gte=timezone.now()-timedelta(hours=2)).order_by("-started_at"); assert recent.count()>=2, f"Execuções TCE-RJ insuficientes: {recent.count()}"; latest=list(recent[:2]); assert all(r.status=="succeeded" and r.records_seen>0 for r in latest), [(r.status,r.records_seen,r.error_summary) for r in latest]; counts={name:Evidence.objects.filter(source=s,metadata__endpoint=name,collected_at__gte=timezone.now()-timedelta(hours=2)).count() for name in ["contratos_estado","compras_diretas_estado"]}; assert all(v>0 for v in counts.values()), counts; print(f"TCE-RJ homologado: {counts}")'
