@@ -237,17 +237,23 @@ class Command(BaseCommand):
     def sanitize_ceap_record(row):
         # The official CEAP file includes personal CPF and passenger/travel fields.
         # Keep supplier identity only when it is a valid CNPJ; discard CPF and passenger data.
+        removed_fields = []
         for key in list(row):
             normalized = key.strip().lower()
             if normalized in {"cpf", "txtpassageiro", "txttrecho"}:
                 row.pop(key, None)
+                removed_fields.append(key)
             elif normalized == "txtcnpjcpf":
                 digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
                 row[key] = digits if len(digits) == 14 else ""
                 if not row[key]:
+                    removed_fields.append(key)
                     for supplier_key in list(row):
                         if supplier_key.strip().lower() == "txtfornecedor":
                             row[supplier_key] = ""
+                            removed_fields.append(supplier_key)
+        if removed_fields:
+            row["_nexo_redacted_fields"] = sorted(set(removed_fields))
         return row
 
     @classmethod
@@ -270,6 +276,7 @@ class Command(BaseCommand):
         batch = []
         collected_at = timezone.now()
         for row in records:
+            redacted_fields = row.pop("_nexo_redacted_fields", [])
             canonical = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
             digest = hashlib.sha256(canonical).hexdigest()
             metadata = {
@@ -277,6 +284,10 @@ class Command(BaseCommand):
                 "record_type": record_type,
                 "connector_version": CONNECTOR_VERSION,
                 "hash_algorithm": "SHA-256",
+                "redaction": {
+                    "removed_fields": redacted_fields,
+                    "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                } if redacted_fields else None,
                 "_archive": {
                     "backend": "postgres-jsonb",
                     "sha256": digest,
