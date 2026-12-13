@@ -5,7 +5,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 ## O que está implementado
 
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
-- Registro de fontes, execuções de coleta e evidências com SHA-256; arquivos JSON canônicos arquivados em armazenamento persistente e verificados no download autenticado.
+- Registro de fontes, execuções de coleta e evidências com SHA-256; representações JSON canônicas preservadas no PostgreSQL (JSONB) e verificadas no download autenticado.
 - Catálogo inicial idempotente das fontes públicas com conectores implementados.
 - Coletor PNCP para contratos públicos, com consulta paginada e limites por execução.
 - Coletor CGU para PEPs com paginação completa opcional e minimização de CPF.
@@ -27,7 +27,7 @@ Plataforma em desenvolvimento para coleta, preservação, organização e análi
 - Cadastro estruturado de cargos e vínculos públicos, com taxonomia distinta para mandato, cargo comissionado, efetivo, temporário, militar, candidatura, suplência, resultado eleitoral, PEP e funções de gestão/fiscalização; cada registro exige evidência primária.
 - Interface web autenticada: login/logout, dashboard, gestão de casos, perfis investigativos de entidades, grafo navegável, explorador pesquisável, alertas revisáveis e exportação de dossiês em PDF.
 - API com autenticação por token, sessão do usuário, logout com revogação, paginação e pesquisa para fontes, execuções, evidências, entidades, cargos/vínculos públicos, relacionamentos, alertas e casos; painel de indicadores do banco. Health check e consulta PNCP read-only públicos.
-- Suíte com 124 testes automatizados, executada em SQLite e PostgreSQL 16 no GitHub Actions; verificações de segurança Django, build do contêiner e teste integrado de backup/restauração com recuperação de evidência.
+- Suíte com 135 testes automatizados, executada em SQLite e PostgreSQL 16 no GitHub Actions; verificações de segurança Django, build do contêiner e teste integrado de backup/restauração com recuperação de evidência.
 
 ## Inteligência investigativa
 
@@ -35,7 +35,7 @@ O NEXO oferece perfis documentais por entidade, grafo de relacionamentos e dossi
 
 ## O que ainda não está implementado
 
-A cobertura nacional ainda não é integral: nesta etapa há conectores nacionais e cobertura específica do TCE-RJ, mas não conectores próprios para todos os tribunais de contas, estados e municípios. Os 40 endpoints TCE-RJ preservam evidências; o mapeamento de campos e relações ainda depende de validação individual por endpoint. O QSA da Receita Federal é importado seletivamente a partir dos ZIPs oficiais, não baixado automaticamente, e a identidade de pessoas físicas não é consolidada por nome. A resolução de identidade usa identificadores oficiais e revisão humana; não há fusão automática. As regras analíticas são descritivas e dependem dos dados efetivamente coletados. A infraestrutura Docker de produção está preparada, mas não foi implantada em um servidor real. Os arquivos arquivados são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais.
+A cobertura nacional ainda não é integral: nesta etapa há conectores nacionais e cobertura específica do TCE-RJ, mas não conectores próprios para todos os tribunais de contas, estados e municípios. Os 40 endpoints TCE-RJ preservam evidências; o mapeamento de campos e relações ainda depende de validação individual por endpoint. O QSA da Receita Federal é importado seletivamente a partir dos ZIPs oficiais, não baixado automaticamente, e a identidade de pessoas físicas não é consolidada por nome. A resolução de identidade usa identificadores oficiais e revisão humana; não há fusão automática. As regras analíticas são descritivas e dependem dos dados efetivamente coletados. O ambiente de validação atual está publicado em Render (API e interface estática) com PostgreSQL gerenciado no Neon. Ele está em planos gratuitos e ainda não tem aceite operacional de produção; a composição Docker documentada é uma alternativa de implantação com controle próprio da infraestrutura. Os arquivos arquivados são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais.
 
 A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 
