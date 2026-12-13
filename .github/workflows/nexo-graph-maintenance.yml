@@ -1,0 +1,61 @@
+name: NEXO graph and entity-resolution maintenance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/nexo-graph-maintenance.yml"
+      - "backend/core/management/commands/vincular_camara_bulk.py"
+      - "backend/core/management/commands/analisar_cota_pncp.py"
+      - "backend/core/management/commands/propor_resolucao_entidades.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexo-public-source-collections
+  cancel-in-progress: false
+
+jobs:
+  graph-maintenance:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-graph-maintenance'))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+      DB_SSLMODE: require
+      NEXO_DEBUG: "0"
+      NEXO_SECRET_KEY: "github-actions-ephemeral-collection-key-not-for-production"
+      NEXO_ALLOWED_HOSTS: "localhost"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate persistent database credentials
+        run: |
+          test -n "$DATABASE_URL" || (echo "::error::Missing NEXO_DATABASE_URL_UNPOOLED" && exit 1)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Apply migrations and register source catalog
+        run: |
+          python manage.py migrate --noinput
+          python manage.py registrar_fontes_publicas
+      - name: Link Chamber deputies and company suppliers
+        run: python manage.py vincular_camara_bulk
+      - name: Verify Chamber expense relationships
+        run: |
+          python manage.py shell -c 'from core.models import Evidence, Relationship, Source; s=Source.objects.get(name="Câmara dos Deputados — Cota Parlamentar"); evidence=Evidence.objects.filter(source=s).count(); links=Relationship.objects.filter(relationship_type="despesa_parlamentar_com",evidence__isnull=False).distinct().count(); assert evidence>0 and links>0, {"evidence":evidence,"links":links}; print(f"Câmara: {evidence} evidências CEAP; {links} relações parlamentar-fornecedor com evidência")'
+      - name: Analyze parliamentary allowance suppliers against PNCP
+        run: python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000
+      - name: Validate entity resolution in dry-run mode
+        run: python manage.py propor_resolucao_entidades --tipo cnpj --max-pares 100 --dry-run
+      - name: Verify analysis run and preserve review-only semantics
+        run: |
+          python manage.py shell -c 'from core.models import AnalysisRun; r=AnalysisRun.objects.filter(rule__key="camara-cota-parlamentar-fornecedor-pncp").latest("created_at"); assert r.status=="succeeded" and r.records_examined>0, f"Análise Cota/PNCP inválida: {r.status} / {r.error_summary}"; print(f"Análise Cota/PNCP: {r.records_examined} relações examinadas; {r.alerts_created} alertas informativos novos; status={r.status}")'
