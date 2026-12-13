@@ -236,7 +236,7 @@ class Command(BaseCommand):
             path.unlink(missing_ok=True)
 
     @staticmethod
-    def sanitize_ceap_record(row, normalize=True):
+    def sanitize_ceap_record(row):
         # The official CEAP file includes personal CPF and passenger/travel fields.
         # Keep supplier identity only when it is a valid CNPJ; discard CPF and passenger data.
         source_bytes = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -247,30 +247,17 @@ class Command(BaseCommand):
             if normalized in {"cpf", "txtpassageiro", "txttrecho"}:
                 if row.get(key):
                     removed_fields.append(key)
-                row.pop(key, None)
+                    row.pop(key, None)
             elif normalized == "txtcnpjcpf":
                 digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
-                row[key] = digits if len(digits) == 14 else ""
                 if digits and len(digits) != 14:
+                    row[key] = ""
                     removed_fields.append(key)
-                if not row[key]:
+                if not digits:
                     for supplier_key in list(row):
                         if supplier_key.strip().lower() == "txtfornecedor" and row.get(supplier_key):
                             row[supplier_key] = ""
                             removed_fields.append(supplier_key)
-        # Normalize new imports; legacy evidence is redacted without rewriting every row.
-        if normalize:
-            # Normalize the fields consumed by cross-source analysis while preserving source columns.
-            if not row.get("ano") and row.get("numAno"):
-                row["ano"] = str(row.get("numAno") or "").strip()
-            if not row.get("valor") and row.get("vlrDocumento"):
-                row["valor"] = str(row.get("vlrDocumento") or "").strip()
-            if not row.get("data_documento") and row.get("datEmissao"):
-                row["data_documento"] = str(row.get("datEmissao") or "").strip()
-            if not row.get("tipo_despesa") and row.get("txtDescricao"):
-                row["tipo_despesa"] = str(row.get("txtDescricao") or "").strip()
-            if not row.get("documento_numero") and row.get("numDocumento"):
-                row["documento_numero"] = str(row.get("numDocumento") or "").strip()
         if removed_fields:
             row["_nexo_redacted_fields"] = sorted(set(removed_fields))
             row["_nexo_source_record_sha256"] = source_digest
@@ -307,7 +294,7 @@ class Command(BaseCommand):
                 if not isinstance(record, dict):
                     continue
                 existing_redaction = dict(metadata.get("redaction") or {})
-                sanitized = cls.sanitize_ceap_record(dict(record), normalize=False)
+                sanitized = cls.sanitize_ceap_record(dict(record))
                 removed = sanitized.pop("_nexo_redacted_fields", [])
                 source_digest = sanitized.pop("_nexo_source_record_sha256", None)
                 canonical = json.dumps(sanitized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
