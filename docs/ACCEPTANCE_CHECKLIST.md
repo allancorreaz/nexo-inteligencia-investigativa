@@ -1,68 +1,76 @@
 # Critérios de aceite e pendências operacionais do NEXO
 
-Este documento separa o que está implementado e validado em automação do que depende de execução em infraestrutura e homologação de fontes externas. Um item não é considerado concluído apenas porque existe código para ele.
+Este documento distingue implementação, validação automatizada, implantação em ambiente gratuito e aceite operacional. Um item não é concluído apenas porque existe código para ele.
 
-## A. Qualidade de software — validado no GitHub Actions
+## A. Qualidade de software
 
 - [x] Backend Django passa em `manage.py check`.
-- [x] Migrações estão sincronizadas (`makemigrations --check --dry-run`) e são aplicadas em CI.
+- [x] Migrações sincronizadas e aplicadas em CI.
 - [x] Módulos Python compilam com `compileall`.
 - [x] Sintaxe JavaScript e PowerShell validada.
-- [x] Verificação Django `check --deploy` aprovada com configuração de produção de CI.
-- [x] Suíte de 124 testes aprovada em SQLite.
-- [x] Suíte de 124 testes aprovada em PostgreSQL 16.
-- [x] Imagem de produção construída.
-- [x] Stack Docker com PostgreSQL inicia no CI.
-- [x] Backup e restauração de banco e mídia exercitados no CI, com recuperação de evidência verificada.
-- [x] Configuração Nginx validada.
+- [x] `manage.py check --deploy` executado com configuração de produção no CI; resta uma advertência opcional de HSTS preload.
+- [x] 135 testes passaram em SQLite no workflow #222, commit `35d6356575891ed46b6f698b04cadc9ca19fa429`.
+- [x] 135 testes passaram em PostgreSQL 16 no workflow #222, mesmo commit.
+- [x] Imagem Docker de produção construída no workflow #115, mesmo commit.
+- [x] Stack Docker com PostgreSQL, backup e restauração de banco/mídia exercitados no CI.
+- [x] Configuração Nginx validada no CI.
+- [ ] Reexecutar os workflows de backend e produção no HEAD atual da PR #61 antes de integrar as alterações finais. A suíte atual contém 136 testes; a última execução verde comprovou 135 antes dos ajustes finais.
+- [x] Corrigido o health check para não consumir o limite anônimo de 60 requisições/hora; há teste de regressão com 65 chamadas consecutivas. A correção ainda aguarda CI e deploy. Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
 
-## B. Implementação disponível no repositório
+## B. Funcionalidades implementadas
 
-- [x] Catálogo inicial de fontes e comandos de coleta documentados.
-- [x] Conectores PNCP, CGU (PEP/CEIS/CNEP/CEAF/servidores), IBGE, TCE-RJ, Receita Federal/QSA, TSE e Câmara.
-- [x] Evidências JSON canônicas com SHA-256 e download autenticado com verificação.
-- [x] Entidades, identificadores, relações e fila de resolução com revisão humana.
-- [x] Regras analíticas descritivas, alertas e revisão auditável.
-- [x] Casos, notas, eventos, perfis, grafo e dossiê PDF.
-- [x] Interface autenticada e operação por scripts PowerShell.
-- [x] Compose de produção, Nginx, backup e restauração documentados.
+- [x] Catálogo de fontes e conectores para PNCP, IBGE, CGU, TCE-RJ, Receita Federal/QSA, TSE e Câmara.
+- [x] Evidências canônicas com SHA-256 e download autenticado com verificação.
+- [x] Entidades, identificadores, relacionamentos tipados e resolução de identidade com revisão humana.
+- [x] Regras analíticas descritivas, alertas e fluxo de revisão auditável.
+- [x] Casos investigativos, notas, eventos, perfis, grafo e dossiê PDF.
+- [x] Interface web autenticada implementada.
+- [x] Scripts de coleta, configuração Docker, backup e restauração documentados.
+- [x] As evidências atuais estão armazenadas como JSONB no PostgreSQL; a consulta de produção encontrou todos os registros com chave `postgres-jsonb:`. O backup do banco inclui esses conteúdos.
 
-## C. Homologação de fontes externas — execução pendente
+## C. Homologação das fontes externas
 
-- [ ] Executar o workflow `NEXO live public-source smoke tests` e confirmar consulta real ao IBGE e PNCP.
-- [ ] Executar amostras reais de cada conector CGU com chave válida, quando aplicável.
-- [ ] Validar individualmente os 40 endpoints TCE-RJ: parâmetros aceitos, paginação, semântica dos campos, cobertura e datas.
-- [ ] Validar amostras reais da Câmara e TSE, incluindo versões/competências e arquivos oficiais disponíveis.
-- [ ] Validar importação seletiva do QSA com ZIP oficial e casos de teste de qualidade.
-- [ ] Conferir evidências, hashes, identificadores externos, contagens e deduplicação em cada execução.
-- [ ] Registrar limites, termos de uso, periodicidade e lacunas de cada fonte no catálogo.
+- [x] Coleta real IBGE concluída no workflow #9: 5.598 registros territoriais lidos.
+- [ ] Coleta real PNCP no workflow #9: etapa de coleta ainda estava em andamento na última consulta; uma execução anterior foi encerrada por interrupção administrativa.
+- [ ] Confirmar persistência, hashes, deduplicação e análise após o término da coleta PNCP.
+- [ ] Validar individualmente os 40 endpoints TCE-RJ: parâmetros, paginação, semântica, cobertura e datas.
+- [ ] Executar amostras reais dos conectores CGU com chave válida.
+- [ ] Validar arquivos oficiais da Câmara e do TSE por competência/ano.
+- [ ] Validar importação seletiva do QSA com ZIP oficial.
+- [ ] Registrar termos, licenças, limites, frequência e lacunas de cada fonte no catálogo.
+- [ ] Revisar formalmente os termos de uso: a consulta anterior indicou `terms_reviewed=false` nas fontes ativas.
+- [ ] Situação observada no banco: 16 fontes cadastradas, 5 ativas e 11 em preparação. "Ativa" não significa homologação integral de todos os endpoints ou cobertura nacional.
 
-## D. Implantação real — depende de infraestrutura autorizada
+## D. Implantação e operação atuais
 
-- [ ] Definir servidor/VPS ou ambiente institucional autorizado, responsável e região.
-- [ ] Definir domínio e DNS.
-- [ ] Configurar proxy TLS/certificado e exposição somente da porta pública do proxy.
-- [ ] Gerar segredos exclusivos de produção e armazená-los fora do repositório.
-- [ ] Configurar PostgreSQL e volumes persistentes com política de retenção.
-- [ ] Implantar stack e criar primeiro administrador.
-- [ ] Validar HTTPS, cookies, CSRF, CORS, hosts, login/logout e permissões em produção.
-- [ ] Executar coleta real e fluxo de investigação ponta a ponta no ambiente publicado.
-- [ ] Configurar backup externo criptografado e retenção.
-- [ ] Fazer teste de restauração em ambiente isolado da infraestrutura escolhida.
-- [ ] Configurar monitoramento de disponibilidade, disco, banco, erros e falhas de coleta.
-- [ ] Configurar agendador persistente para os coletores, com limites, logs e alertas.
-- [ ] Registrar aceite operacional e plano de resposta a incidentes.
+- [x] API Django publicada no Render: https://nexo-api-gze0.onrender.com
+- [x] PostgreSQL 16 gerenciado no Neon, região São Paulo.
+- [x] Health check da API respondeu HTTP 200 nos logs recentes do Render.
+- [x] Interface estática publicada no Render: https://nexo-dashboard-6e1c.onrender.com
+- [x] Segredos de conexão e configuração de aplicação presentes nos ambientes Render/GitHub Actions; valores não são documentados neste repositório.
+- [x] Workflow de backup automatizado existente, com artefato compactado, SHA-256 e retenção configurada de 30 dias.
+- [ ] Validar a interface no navegador e concluir o fluxo ponta a ponta (login, dashboard, pesquisa, perfil, grafo, caso, revisão e PDF).
+- [ ] Confirmar login real do administrador já cadastrado. A conta existe, mas a consulta anterior não mostrava login concluído; não redefinir credenciais automaticamente.
+- [ ] Validar cookies, CSRF, CORS, hosts e permissões com sessão real do usuário.
+- [ ] Executar teste de restauração do backup do ambiente hospedado em banco isolado e documentar o resultado. O teste atual do CI restaura um ambiente Docker descartável, não o Neon de produção.
+- [ ] Configurar cópia de backup externa criptografada e retenção além dos 30 dias do artefato GitHub.
+- [ ] Definir monitoramento operacional e alertas de indisponibilidade, falha de coleta, limite de banco e armazenamento.
+- [ ] Resolver e documentar execuções de coleta que permaneçam em estado `running`; na última consulta havia cinco execuções nesse estado.
+- [ ] Definir domínio próprio, política de acesso, responsável operacional e plano de resposta a incidentes.
+- [ ] Registrar aceite operacional.
 
-## E. Limites de escopo conhecidos
+## E. Limites conhecidos
 
-- A cobertura de tribunais de contas e portais subnacionais não é nacional: há conector específico do TCE-RJ, não conectores equivalentes para todos os estados e municípios.
-- O mapeamento dos endpoints TCE-RJ precisa de homologação individual; declarar 40 endpoints configurados não significa que todos foram validados em produção.
-- QSA é importado seletivamente de arquivos oficiais; o download automático mensal ainda não está implementado.
-- O arquivo de evidência atual é JSON canônico do registro selecionado, não captura byte a byte da resposta HTTP ou do documento original.
-- A resolução de identidade é cautelosa e revisada por pessoa; não há fusão automática ou resolução probabilística de pessoas físicas.
-- As regras analíticas são descritivas e não determinam irregularidade, fraude ou culpa.
-- O NEXO não está implantado em servidor real. O CI não substitui homologação e operação em infraestrutura de produção.
+- Cobertura subnacional não é nacional: há conector específico do TCE-RJ, não conectores equivalentes para todos os tribunais de contas, estados e municípios.
+- Os 40 endpoints TCE-RJ ainda dependem de homologação individual.
+- QSA é importado seletivamente de ZIP oficial; download automático mensal não está implementado.
+- O arquivo preservado é uma representação JSON canônica dos campos selecionados, não captura byte a byte da resposta HTTP ou do documento original.
+- SHA-256 detecta alteração na representação armazenada, mas não prova autoria ou veracidade da fonte.
+- Identidade exige identificadores oficiais e revisão humana; não há fusão automática de pessoas por nome.
+- Alertas e regras são descritivos; não determinam fraude, irregularidade ou culpa.
+- Render e Neon estão em planos gratuitos. São suficientes para validação/MVP, mas não asseguram disponibilidade, capacidade ou continuidade operacional de produção.
+- A composição Docker é uma opção documentada e validada em CI; ela não é a infraestrutura atualmente publicada.
 
 ## Definição de pronto
 
-O NEXO poderá ser declarado **pronto para operação na infraestrutura escolhida** quando todos os itens das seções C e D aplicáveis ao escopo aprovado estiverem concluídos e documentados. A cobertura nacional ampliada deve ser tratada como uma expansão de produto separada, com inventário de fontes, critérios de inclusão, licenças, capacidade e cronograma próprios.
+O NEXO poderá ser declarado pronto para operação quando a PR #61 estiver validada e integrada, as coletas aplicáveis tiverem resultados conferidos, o fluxo autenticado estiver validado no ambiente hospedado, e os controles de backup/restauração, monitoramento, segurança e aceite operacional estiverem concluídos. A expansão de cobertura nacional deve ser tratada como evolução de produto separada.

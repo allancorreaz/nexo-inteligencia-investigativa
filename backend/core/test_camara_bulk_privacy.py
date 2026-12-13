@@ -4,7 +4,7 @@ import json
 from django.test import TestCase, SimpleTestCase
 from django.utils import timezone
 
-from core.models import Evidence, Source
+from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
 
 from core.management.commands.coletar_camara_bulk import Command
 
@@ -23,7 +23,7 @@ class ChamberBulkPrivacyTests(TestCase):
         self.assertNotIn("cpf", sanitized)
         self.assertNotIn("txtpassageiro", sanitized)
         self.assertNotIn("txttrecho", sanitized)
-        self.assertEqual(sanitized["txtcnpjcpf"], "12345678000190")
+        self.assertEqual(sanitized["txtcnpjcpf"], "12.345.678/0001-90")
         self.assertEqual(sanitized["txtfornecedor"], "Fornecedor Ltda.")
         self.assertEqual(sanitized["ideDocumento"], "123")
 
@@ -113,3 +113,76 @@ class ChamberBulkPrivacyTests(TestCase):
         duplicate.refresh_from_db()
         self.assertEqual(duplicate.sha256, sanitized_digest)
         self.assertEqual(duplicate.metadata["redaction"]["source_record_sha256"], original_digest)
+
+    def test_empty_personal_fields_do_not_change_non_sensitive_record(self):
+        row = {
+            "cpf": "",
+            "txtpassageiro": "",
+            "txttrecho": "",
+            "txtcnpjcpf": "12.345.678/0001-90",
+            "txtfornecedor": "Fornecedor PJ Ltda.",
+            "ideDocumento": "999",
+        }
+        sanitized = Command.sanitize_ceap_record(dict(row))
+        self.assertEqual(sanitized, row)
+        self.assertNotIn("_nexo_redacted_fields", sanitized)
+        self.assertNotIn("_nexo_source_record_sha256", sanitized)
+
+    def test_legacy_ceap_cleanup_preserves_redaction_provenance(self):
+        source = Source.objects.create(name="Câmara — CEAP cleanup test")
+        run = IngestionRun.objects.create(
+            source=source,
+            status=IngestionRun.Status.RUNNING,
+            started_at=timezone.now(),
+            connector_version="test",
+        )
+        legacy_replaced = Evidence.objects.create(
+            source=source,
+            external_id="CD-CEAP-1",
+            collected_at=timezone.now(),
+            sha256="1" * 64,
+            metadata={"record": {"ideDocumento": "1"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+        sanitized = Evidence.objects.create(
+            source=source,
+            ingestion_run=run,
+            external_id="CD-CEAP-1",
+            collected_at=timezone.now(),
+            sha256="2" * 64,
+            metadata={"record": {"ideDocumento": "1"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+        entity_a = Entity.objects.create(entity_type=Entity.Type.COMPANY, name="Fornecedor teste")
+        entity_b = Entity.objects.create(entity_type=Entity.Type.PUBLIC_BODY, name="Órgão teste")
+        entity_a.source_evidence.add(legacy_replaced)
+        relationship = Relationship.objects.create(
+            source_entity=entity_a,
+            target_entity=entity_b,
+            relationship_type="supplier_of",
+        )
+        relationship.evidence.add(legacy_replaced)
+        identifier = EntityIdentifier.objects.create(
+            entity=entity_a,
+            identifier_type=EntityIdentifier.Type.CNPJ,
+            value="12345678000190",
+            issuer="Receita Federal",
+            source_evidence=legacy_replaced,
+        )
+        legacy_non_sensitive = Evidence.objects.create(
+            source=source,
+            external_id="CD-CEAP-2",
+            collected_at=timezone.now(),
+            sha256="3" * 64,
+            metadata={"record": {"ideDocumento": "2"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+
+        deleted = Command.cleanup_legacy_ceap_evidence(source, run)
+
+        self.assertEqual(deleted, 1)
+        self.assertFalse(Evidence.objects.filter(pk=legacy_replaced.pk).exists())
+        self.assertTrue(Evidence.objects.filter(pk=sanitized.pk).exists())
+        self.assertTrue(sanitized.entities.filter(pk=entity_a.pk).exists())
+        self.assertTrue(sanitized.relationships.filter(pk=relationship.pk).exists())
+        identifier.refresh_from_db()
+        self.assertEqual(identifier.source_evidence_id, sanitized.pk)
+        legacy_non_sensitive.refresh_from_db()
+        self.assertIn("redaction", legacy_non_sensitive.metadata)

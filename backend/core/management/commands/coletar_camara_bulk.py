@@ -87,7 +87,6 @@ class Command(BaseCommand):
             self.finish_run(runs["deputies"], len(deputies), deputies_source)
 
             # Sanitize any earlier CEAP evidence created before this privacy policy was added.
-            self.sanitize_existing_ceap_evidence(ceap_source)
             ceap_url = f"https://www.camara.leg.br/cotas/Ano-{year}.csv.zip"
             ceap_rows = self.read_zip_csv(ceap_url)
             if not ceap_rows:
@@ -99,6 +98,13 @@ class Command(BaseCommand):
                 lambda row: f"CD-CEAP-{row.get('ideDocumento') or self.hash_record(row)}",
                 ceap_url,
                 "ceap",
+            )
+            deleted_legacy = self.cleanup_legacy_ceap_evidence(
+                ceap_source, runs["ceap"]
+            )
+            self.stdout.write(
+                f"CEAP legado conciliado: {deleted_legacy} duplicatas substituídas; "
+                "proveniência de anonimização preservada."
             )
             self.finish_run(runs["ceap"], len(ceap_rows), ceap_source)
 
@@ -245,29 +251,19 @@ class Command(BaseCommand):
         for key in list(row):
             normalized = key.strip().lower()
             if normalized in {"cpf", "txtpassageiro", "txttrecho"}:
-                row.pop(key, None)
-                removed_fields.append(key)
+                if row.get(key):
+                    removed_fields.append(key)
+                    row.pop(key, None)
             elif normalized == "txtcnpjcpf":
                 digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
-                row[key] = digits if len(digits) == 14 else ""
-                if digits and len(digits) != 14:
-                    removed_fields.append(key)
-                if not row[key]:
+                if len(digits) != 14:
+                    if digits:
+                        row[key] = ""
+                        removed_fields.append(key)
                     for supplier_key in list(row):
                         if supplier_key.strip().lower() == "txtfornecedor" and row.get(supplier_key):
                             row[supplier_key] = ""
                             removed_fields.append(supplier_key)
-        # Normalize the fields consumed by cross-source analysis while preserving source columns.
-        if not row.get("ano") and row.get("numAno"):
-            row["ano"] = str(row.get("numAno") or "").strip()
-        if not row.get("valor") and row.get("vlrDocumento"):
-            row["valor"] = str(row.get("vlrDocumento") or "").strip()
-        if not row.get("data_documento") and row.get("datEmissao"):
-            row["data_documento"] = str(row.get("datEmissao") or "").strip()
-        if not row.get("tipo_despesa") and row.get("txtDescricao"):
-            row["tipo_despesa"] = str(row.get("txtDescricao") or "").strip()
-        if not row.get("documento_numero") and row.get("numDocumento"):
-            row["documento_numero"] = str(row.get("numDocumento") or "").strip()
         if removed_fields:
             row["_nexo_redacted_fields"] = sorted(set(removed_fields))
             row["_nexo_source_record_sha256"] = source_digest
@@ -282,6 +278,65 @@ class Command(BaseCommand):
                 return [dict(row) for row in reader]
         finally:
             path.unlink(missing_ok=True)
+
+    @staticmethod
+    def cleanup_legacy_ceap_evidence(source, run):
+        # Use Django's portable ORM so the same cleanup is exercised on SQLite in CI
+        # and PostgreSQL in production. The current import is the authoritative replacement
+        # for matching external IDs; unrelated legacy evidence is retained.
+        sanitized = (
+            Evidence.objects.filter(source=source, ingestion_run=run)
+            .exclude(external_id__isnull=True)
+            .exclude(external_id="")
+        )
+        legacy_duplicates = (
+            Evidence.objects.filter(
+                source=source,
+                external_id__in=sanitized.values("external_id"),
+            )
+            .exclude(ingestion_run=run)
+            .exclude(external_id__isnull=True)
+            .exclude(external_id="")
+            .order_by("pk")
+        )
+        deleted = 0
+        last_pk = None
+        while True:
+            batch_query = legacy_duplicates
+            if last_pk is not None:
+                batch_query = batch_query.filter(pk__gt=last_pk)
+            batch = list(batch_query.order_by("pk")[:250])
+            if not batch:
+                break
+
+            with transaction.atomic():
+                for legacy in batch:
+                    replacement = sanitized.filter(
+                        external_id=legacy.external_id
+                    ).order_by("-collected_at", "-pk").first()
+                    if replacement is None:
+                        continue
+
+                    # Repoint every supported evidence association before deleting the
+                    # superseded row. M2M add() is conflict-safe; FK updates preserve
+                    # identifiers, primary public roles, and identity-review candidates.
+                    replacement.entities.add(*legacy.entities.all())
+                    replacement.relationships.add(*legacy.relationships.all())
+                    replacement.alerts.add(*legacy.alerts.all())
+                    replacement.investigation_cases.add(*legacy.investigation_cases.all())
+                    replacement.public_roles.add(*legacy.public_roles.all())
+                    legacy.entity_identifiers.update(source_evidence=replacement)
+                    legacy.primary_public_roles.update(primary_evidence=replacement)
+                    legacy.resolution_candidates_a.update(evidence_a=replacement)
+                    legacy.resolution_candidates_b.update(evidence_b=replacement)
+                    legacy.delete()
+                    deleted += 1
+            last_pk = batch[-1].pk
+
+        # Do not erase redaction provenance from records absent in the current official
+        # file: without a matching replacement, the system cannot prove those markers
+        # were false positives.
+        return deleted
 
     @classmethod
     def sanitize_existing_ceap_evidence(cls, source):
@@ -309,6 +364,8 @@ class Command(BaseCommand):
                 source_digest = sanitized.pop("_nexo_source_record_sha256", None)
                 canonical = json.dumps(sanitized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
                 sanitized_digest = hashlib.sha256(canonical).hexdigest()
+                if not removed and not existing_redaction:
+                    continue
                 if evidence.sha256 == sanitized_digest and not removed:
                     continue
 

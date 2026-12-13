@@ -122,7 +122,7 @@ class Command(BaseCommand):
                 expense_edges = [
                     edge for edge in expense_edges
                     if any(
-                        str(item.metadata.get("record", {}).get("ano")) == str(year)
+                        str(item.metadata.get("record", {}).get("ano") or item.metadata.get("record", {}).get("numAno")) == str(year)
                         for item in edge.evidence.all()
                     )
                 ]

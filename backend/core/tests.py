@@ -34,6 +34,11 @@ class HealthEndpointTests(TestCase):
         self.assertEqual(response.data["status"], "degraded")
         self.assertEqual(response.data["database"], "unavailable")
 
+    def test_health_check_is_not_rate_limited(self):
+        client = APIClient()
+        responses = [client.get("/api/health/") for _ in range(65)]
+        self.assertTrue(all(response.status_code == 200 for response in responses))
+
 
 class DataApiPermissionTests(TestCase):
     def test_sources_require_authentication(self):
