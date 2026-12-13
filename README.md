@@ -2,6 +2,10 @@
 
 Plataforma em desenvolvimento para coleta, preservação, organização e análise de dados públicos oficiais no Brasil. O NEXO produz informações rastreáveis e hipóteses explicáveis para revisão humana; não determina culpa e não transforma correlação em prova.
 
+## Backup e restauração
+
+Procedimento de criptografia GPG, validação de checksum e restauração: [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md).
+
 ## O que está implementado
 
 - Backend em Python 3.12, Django 5.2 e Django REST Framework.
