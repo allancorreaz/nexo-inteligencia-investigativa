@@ -57,6 +57,25 @@ class DataApiPermissionTests(TestCase):
     def test_evidence_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/evidence/").status_code, 401)
 
+    def test_evidence_listing_omits_large_raw_metadata_payload(self):
+        source = Source.objects.create(name="Fonte API")
+        Evidence.objects.create(
+            source=source,
+            external_id="DOC-API-1",
+            collected_at=timezone.now(),
+            sha256="e" * 64,
+            metadata={"record": {"documento": "conteudo bruto", "campo_grande": "x" * 10000}},
+        )
+        user = get_user_model().objects.create_user(username="evidence-reader", password="test-pass")
+        client = APIClient()
+        client.force_authenticate(user=user)
+        response = client.get("/api/evidence/")
+        self.assertEqual(response.status_code, 200)
+        item = response.data["results"][0]
+        self.assertIn("sha256", item)
+        self.assertNotIn("metadata", item)
+        self.assertNotIn("conteudo bruto", str(response.data))
+
 
 class TerritoryModelTests(TestCase):
     def test_municipality_is_related_to_state(self):
