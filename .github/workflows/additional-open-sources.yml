@@ -1,4 +1,5 @@
 name: NEXO additional official open sources
+# Controlled validation trigger for TSE and federal public-servant samples.
 
 on:
   workflow_dispatch:
