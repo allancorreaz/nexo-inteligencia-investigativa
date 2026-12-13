@@ -58,8 +58,8 @@ jobs:
           umask 077
           mkdir -p "$RUNNER_TEMP/nexo-backup"
           pg_dump --no-owner --no-acl --format=custom --dbname="$DATABASE_URL" --file="$RUNNER_TEMP/nexo-backup/nexo.dump"
+          pg_restore --list "$RUNNER_TEMP/nexo-backup/nexo.dump" > /dev/null
           gzip -9 "$RUNNER_TEMP/nexo-backup/nexo.dump"
-          sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
       - name: Encrypt backup for public-repository storage
         env:
           BACKUP_FINGERPRINT: 69850ED8BB67B0616EDC347EE412EFCED7113F58
@@ -70,7 +70,7 @@ jobs:
             --recipient "$BACKUP_FINGERPRINT" \
             --output "$RUNNER_TEMP/nexo-backup/nexo.dump.gz.gpg" \
             "$RUNNER_TEMP/nexo-backup/nexo.dump.gz"
-          sha256sum "$RUNNER_TEMP/nexo-backup/nexo.dump.gz.gpg" > "$RUNNER_TEMP/nexo-backup/SHA256SUMS"
+          (cd "$RUNNER_TEMP/nexo-backup" && sha256sum nexo.dump.gz.gpg > SHA256SUMS)
           rm -f "$RUNNER_TEMP/nexo-backup/nexo.dump.gz"
       - name: Upload encrypted backup artifact (30-day retention)
         uses: actions/upload-artifact@v4
