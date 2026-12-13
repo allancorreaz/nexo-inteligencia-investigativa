@@ -14,7 +14,8 @@ on:
       - "backend/**"
       - "web/**"
       - "scripts/**"
-      - ".github/workflows/backend-ci.yml"
+      - "docs/**"
+      - ".github/workflows/**"
 
 permissions:
   contents: read
