@@ -20,7 +20,7 @@ class EvidenceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Evidence
-        fields = ["id", "source", "source_name", "ingestion_run", "external_id", "source_url", "collected_at", "source_published_at", "sha256", "mime_type", "byte_size", "storage_key", "metadata", "created_at"]
+        fields = ["id", "source", "source_name", "ingestion_run", "external_id", "source_url", "collected_at", "source_published_at", "sha256", "mime_type", "byte_size", "storage_key", "created_at"]
         read_only_fields = ["id", "created_at"]
 
 
