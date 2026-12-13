@@ -6,6 +6,9 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/backup-production.yml"
+      - "backend/**"
+      - "scripts/backup-nexo.sh"
+      - "docker-compose.production.yml"
   schedule:
     - cron: "41 6 * * *"
 
