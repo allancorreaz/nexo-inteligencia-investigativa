@@ -284,8 +284,10 @@ class Command(BaseCommand):
         # Use Django's portable ORM so the same cleanup is exercised on SQLite in CI
         # and PostgreSQL in production. The current import is the authoritative replacement
         # for matching external IDs; unrelated legacy evidence is retained.
-        sanitized = Evidence.objects.filter(source=source, ingestion_run=run).exclude(
-            external_id__isnull=True
+        sanitized = (
+            Evidence.objects.filter(source=source, ingestion_run=run)
+            .exclude(external_id__isnull=True)
+            .exclude(external_id="")
         )
         legacy_duplicates = (
             Evidence.objects.filter(
@@ -294,19 +296,20 @@ class Command(BaseCommand):
             )
             .exclude(ingestion_run=run)
             .exclude(external_id__isnull=True)
+            .exclude(external_id="")
             .order_by("pk")
         )
         deleted = 0
         last_pk = None
-        with transaction.atomic():
-            while True:
-                batch_query = legacy_duplicates
-                if last_pk is not None:
-                    batch_query = batch_query.filter(pk__gt=last_pk)
-                batch = list(batch_query.order_by("pk")[:250])
-                if not batch:
-                    break
+        while True:
+            batch_query = legacy_duplicates
+            if last_pk is not None:
+                batch_query = batch_query.filter(pk__gt=last_pk)
+            batch = list(batch_query.order_by("pk")[:250])
+            if not batch:
+                break
 
+            with transaction.atomic():
                 for legacy in batch:
                     replacement = sanitized.filter(
                         external_id=legacy.external_id
@@ -328,7 +331,7 @@ class Command(BaseCommand):
                     legacy.resolution_candidates_b.update(evidence_b=replacement)
                     legacy.delete()
                     deleted += 1
-                last_pk = batch[-1].pk
+            last_pk = batch[-1].pk
 
         # Do not erase redaction provenance from records absent in the current official
         # file: without a matching replacement, the system cannot prove those markers
