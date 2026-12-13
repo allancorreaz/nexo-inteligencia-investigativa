@@ -1,6 +1,6 @@
 import json
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
 
@@ -20,7 +20,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if connection.vendor != "postgresql":
-            raise self.style.ERROR(
+            raise CommandError(
                 "A auditoria de produção requer PostgreSQL; nenhum dado foi alterado."
             )
 
