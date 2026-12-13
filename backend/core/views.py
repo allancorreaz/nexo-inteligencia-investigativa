@@ -38,7 +38,7 @@ def health_ready(request):
     """Readiness endpoint; returns 503 when PostgreSQL is unavailable."""
     try:
         connection.ensure_connection()
-    except Exception as exc:
+    except Exception:
         return Response({
             "application": "NEXO",
             "status": "degraded",
