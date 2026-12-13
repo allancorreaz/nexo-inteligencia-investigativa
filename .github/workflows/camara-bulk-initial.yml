@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   collect-camara:
-    if: vars.NEXO_COLLECTIONS_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-chamber-bulk')) || (github.event_name == 'schedule' && vars.NEXO_COLLECTIONS_ENABLED == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
