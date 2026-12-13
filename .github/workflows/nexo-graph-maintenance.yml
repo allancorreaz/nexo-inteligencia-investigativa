@@ -13,13 +13,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: nexo-public-source-collections
-  cancel-in-progress: false
-
 jobs:
   graph-maintenance:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-graph-maintenance'))
+    concurrency:
+      group: nexo-public-source-collections
+      cancel-in-progress: false
+    timeout-minutes: 180
     runs-on: ubuntu-latest
     defaults:
       run:
