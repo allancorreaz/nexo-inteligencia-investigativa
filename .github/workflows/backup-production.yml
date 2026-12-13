@@ -16,6 +16,10 @@ permissions:
   contents: read
   actions: write
 
+concurrency:
+  group: nexo-production-database-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     if: vars.NEXO_BACKUP_ENABLED == 'true'
