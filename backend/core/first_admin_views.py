@@ -44,8 +44,9 @@ class FirstAdminSetupView(APIView):
 
         with transaction.atomic():
             # Serializa tentativas concorrentes de bootstrap no PostgreSQL.
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_xact_lock(20261213, 1)")
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(20261213, 1)")
             if User.objects.filter(is_superuser=True).exists():
                 return Response({"detail": "O administrador inicial já foi configurado."}, status=status.HTTP_409_CONFLICT)
             if User.objects.filter(username=username).exists():
