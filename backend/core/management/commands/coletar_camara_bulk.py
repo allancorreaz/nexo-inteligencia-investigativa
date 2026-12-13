@@ -254,6 +254,17 @@ class Command(BaseCommand):
                         if supplier_key.strip().lower() == "txtfornecedor":
                             row[supplier_key] = ""
                             removed_fields.append(supplier_key)
+        # Normalize the fields consumed by cross-source analysis while preserving source columns.
+        if not row.get("ano") and row.get("numAno"):
+            row["ano"] = str(row.get("numAno") or "").strip()
+        if not row.get("valor") and row.get("vlrDocumento"):
+            row["valor"] = str(row.get("vlrDocumento") or "").strip()
+        if not row.get("data_documento") and row.get("datEmissao"):
+            row["data_documento"] = str(row.get("datEmissao") or "").strip()
+        if not row.get("tipo_despesa") and row.get("txtDescricao"):
+            row["tipo_despesa"] = str(row.get("txtDescricao") or "").strip()
+        if not row.get("documento_numero") and row.get("numDocumento"):
+            row["documento_numero"] = str(row.get("numDocumento") or "").strip()
         if removed_fields:
             row["_nexo_redacted_fields"] = sorted(set(removed_fields))
         return row
