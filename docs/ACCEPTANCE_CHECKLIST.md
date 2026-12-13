@@ -5,6 +5,24 @@
 
 Este documento diferencia código implementado, validação automatizada, execução real em produção e pendências externas. Uma fonte cadastrada ou um deploy ativo não significam, por si só, homologação integral.
 
+## Atualização operacional — 13/12/2026, 14:48 UTC
+
+Esta atualização prevalece sobre valores anteriores deste checklist quando houver divergência.
+
+- **Neon — estado confirmado pela API de gerenciamento:** branch production permanece ready, mas o compute está idle e consta como suspenso desde 13:36 UTC de 13/12. Não foi executado SQL de produção após a suspensão.
+- **Armazenamento:** tamanho lógico atual informado pelo Neon: 930.414.592 bytes (aprox. 887 MiB), contra limite de 1 GiB. Snapshot manual snap-restless-queen-b6dmiw5p, criado às 13:37 UTC, preserva o estado pré-recuperação.
+- **Transferência:** consumo informado no período 01/12/2026–01/01/2027: 10.027.980.330 bytes. O limite mensal Free informado para o projeto é 5 GB. O valor de transferência, e não o limite lógico de armazenamento, é o bloqueio imediato.
+- **Neon Object Storage:** consulta de disponibilidade confirmou que não é oferecido na região aws-sa-east-1. A ferramenta informa suporte apenas em aws-us-east-2, aws-us-east-1, aws-eu-central-1 e aws-ap-southeast-1. Nenhum bucket foi criado.
+- **Frontend:** corrigido checkApiHealth() para diferenciar liveness da API e readiness do PostgreSQL. A interface agora não interpreta database: not_checked do endpoint de liveness como falha da API. Commit 7baec55716a2cb28683bd501308e19520d042f68; deploy Render dep-dcfaurm7bikc73a7vu9g foi live.
+- **Monitor operacional:** workflow atualizado para continuar validando liveness, autenticação e headers de segurança quando o banco estiver indisponível; as consultas de capacidade/ingestões são ignoradas apenas quando readiness retorna 503. Commit 6a6caabc8a03646b84933283d24db2de2017e232; CI de backend e integração PostgreSQL 49123349921 passou.
+- **Readiness e segurança:** endpoint público /api/health/ready/ deixou de retornar a exceção bruta do driver PostgreSQL, evitando exposição de detalhes internos. Teste de regressão acrescentado. Commits 8f550931e09ec7aae6628a555a7b54125abff4b6 e a6f2aeea50f59af2f354fabbc060941dcecb3e15.
+- **Validação automatizada:** CI de frontend/monitor e suíte PostgreSQL passaram nos runs 49123345137, 49123349921, 49123433071, 49123438304 e 49123448734; validação de container de produção 49123448693 passou. O deploy Render do último commit de limpeza do endpoint ainda estava em andamento no momento desta atualização.
+- **Redução de egress:** /api/evidence/ não carrega nem serializa mais o JSON bruto metadata na listagem; os dados canônicos continuam preservados no PostgreSQL. Commit fcfd8de2b16463bbe0cf28120a18f074c5ea7b9b.
+- **Auditoria de armazenamento:** comando auditar_armazenamento --json foi adicionado e é somente leitura. Ainda não foi executado contra produção, pois o compute está suspenso.
+- **Backup:** o último dump criptografado conhecido continua sendo nexo-postgres-backup-encrypted-49115863027, com checksum SHA-256 registrado acima. O teste de restauração desse artefato real segue pendente da chave privada GPG mantida fora do GitHub e de um banco isolado.
+- **Política de custo:** nenhum upgrade, recurso pago, cobrança excedente ou cartão foi habilitado. A coleta e o backup de produção permanecem condicionados às variáveis de controle dos workflows.
+- **Limitação de validação externa:** chamadas diretas HTTP a partir do ambiente de execução desta sessão falharam por indisponibilidade de DNS. Logs do Render confirmam healthcheck de liveness HTTP 200; login autenticado e readiness de produção ainda precisam de validação externa após a reativação do Neon.
+
 ## 1. Estado atual observado
 
 ### Infraestrutura
