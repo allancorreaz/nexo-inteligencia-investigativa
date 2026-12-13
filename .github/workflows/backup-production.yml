@@ -2,15 +2,8 @@ name: NEXO production PostgreSQL backup
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/backup-production.yml"
-      - "backend/**"
-      - "scripts/backup-nexo.sh"
-      - "docker-compose.production.yml"
   schedule:
-    - cron: "41 6 * * *"
+    - cron: "41 6 * * 0"
 
 permissions:
   contents: read
@@ -24,6 +17,7 @@ jobs:
   backup:
     if: vars.NEXO_BACKUP_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Validate backup configuration
         env:
