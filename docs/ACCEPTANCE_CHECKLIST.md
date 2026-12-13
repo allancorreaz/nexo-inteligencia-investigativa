@@ -12,7 +12,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 - **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `5ee3e33b53f2c60a72df853a2c8aa7c4c3601da6` concluiu como `live`; `/api/health/` respondeu HTTP 200 repetidamente e não foram encontrados logs de erro da aplicação no período auditado.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
-- **Capacidade Neon:** último tamanho lógico observado: 917.389.312 bytes de 1.073.741.824 bytes (aprox. 85,4%). `core_evidence` ocupa aproximadamente 686 MB.
+- **Capacidade Neon:** consulta direta mais recente: 903.659.520 bytes (862 MiB; 84,2% de 1 GiB). A tabela `core_evidence` ocupa 851.148.800 bytes (812 MiB). O limite está próximo; evitar novas coletas volumosas até planejar armazenamento externo ou ampliação de capacidade.
 - **Armazenamento de evidências:** os payloads canônicos são persistidos em JSONB no PostgreSQL, com SHA-256. Isso é durável, mas pressiona a cota do banco. Neon Object Storage não está disponível na região atual; armazenamento externo compatível com S3 (por exemplo, R2) ou migração regional precisa ser planejado antes de ampliar muito o volume.
 - **Regiões diferentes:** API Render em Oregon e banco Neon em São Paulo; a latência inter-regional deve ser medida antes de escalar.
 - **Execução de coletas:** GitHub Actions; não há worker, fila ou Redis/Key Value provisionado no Render.
@@ -118,9 +118,12 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Chave `PORTAL_TRANSPARENCIA_API_KEY` cadastrada como secret do GitHub Actions e utilizada sem expor seu valor.
 - [x] Conta administrativa existente preservada; bootstrap não redefine senha nem permissões.
 - [ ] Confirmar login real da conta administrativa no ambiente hospedado; não redefinir credenciais automaticamente.
+- [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; deploy `dep-dcf9jnvb9u1s738rj0fg` está `live` e a nova instância respondeu HTTP 200 em `/api/health/`.
+- [ ] Validar login real, CORS/preflight e CSRF com o navegador do frontend.
 - [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; build concluído e deploy em validação. Não considerar homologado até confirmar `/api/health/` e login após a troca.
 - [ ] Validar sessão, cookies, CSRF, CORS e permissões com navegador autenticado.
-- [ ] Configurar alertas para indisponibilidade, falha de coleta, estado `running` abandonado e aproximação do limite Neon.
+- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, tamanho lógico do banco e execuções de ingestão `running` há mais de 45/90 minutos; agenda a cada 30 minutos. A sintaxe YAML passou na validação do CI; primeira execução agendada ainda pendente.
+- [ ] Confirmar que o primeiro ciclo do monitor termina com acesso ao secret Neon e ao `psql`; alertas são emitidos como warning/error no GitHub Actions.
 - [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
 ## 7. Automação e mudanças desta entrega
@@ -131,6 +134,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
 - [x] Workflow adicional executado: TSE validado em amostra de 1.000; servidores federais retornaram zero e permanecem não homologados.
 - [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou no commit `cf90e49627015295ec84b5050342d3d4c76cfad`.
+- [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução aguardando liberação da concorrência.
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
