@@ -14,7 +14,7 @@ Este documento distingue implementação, validação automatizada, implantaçã
 - [x] Imagem Docker de produção construída no workflow #115, mesmo commit.
 - [x] Stack Docker com PostgreSQL, backup e restauração de banco/mídia exercitados no CI.
 - [x] Configuração Nginx validada no CI.
-- [ ] Reexecutar os workflows de backend e produção no HEAD atual da PR #61 (`328b3eb7f00151284211889c241a3275224e168a`). Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
+- [ ] Reexecutar os workflows de backend e produção no HEAD atual da PR #61 antes de integrar as alterações finais. Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
 
 ## B. Funcionalidades implementadas
 
