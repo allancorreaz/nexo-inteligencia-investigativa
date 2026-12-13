@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: nexo-camara-bulk-collection
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   collect-camara:
