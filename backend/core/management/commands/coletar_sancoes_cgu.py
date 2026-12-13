@@ -5,7 +5,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -70,8 +70,8 @@ class Command(BaseCommand):
         if not 5 <= options["timeout"] <= 300:
             raise CommandError("--timeout deve ficar entre 5 e 300 segundos.")
         today = timezone.now().date()
-        start_date = options["data_inicial"] or today.replace(year=today.year - 1).strftime("%d/%m/%Y")
-        end_date = options["data_final"] or today.strftime("%d/%m/%Y")
+        start_date = options.get("data_inicial") or (today - timedelta(days=365)).strftime("%d/%m/%Y")
+        end_date = options.get("data_final") or today.strftime("%d/%m/%Y")
         try:
             parsed_start = datetime.strptime(start_date, "%d/%m/%Y").date()
             parsed_end = datetime.strptime(end_date, "%d/%m/%Y").date()
