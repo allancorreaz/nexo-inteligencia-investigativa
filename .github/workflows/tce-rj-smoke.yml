@@ -1,0 +1,54 @@
+name: NEXO TCE-RJ controlled source validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/tce-rj-smoke.yml"
+      - "backend/core/management/commands/coletar_tcerj.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexo-public-source-collections
+  cancel-in-progress: false
+
+jobs:
+  validate-tcerj:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:run-tcerj-smoke'))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
+      DB_SSLMODE: require
+      NEXO_DEBUG: "0"
+      NEXO_SECRET_KEY: "github-actions-ephemeral-collection-key-not-for-production"
+      NEXO_ALLOWED_HOSTS: "localhost"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate persistent database credentials
+        run: |
+          test -n "$DATABASE_URL" || (echo "::error::Missing NEXO_DATABASE_URL_UNPOOLED" && exit 1)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Apply migrations and register source catalog
+        run: |
+          python manage.py migrate --noinput
+          python manage.py registrar_fontes_publicas
+      - name: Collect TCE-RJ state contracts sample
+        run: python manage.py coletar_tcerj --endpoint contratos_estado --inicio 0 --limite-pagina 100 --max-paginas 1 --pausa 0.3
+      - name: Collect TCE-RJ state direct purchases sample
+        run: python manage.py coletar_tcerj --endpoint compras_diretas_estado --inicio 0 --limite-pagina 100 --max-paginas 1 --pausa 0.3
+      - name: Verify TCE-RJ persistence
+        run: |
+          python manage.py shell -c 'from django.utils import timezone; from datetime import timedelta; from core.models import Evidence, IngestionRun, Source; s=Source.objects.get(name="TCE-RJ — API de Dados Abertos"); recent=IngestionRun.objects.filter(source=s,started_at__gte=timezone.now()-timedelta(hours=2)).order_by("-started_at"); assert recent.count()>=2, f"Execuções TCE-RJ insuficientes: {recent.count()}"; expected={"contratos_estado","compras_diretas_estado"}; latest=list(recent[:2]); assert all(r.status=="succeeded" and r.records_seen>0 for r in latest), [(r.status,r.records_seen,r.error_summary) for r in latest]; counts={endpoint:Evidence.objects.filter(source=s,metadata__endpoint=endpoint,collected_at__gte=timezone.now()-timedelta(hours=2)).count() for endpoint in expected}; assert all(value>0 for value in counts.values()), counts; print(f"TCE-RJ validado: {counts}")'
