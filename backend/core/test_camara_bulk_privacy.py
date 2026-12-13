@@ -113,3 +113,17 @@ class ChamberBulkPrivacyTests(TestCase):
         duplicate.refresh_from_db()
         self.assertEqual(duplicate.sha256, sanitized_digest)
         self.assertEqual(duplicate.metadata["redaction"]["source_record_sha256"], original_digest)
+
+    def test_empty_personal_fields_do_not_change_non_sensitive_record(self):
+        row = {
+            "cpf": "",
+            "txtpassageiro": "",
+            "txttrecho": "",
+            "txtcnpjcpf": "12.345.678/0001-90",
+            "txtfornecedor": "Fornecedor PJ Ltda.",
+            "ideDocumento": "999",
+        }
+        sanitized = Command.sanitize_ceap_record(dict(row))
+        self.assertEqual(sanitized, row)
+        self.assertNotIn("_nexo_redacted_fields", sanitized)
+        self.assertNotIn("_nexo_source_record_sha256", sanitized)
