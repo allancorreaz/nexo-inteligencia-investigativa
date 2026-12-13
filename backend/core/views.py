@@ -22,19 +22,33 @@ from .serializers import (
 @permission_classes([AllowAny])
 @throttle_classes([])
 def health(request):
+    """Process liveness endpoint; deliberately does not depend on PostgreSQL."""
+    return Response({
+        "application": "NEXO",
+        "status": "ok",
+        "database": "not_checked",
+        "timestamp": timezone.now().isoformat(),
+    })
+
+
+def health_ready(request):
+    """Readiness endpoint; returns 503 when PostgreSQL is unavailable."""
     try:
         connection.ensure_connection()
-        database = "ok"
-    except Exception:
-        database = "unavailable"
-    payload = {
+    except Exception as exc:
+        return Response({
+            "application": "NEXO",
+            "status": "degraded",
+            "database": "unavailable",
+            "error": str(exc),
+            "timestamp": timezone.now().isoformat(),
+        }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return Response({
         "application": "NEXO",
-        "status": "ok" if database == "ok" else "degraded",
-        "database": database,
+        "status": "ok",
+        "database": "ok",
         "timestamp": timezone.now().isoformat(),
-        "note": "Health check técnico; não representa status de fontes externas.",
-    }
-    return Response(payload, status=200 if database == "ok" else 503)
+    })
 
 
 @api_view(["GET"])
