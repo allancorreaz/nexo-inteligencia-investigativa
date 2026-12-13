@@ -22,6 +22,13 @@ jobs:
           set -euo pipefail
           response="$(curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 https://nexo-api-gze0.onrender.com/api/health/)"
           echo "$response" | jq -e '.status == "ok" and .database == "ok"'
+      - name: Verify authentication guard and dashboard CORS
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 https://nexo-api-gze0.onrender.com/api/entities/)"
+          test "$status" = "401" || { echo "::error::Unauthenticated API request returned HTTP $status, expected 401"; exit 1; }
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 20 -X OPTIONS https://nexo-api-gze0.onrender.com/api/entities/ -H 'Origin: https://nexo-dashboard-6e1c.onrender.com' -H 'Access-Control-Request-Method: GET')"
+          echo "$headers" | grep -Fqi 'access-control-allow-origin: https://nexo-dashboard-6e1c.onrender.com' || { echo "::error::Dashboard CORS origin was not returned by the API"; exit 1; }
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
