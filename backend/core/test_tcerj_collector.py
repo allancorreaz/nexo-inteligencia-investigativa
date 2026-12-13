@@ -88,6 +88,56 @@ class TCERJCollectorTests(TestCase):
                 self.assertEqual(evidence.metadata["query_context"]["municipio"], "Itaguaí")
                 self.assertTrue(evidence.sha256)
 
+
+    def test_empty_successful_response_keeps_source_in_preparation(self):
+        command = Command()
+        command.fetch_json = lambda url, timeout: []
+        command.handle(
+            endpoint="contratos_estado",
+            ano=None,
+            municipio=None,
+            tp_contrato=None,
+            tipo=None,
+            tipo_fornecedor=None,
+            jsonfull=False,
+            inicio=0,
+            limite_pagina=100,
+            max_paginas=1,
+            timeout=5,
+            pausa=0,
+        )
+        self.source.refresh_from_db()
+        run = IngestionRun.objects.filter(source=self.source).latest("created_at")
+        self.assertEqual(run.status, IngestionRun.Status.SUCCEEDED)
+        self.assertEqual(run.records_seen, 0)
+        self.assertEqual(self.source.status, Source.Status.PREPARATION)
+        self.assertIsNone(self.source.last_success_at)
+
+    def test_positive_response_activates_source(self):
+        command = Command()
+        command.fetch_json = lambda url, timeout: [{"id": "CTR-TEST-1"}]
+        command.save_evidence = lambda **kwargs: True
+        command.handle(
+            endpoint="contratos_estado",
+            ano=None,
+            municipio=None,
+            tp_contrato=None,
+            tipo=None,
+            tipo_fornecedor=None,
+            jsonfull=False,
+            inicio=0,
+            limite_pagina=100,
+            max_paginas=1,
+            timeout=5,
+            pausa=0,
+        )
+        self.source.refresh_from_db()
+        run = IngestionRun.objects.filter(source=self.source).latest("created_at")
+        self.assertEqual(run.status, IngestionRun.Status.SUCCEEDED)
+        self.assertEqual(run.records_seen, 1)
+        self.assertEqual(self.source.status, Source.Status.ACTIVE)
+        self.assertIsNotNone(self.source.last_success_at)
+
     def test_external_identifier_uses_known_public_keys(self):
         self.assertEqual(Command.external_identifier({"numeroContrato": "2025/001"}), "2025/001")
         self.assertEqual(Command.external_identifier({"unknown": "x"}), "")
