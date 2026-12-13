@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: nexo-live-public-source-collection
+  cancel-in-progress: false
+
 jobs:
   live-public-sources:
     if: vars.NEXO_COLLECTIONS_ENABLED == 'true'
