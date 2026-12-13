@@ -17,7 +17,17 @@ A chave privada **não está no repositório**. Ela deve ser guardada pelo respo
 
 Fingerprint da chave privada correspondente: `69850ED8BB67B0616EDC347EE412EFCED7113F58`.
 
-Se a chave privada for perdida, os backups criptografados não poderão ser restaurados. Nunca envie a chave privada ao GitHub, ao Render, ao Neon ou a este repositório.
+O arquivo de chave entregue ao operador não possui passphrase inicialmente. Após importá-lo, proteja a chave no chaveiro local e exporte uma cópia protegida:
+
+```bash
+gpg --edit-key 69850ED8BB67B0616EDC347EE412EFCED7113F58
+# no prompt do GPG, execute:
+passwd
+save
+gpg --armor --export-secret-keys 69850ED8BB67B0616EDC347EE412EFCED7113F58 > nexo-backup-private-protected.asc
+```
+
+Apague a cópia original sem proteção depois de confirmar que a cópia protegida pode ser importada. Se a chave privada for perdida, os backups criptografados não poderão ser restaurados. Nunca envie a chave privada ao GitHub, ao Render, ao Neon ou a este repositório.
 
 ## Restaurar no Linux/macOS
 
