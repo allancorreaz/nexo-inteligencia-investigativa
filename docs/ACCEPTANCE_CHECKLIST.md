@@ -9,7 +9,7 @@ Este documento diferencia código implementado, validação automatizada, execu�
 
 ### Infraestrutura
 
-- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `5ee3e33b53f2c60a72df853a2c8aa7c4c3601da6` concluiu como `live`; `/api/health/` respondeu HTTP 200 repetidamente e não foram encontrados logs de erro da aplicação no período auditado.
+- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `80ff67e3086335fbee40ac86dda91ddec32a2cc9` concluiu como `live`; migrations sem pendências, bootstrap preservou o administrador existente e `/api/health/` respondeu HTTP 200 na nova instância. O deploy seguinte, apenas com teste automatizado, está na fila.
 - **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
 - **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
 - **Capacidade Neon:** consulta direta mais recente: 903.659.520 bytes (862 MiB; 84,2% de 1 GiB). A tabela `core_evidence` ocupa 851.148.800 bytes (812 MiB). O limite está próximo; evitar novas coletas volumosas até planejar armazenamento externo ou ampliação de capacidade.
@@ -25,8 +25,8 @@ Este documento diferencia código implementado, validação automatizada, execu�
 | Indicador | Quantidade |
 |---|---:|
 | Evidências | 350.226 |
-| Entidades | 22.936 |
-| Relacionamentos | 13.416 |
+| Entidades | 23.008 |
+| Relacionamentos | 13.488 |
 | Papéis públicos | 7.575 |
 | Alertas | 12 |
 | Estados | 27 |
@@ -91,7 +91,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
 - Execução PNCP iniciada às 12:06 UTC permanece em `running`; na última consulta não havia evidências vinculadas nem contadores atualizados. O job está parado na etapa de consulta da API PNCP há mais de uma hora; resultado não homologado e investigação de timeout pendente.
 - A manutenção do grafo está em execução na etapa de vinculação de deputados e fornecedores; as contagens de entidades/relacionamentos cresceram durante a execução. Não marcar como concluída até a verificação final.
-- O workflow adicional de fontes oficiais está `pending` por concorrência; a correção do validador de servidores federais foi aprovada pelo CI no commit `cf90e49627015295ec84b5050342d3d4c76cfad`.
+- O workflow adicional de fontes oficiais `49114491198` está `pending` por concorrência; executará o código SIAPE 37000 e a lógica corrigida de status de fonte quando a fila liberar.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 
 ## 5. Backup e recuperação
@@ -134,8 +134,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] PEPs agora consulta com filtro de função; CEIS/CNEP usam período de sanção; CEAF usa período de publicação.
 - [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
 - [x] Workflow adicional executado: TSE validado em amostra de 1.000; servidores federais retornaram zero e permanecem não homologados.
-- [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou no commit `cf90e49627015295ec84b5050342d3d4c76cfad`.
-- [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução aguardando liberação da concorrência.
+- [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou.
+- [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49114491198` aguardando liberação da concorrência.
+- [x] O coletor não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva, e a suíte completa passou em SQLite e PostgreSQL (137 testes).
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
