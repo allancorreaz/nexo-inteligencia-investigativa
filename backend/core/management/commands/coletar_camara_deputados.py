@@ -43,6 +43,7 @@ class Command(BaseCommand):
         parser.add_argument("--legislatura", type=int)
         parser.add_argument("--uf")
         parser.add_argument("--max-deputados", type=int, default=0, help="0 = todos os deputados da legislatura.")
+        parser.add_argument("--min-deputados", type=int, default=0, help="Mínimo esperado para considerar a coleta nacional válida.")
         parser.add_argument("--max-paginas-deputados", type=int, default=30)
         parser.add_argument("--max-paginas-despesas", type=int, default=20)
         parser.add_argument("--include-proposicoes", action="store_true")
@@ -52,8 +53,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not 2000 <= options["ano"] <= 2100:
             raise CommandError("--ano inválido.")
-        if options["max_deputados"] < 0:
-            raise CommandError("--max-deputados não pode ser negativo.")
+        if options["max_deputados"] < 0 or options["min_deputados"] < 0:
+            raise CommandError("Limites de deputados não podem ser negativos.")
         for name in ("max_paginas_deputados", "max_paginas_despesas", "max_paginas_proposicoes"):
             if not 1 <= options[name] <= 100:
                 raise CommandError(f"--{name.replace('_', '-')} deve ficar entre 1 e 100.")
@@ -201,6 +202,12 @@ class Command(BaseCommand):
                         )
                         counts["propositions_created"] += int(created)
                         self.link_proposition(person, parsed, evidence)
+
+            if counts["deputies_seen"] < options["min_deputados"]:
+                raise CommandError(
+                    f"Coleta incompleta da Câmara: esperados pelo menos {options['min_deputados']} deputados, "
+                    f"recebidos {counts['deputies_seen']}. Fontes não serão marcadas como ativas."
+                )
 
             self.finish_run(runs["deputies"], counts["deputies_seen"], counts["deputies_created"])
             self.finish_run(runs["expenses"], counts["expenses_seen"], counts["expenses_created"])
