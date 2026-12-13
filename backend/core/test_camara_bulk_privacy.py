@@ -23,7 +23,7 @@ class ChamberBulkPrivacyTests(TestCase):
         self.assertNotIn("cpf", sanitized)
         self.assertNotIn("txtpassageiro", sanitized)
         self.assertNotIn("txttrecho", sanitized)
-        self.assertEqual(sanitized["txtcnpjcpf"], "12345678000190")
+        self.assertEqual(sanitized["txtcnpjcpf"], "12.345.678/0001-90")
         self.assertEqual(sanitized["txtfornecedor"], "Fornecedor Ltda.")
         self.assertEqual(sanitized["ideDocumento"], "123")
 
