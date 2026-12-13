@@ -271,7 +271,7 @@ class Command(BaseCommand):
                 row["tipo_despesa"] = str(row.get("txtDescricao") or "").strip()
             if not row.get("documento_numero") and row.get("numDocumento"):
                 row["documento_numero"] = str(row.get("numDocumento") or "").strip()
-            if removed_fields:
+        if removed_fields:
             row["_nexo_redacted_fields"] = sorted(set(removed_fields))
             row["_nexo_source_record_sha256"] = source_digest
         return row
