@@ -1,7 +1,7 @@
 import hashlib
 import json
 
-from django.test import SimpleTestCase
+from django.test import TestCase, SimpleTestCase
 from django.utils import timezone
 
 from core.models import Evidence, Source
@@ -9,7 +9,7 @@ from core.models import Evidence, Source
 from core.management.commands.coletar_camara_bulk import Command
 
 
-class ChamberBulkPrivacyTests(SimpleTestCase):
+class ChamberBulkPrivacyTests(TestCase):
     def test_ceap_sanitizer_keeps_only_company_tax_id(self):
         row = {
             "cpf": "12345678900",
