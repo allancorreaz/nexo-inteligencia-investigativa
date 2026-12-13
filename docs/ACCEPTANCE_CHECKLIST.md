@@ -138,7 +138,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Workflow adicional executado: TSE validado em amostra de 1.000; servidores federais retornaram zero e permanecem não homologados.
 - [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou.
 - [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49114491198` aguardando liberação da concorrência.
-- [x] O coletor não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva, e a suíte completa passou em SQLite e PostgreSQL (137 testes).
+- [x] O coletor de servidores federais não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva.
+- [x] O coletor TCE-RJ também mantém a fonte em `preparation` até receber uma amostra positiva; dois testes cobrem resposta vazia e positiva.
+- [x] Suíte completa passou em SQLite e PostgreSQL: 141 testes (`49115424263`).
 - [x] Workflows separados para validação TCE-RJ e manutenção do grafo foram criados; execução serializada pelo grupo comum de coleta. A validação TCE-RJ deve ser disparada após a manutenção do grafo.
 - [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
 - [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
