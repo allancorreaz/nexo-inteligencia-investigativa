@@ -131,7 +131,8 @@ class Command(BaseCommand):
                     ),
                 )
                 relationships_created += 1
-            relation.evidence.add(*evidence_ids)
+            for offset in range(0, len(evidence_ids), 1000):
+                relation.evidence.add(*evidence_ids[offset:offset + 1000])
             evidence_links += len(evidence_ids)
 
         self.stdout.write(self.style.SUCCESS(
