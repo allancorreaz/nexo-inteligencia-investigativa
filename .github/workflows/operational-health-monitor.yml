@@ -79,7 +79,7 @@ jobs:
           fi
 
           active_runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?status=in_progress&per_page=100")"
-          while read -r workflow_name started_at; do
+          while IFS='|' read -r workflow_name started_at; do
             [ -n "$started_at" ] || continue
             started_epoch="$(date -u -d "$started_at" +%s)"
             age_minutes="$(( ($(date -u +%s) - started_epoch) / 60 ))"
