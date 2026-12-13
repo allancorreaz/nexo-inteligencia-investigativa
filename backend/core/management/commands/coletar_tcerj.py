@@ -165,9 +165,14 @@ class Command(BaseCommand):
             run.status = IngestionRun.Status.SUCCEEDED
             run.finished_at = timezone.now()
             run.save(update_fields=["records_seen", "records_created", "status", "finished_at"])
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            if seen > 0:
+                source.last_success_at = timezone.now()
+                source.status = Source.Status.ACTIVE
+                source.save(update_fields=["last_success_at", "status"])
+            elif source.last_success_at is None:
+                # An empty successful response is not a positive source validation.
+                source.status = Source.Status.PREPARATION
+                source.save(update_fields=["status"])
             self.stdout.write(self.style.SUCCESS(
                 f"TCE-RJ concluído: endpoint {endpoint}; registros recebidos {seen}; "
                 f"novas evidências {created}."
