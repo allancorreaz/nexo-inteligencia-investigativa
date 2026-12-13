@@ -297,28 +297,38 @@ class Command(BaseCommand):
             .order_by("pk")
         )
         deleted = 0
+        last_pk = None
         with transaction.atomic():
-            for legacy in legacy_duplicates.iterator(chunk_size=250):
-                replacement = sanitized.filter(
-                    external_id=legacy.external_id
-                ).order_by("-collected_at", "-pk").first()
-                if replacement is None:
-                    continue
+            while True:
+                batch_query = legacy_duplicates
+                if last_pk is not None:
+                    batch_query = batch_query.filter(pk__gt=last_pk)
+                batch = list(batch_query.order_by("pk")[:250])
+                if not batch:
+                    break
 
-                # Repoint every supported evidence association before deleting the
-                # superseded row. M2M add() is conflict-safe; FK updates preserve
-                # identifiers, primary public roles, and identity-review candidates.
-                replacement.entities.add(*legacy.entities.all())
-                replacement.relationships.add(*legacy.relationships.all())
-                replacement.alerts.add(*legacy.alerts.all())
-                replacement.investigation_cases.add(*legacy.investigation_cases.all())
-                replacement.public_roles.add(*legacy.public_roles.all())
-                legacy.entity_identifiers.update(source_evidence=replacement)
-                legacy.primary_public_roles.update(primary_evidence=replacement)
-                legacy.resolution_candidates_a.update(evidence_a=replacement)
-                legacy.resolution_candidates_b.update(evidence_b=replacement)
-                legacy.delete()
-                deleted += 1
+                for legacy in batch:
+                    replacement = sanitized.filter(
+                        external_id=legacy.external_id
+                    ).order_by("-collected_at", "-pk").first()
+                    if replacement is None:
+                        continue
+
+                    # Repoint every supported evidence association before deleting the
+                    # superseded row. M2M add() is conflict-safe; FK updates preserve
+                    # identifiers, primary public roles, and identity-review candidates.
+                    replacement.entities.add(*legacy.entities.all())
+                    replacement.relationships.add(*legacy.relationships.all())
+                    replacement.alerts.add(*legacy.alerts.all())
+                    replacement.investigation_cases.add(*legacy.investigation_cases.all())
+                    replacement.public_roles.add(*legacy.public_roles.all())
+                    legacy.entity_identifiers.update(source_evidence=replacement)
+                    legacy.primary_public_roles.update(primary_evidence=replacement)
+                    legacy.resolution_candidates_a.update(evidence_a=replacement)
+                    legacy.resolution_candidates_b.update(evidence_b=replacement)
+                    legacy.delete()
+                    deleted += 1
+                last_pk = batch[-1].pk
 
         # Do not erase redaction provenance from records absent in the current official
         # file: without a matching replacement, the system cannot prove those markers
