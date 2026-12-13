@@ -7,8 +7,8 @@
 - Project: `silent-dream-15247797` — `NEXO Inteligencia Investigativa`.
 - Production branch: `br-winter-tooth-b6yfhzm7`.
 - Database: `nexo`, PostgreSQL 16, `aws-sa-east-1`.
-- Neon usage before suspension: `8,595,334,143` bytes of public network transfer. Free allowance: 5 GB/project/month.
-- Branch logical size: `930,283,520` bytes, below the 1 GiB storage limit.
+- Neon usage before suspension: `10,027,980,330` bytes of project-reported network transfer as of 2026-12-13 14:42 UTC. Free allowance: 5 GB/project/month.
+- Branch logical size: `930,414,592` bytes, below the 1 GiB storage limit.
 - Neon returned `HTTP 402` / `Your account or project has exceeded the quota`; Render logs show the same error. Neon documentation says compute is suspended when Free-plan egress is exhausted; data is not deleted.
 - Monthly public network transfer resets on 2027-01-01.
 - Manual snapshot created after the last successful federal-source sample: `snap-restless-queen-b6dmiw5p`, name `NEXO pre-recovery snapshot 2026-12-13`.
@@ -21,8 +21,9 @@
 - Render environment variable `NEXO_ALLOW_DB_OFFLINE_START=1` is set.
 - Startup management commands (`migrate`, `bootstrap_admin`, `issue_admin_setup_token`) now skip only database connection failures while Neon is unavailable; Gunicorn can start instead of entering a restart loop.
 - `/api/health/` is the process liveness endpoint and returns HTTP 200 without querying PostgreSQL, so Render keeps the process alive.
-- `/api/health/ready/` is the database readiness endpoint. It returns HTTP 503 while Neon is suspended; the daily operational monitor checks this route.
+- `/api/health/ready/` is the database readiness endpoint. It returns HTTP 503 while Neon is suspended. The daily monitor checks liveness, authentication and security headers even during the outage, and skips database-only checks when readiness returns 503.
 - This is degraded operation, not full application availability: API functions that need PostgreSQL remain unavailable until Neon resumes.
+- The dashboard now distinguishes API liveness from PostgreSQL readiness instead of treating `database: not_checked` as an API failure. The API readiness response exposes a generic database-unavailable message, not the raw driver exception. The latest API deployment for commit `a6f2aeea50f59af2f354fabbc060941dcecb3e15` is `live`; the dashboard is also `live`.
 
 ## Why the quota was exhausted
 
