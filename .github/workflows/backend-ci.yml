@@ -7,7 +7,8 @@ on:
       - "backend/**"
       - "web/**"
       - "scripts/**"
-      - ".github/workflows/backend-ci.yml"
+      - "docs/**"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "backend/**"
@@ -26,6 +27,9 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Validate GitHub Actions workflow YAML
+        working-directory: .
+        run: ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").sort.each { |path| YAML.load_file(path); puts "YAML OK: #{path}" }'
       - name: Check PowerShell collection script syntax
         working-directory: .
         run: |
