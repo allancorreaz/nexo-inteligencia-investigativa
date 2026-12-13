@@ -2,12 +2,8 @@ name: NEXO operational health monitor
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/operational-health-monitor.yml"
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 8 * * *"
 
 permissions:
   actions: read
