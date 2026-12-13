@@ -10,6 +10,7 @@ on:
     - cron: "*/30 * * * *"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -49,6 +50,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL_UNPOOLED }}
           PGSSLMODE: require
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::Missing NEXO_DATABASE_URL_UNPOOLED"; exit 1; }
@@ -75,3 +77,17 @@ jobs:
           elif [ "$running_45m" -gt 0 ]; then
             echo "::warning::There are ingestion runs running for more than 45 minutes; inspect their workflow and database progress."
           fi
+
+          active_runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?status=in_progress&per_page=100")"
+          while IFS=\t' read -r workflow_name started_at; do
+            [ -n "$started_at" ] || continue
+            started_epoch="$(date -u -d "$started_at" +%s)"
+            age_minutes="$(( ($(date -u +%s) - started_epoch) / 60 ))"
+            echo "Operational workflow $workflow_name age: $age_minutes minutes"
+            if [ "$age_minutes" -ge 90 ]; then
+              echo "::error::Operational workflow $workflow_name has been running for at least 90 minutes."
+              exit 1
+            elif [ "$age_minutes" -ge 45 ]; then
+              echo "::warning::Operational workflow $workflow_name has been running for at least 45 minutes."
+            fi
+          done < <(echo "$active_runs" | jq -r '.workflow_runs[] | select(.name | test("graph and entity-resolution maintenance|live public-source collections|additional official open sources|TCE-RJ controlled source validation")) | [.name, .run_started_at] | @tsv')
