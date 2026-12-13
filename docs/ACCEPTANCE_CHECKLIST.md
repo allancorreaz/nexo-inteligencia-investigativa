@@ -1,126 +1,147 @@
-# Auditoria operacional — 13/12/2026
+# NEXO — auditoria de entrega e critérios de aceite
 
-Esta seção registra o estado observado diretamente no Render, Neon e GitHub nesta data. Os itens abaixo são uma fotografia do ambiente, não uma declaração de conclusão do produto.
+**Atualização:** 13/12/2026  
+**Escopo desta etapa:** backend, banco, coletores, automações, segurança, backup e infraestrutura. O frontend permanece congelado até o aceite funcional do backend.
 
-## Infraestrutura observada
+Este documento diferencia código implementado, validação automatizada, execução real em produção e pendências externas. Uma fonte cadastrada ou um deploy ativo não significam, por si só, homologação integral.
 
-- Render workspace: `My Workspace`.
-- API: serviço `nexo-api-gze0`, ID `srv-dcet96utlv9c73bl4i40`, URL https://nexo-api-gze0.onrender.com, plano Free, região Oregon, branch `main`, health check `/api/health/`.
-- O deploy ativo da API estava `live`, commit `3170a83282b8df0bd55b1f1bcb78d00a8b1e4f70`. Logs recentes mostraram respostas HTTP 200 repetidas em `/api/health/`; não foram encontrados logs recentes de erro da aplicação na consulta realizada.
-- Frontend: serviço estático `nexo-dashboard`, ID `srv-dceu1rvf3r2c73f211mg`, URL https://nexo-dashboard-6e1c.onrender.com, publicação da pasta `web`. O deploy do commit `8b7d211546487f85ac1696978e5df9eb31bcec08` concluiu como `live`.
-- Neon: projeto `silent-dream-15247797`, PostgreSQL 16, região `aws-sa-east-1` (São Paulo), branch `production` pronta.
-- A branch Neon reportou 917.389.312 bytes de tamanho lógico frente ao limite configurado de 1.073.741.824 bytes (aproximadamente 85,4%). A tabela `core_evidence` ocupa aproximadamente 686 MB. As evidências canônicas estão atualmente armazenadas em JSONB no PostgreSQL.
-- API Render e banco Neon estão em regiões diferentes (Oregon e São Paulo); existe latência inter-regional a avaliar.
-- Não foram encontrados serviços Render de PostgreSQL, Key Value, workers, cron jobs ou Workflows. As rotinas agendadas existentes usam GitHub Actions.
-- API e Neon estão em planos gratuitos; não há garantia de SLA ou capacidade de produção. Nenhum upgrade ou recurso pago foi criado.
+## 1. Estado atual observado
 
-## Dados e fontes observados no banco
+### Infraestrutura
 
-- 349.138 evidências; 22.505 entidades; 13.041 relacionamentos; 12 alertas.
-- 27 estados e 5.571 municípios.
-- 16 fontes cadastradas: 5 ativas e 11 em preparação.
-- As cinco fontes ativas ainda apresentam `terms_reviewed=false`; o estado ativo não equivale a homologação jurídica ou cobertura integral.
-- PNCP: última execução concluída com sucesso observada recebeu 5.000 registros e criou 889 evidências, todas vinculadas à execução.
-- IBGE: última execução concluída com sucesso observada leu 5.598 registros.
-- Câmara — parlamentares: última execução concluída com sucesso observada leu 513 registros.
-- CGU: os coletores PEPs, CEIS/CNEP/CEAF e servidores federais existem no repositório. O teste PEP local foi reportado como bem-sucedido anteriormente, mas as fontes CGU no banco de produção ainda não têm execução bem-sucedida.
-- TSE, Receita Federal/QSA e TCE-RJ continuam sem homologação de coleta de produção nesta fotografia.
+- **API Render:** `nexo-api-gze0`, serviço `srv-dcet96utlv9c73bl4i40`, https://nexo-api-gze0.onrender.com, plano Free, região Oregon. O deploy do commit `8b8aea4a7f56595b09948015c4fe2e0ea26dbc60` concluiu como `live`.
+- **Frontend Render:** `nexo-dashboard-6e1c`, serviço `srv-dceu1rvf3r2c73f211mg`, https://nexo-dashboard-6e1c.onrender.com. Não foi alterado nesta etapa.
+- **Banco Neon:** projeto `silent-dream-15247797`, PostgreSQL 16, branch `production`, região `aws-sa-east-1` (São Paulo).
+- **Capacidade Neon:** último tamanho lógico observado: 917.389.312 bytes de 1.073.741.824 bytes (aprox. 85,4%). `core_evidence` ocupa aproximadamente 686 MB.
+- **Armazenamento de evidências:** os payloads canônicos são persistidos em JSONB no PostgreSQL, com SHA-256. Isso é durável, mas pressiona a cota do banco. Neon Object Storage não está disponível na região atual; armazenamento externo compatível com S3 (por exemplo, R2) ou migração regional precisa ser planejado antes de ampliar muito o volume.
+- **Regiões diferentes:** API Render em Oregon e banco Neon em São Paulo; a latência inter-regional deve ser medida antes de escalar.
+- **Execução de coletas:** GitHub Actions; não há worker, fila ou Redis/Key Value provisionado no Render.
+- **Planos:** Render e Neon estão em planos gratuitos. O ambiente serve para validação/MVP, sem SLA ou garantia de alta disponibilidade. Nenhum recurso pago foi criado.
 
-## Pendências operacionais confirmadas
+### Dados atuais no Neon
 
-- Cinco execuções permaneciam com status `running` sem `finished_at`: duas execuções antigas da Câmara com zero registros; uma execução da Câmara com 136.066 registros vistos e 136.027 criados; uma execução de proposições da Câmara com zero registros; e uma execução de candidaturas TSE com zero registros. Há também 12 execuções `failed`. Não alterar status manualmente sem verificar se o processo responsável ainda está ativo.
-- A lista de variáveis diretamente cadastradas na API Render não inclui `PORTAL_TRANSPARENCIA_API_KEY`. A chave no `.env` local não é automaticamente disponibilizada no Render ou no GitHub Actions. A existência de variável em grupo vinculado não foi confirmada.
-- O workflow `.github/workflows/live-public-sources.yml` foi atualizado no commit `8b7d211546487f85ac1696978e5df9eb31bcec08` para executar amostras CGU quando o secret `PORTAL_TRANSPARENCIA_API_KEY` estiver presente. A execução desse workflow após a alteração ainda não foi confirmada.
-- O backup criptografado `nexo-postgres-backup-encrypted-49052683488` existe, tem 38.700.375 bytes e expira em 12/01/2027. Checksum e formato do dump foram validados na rotina de backup; restauração real desse artefato em banco isolado e cópia independente de longo prazo continuam pendentes.
-- A chave privada GPG de restauração deve permanecer sob custódia do operador, fora do repositório, Render e Neon.
-- O fluxo autenticado completo no navegador ainda depende de validação com a conta administrativa existente; não redefinir credenciais automaticamente.
+Última consulta direta ao banco:
 
-## Riscos de capacidade e arquitetura
+| Indicador | Quantidade |
+|---|---:|
+| Evidências | 349.228 |
+| Entidades | 22.617 |
+| Relacionamentos | 13.098 |
+| Papéis públicos | 7.257 |
+| Alertas | 12 |
+| Estados | 27 |
+| Municípios | 5.571 |
+| Fontes cadastradas | 16 |
+| Fontes com status ativo | 9 |
+| Fontes sem revisão formal de termos | 11 |
 
-1. O banco está próximo do limite lógico atual. A expansão de coletas sem uma estratégia de armazenamento externo pode esgotar a capacidade disponível.
-2. A API está hospedada em Oregon e o banco em São Paulo; deve-se planejar co-localização regional sem interromper a aplicação.
-3. A infraestrutura gratuita atual é adequada para validação/MVP, mas não deve ser descrita como produção com alta disponibilidade.
-4. Não há worker ou fila independente para coletas demoradas; as execuções longas dependem de GitHub Actions ou de execução local controlada.
-5. A cobertura nacional continua progressiva. A existência de conectores no código não comprova cobertura de todos os órgãos, estados e municípios.
+O status `active` indica que o conector/fonte foi habilitado tecnicamente; não representa parecer jurídico, cobertura integral ou confirmação de todos os endpoints.
 
----
+## 2. Homologação de fontes — resultados reais
 
-# Critérios de aceite e pendências operacionais do NEXO
+| Fonte | Resultado observado | Situação |
+|---|---|---|
+| IBGE — divisão territorial | 5.598 registros lidos; 27 UFs e 5.571 municípios conferidos | **Validado** |
+| PNCP — contratos | Execuções anteriores concluídas: 5.000 registros em cada uma; 889 e 4.031 evidências novas, respectivamente | **Validado em amostra** |
+| CGU — PEPs | 30 registros recebidos e 30 evidências persistidas, consulta filtrada por função “Presidente” | **Validado em amostra** |
+| CGU — CEIS | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
+| CGU — CNEP | Consulta concluída, zero registros na janela de 365 dias | **Conexão/consulta validada; resultado vazio não prova ausência histórica** |
+| CGU — CEAF | 30 registros recebidos e 30 evidências persistidas, janela de 365 dias | **Validado em amostra** |
+| TCE-RJ | Coletores e workflow existem; execução de contratos e compras diretas ainda em validação nesta etapa | **Pendente de confirmação** |
+| TSE — candidaturas | Coletor de arquivo ZIP oficial existe; ainda sem homologação de produção confirmada | **Pendente** |
+| Receita Federal — QSA | Importador seletivo de ZIP oficial existe; requer arquivos oficiais e CNPJs-base escolhidos | **Pendente** |
+| CGU — servidores federais | Coletor existe; amostra de produção ainda não homologada | **Pendente** |
 
-Este documento distingue implementação, validação automatizada, implantação em ambiente gratuito e aceite operacional. Um item não é concluído apenas porque existe código para ele.
+A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica status de execução e persistência; o código evita armazenar chaves de CPF nos payloads amostrados. Nas evidências CGU verificadas, não foi encontrado nenhum dos campos de chave CPF que a consulta de auditoria procurou.
 
-## A. Qualidade de software
+### Limites da cobertura
 
-- [x] Backend Django passa em `manage.py check`.
-- [x] Migrações sincronizadas e aplicadas em CI.
-- [x] Módulos Python compilam com `compileall`.
-- [x] Sintaxe JavaScript e PowerShell validada.
-- [x] `manage.py check --deploy` executado com configuração de produção no CI; resta uma advertência opcional de HSTS preload.
-- [x] 136 testes passaram em SQLite no workflow #232, commit `464f41e8cbf4ea1fbdce6d1827d80cf9b28fbd8e`.
-- [x] 136 testes passaram em PostgreSQL 16 no workflow #232, mesmo commit.
-- [x] Imagem Docker de produção construída no workflow #125, mesmo commit.
-- [x] Stack Docker com PostgreSQL, backup e restauração de banco/mídia exercitados no CI (workflow #125).
-- [x] Configuração Nginx validada no CI.
-- [x] Workflows finais de backend e produção executados com sucesso antes do merge; PR #62 integrada à `main`.
-- [x] Corrigido o health check para não consumir o limite anônimo de 60 requisições/hora; o teste de regressão com 65 chamadas passou e o novo deploy Render ficou live com respostas HTTP 200 repetidas. Os últimos ajustes de deduplicação e preservação de vínculos ocorreram depois da execução #222/#115.
+- PNCP foi validado em janela recente e amostra limitada; não equivale a todo o histórico de contratações do país.
+- O TCE-RJ possui vários endpoints no coletor; apenas os endpoints efetivamente executados e conferidos poderão ser declarados homologados. Não presumir cobertura dos 40 endpoints.
+- TSE candidaturas e prestação de contas são famílias distintas. A existência de importadores não prova coleta completa de todos os arquivos/anos.
+- QSA da Receita é importado seletivamente; o download e processamento integral mensal da base nacional não estão automatizados.
+- Não há cobertura equivalente homologada para todos os TCEs estaduais, municípios, diários oficiais ou órgãos subnacionais.
+- SHA-256 verifica integridade da representação canônica armazenada; não prova autoria, autenticidade jurídica ou veracidade material da fonte.
+- Alertas são indicadores para revisão humana; não determinam fraude, crime, irregularidade ou culpa.
 
-## B. Funcionalidades implementadas
+## 3. Qualidade de software e testes
 
-- [x] Catálogo de fontes e conectores para PNCP, IBGE, CGU, TCE-RJ, Receita Federal/QSA, TSE e Câmara.
-- [x] Evidências canônicas com SHA-256 e download autenticado com verificação.
-- [x] Entidades, identificadores, relacionamentos tipados e resolução de identidade com revisão humana.
-- [x] Regras analíticas descritivas, alertas e fluxo de revisão auditável.
-- [x] Casos investigativos, notas, eventos, perfis, grafo e dossiê PDF.
-- [x] Interface web autenticada implementada.
-- [x] Scripts de coleta, configuração Docker, backup e restauração documentados.
-- [x] As evidências atuais estão armazenadas como JSONB no PostgreSQL; a consulta de produção encontrou todos os registros com chave `postgres-jsonb:`. O backup do banco inclui esses conteúdos.
+- [x] `manage.py check` e validação de configuração Django.
+- [x] `compileall` dos módulos Python.
+- [x] Sintaxe JavaScript e PowerShell validada no CI.
+- [x] `manage.py check --deploy` executado com configuração de produção no CI.
+- [x] Migrações verificadas e aplicadas em CI.
+- [x] **136 testes passaram em SQLite.**
+- [x] **136 testes passaram em PostgreSQL 16.**
+- [x] Imagem Docker de produção construída.
+- [x] Compose de produção validado.
+- [x] Backup e restauração do ambiente Docker descartável testados no CI.
+- [x] Configuração Nginx validada.
+- [x] Ajuste recente no coletor de sanções CGU preserva compatibilidade com testes que chamam `handle()` diretamente; os testes SQLite e PostgreSQL passaram após a correção.
 
-## C. Homologação das fontes externas
+## 4. Execuções e integridade operacional
 
-- [x] Coleta real IBGE concluída no workflow #9: 5.598 registros territoriais lidos.
-- [x] Coleta real PNCP concluída em produção: execução `5910c3e6-2a07-4f86-9e01-83313f6447e2`, 5.000 registros recebidos, 889 evidências novas persistidas e status `succeeded`.
-- [x] Confirmar persistência da amostra PNCP: 889 linhas de evidência vinculadas à execução e 889 registros criados; análise cruzada continua dependente da cobertura coletada.
-- [ ] Validar individualmente os 40 endpoints TCE-RJ: parâmetros, paginação, semântica, cobertura e datas.
-- [ ] Executar amostras reais dos conectores CGU com chave válida.
-- [ ] Validar arquivos oficiais da Câmara e do TSE por competência/ano.
-- [ ] Validar importação seletiva do QSA com ZIP oficial.
-- [ ] Registrar termos, licenças, limites, frequência e lacunas de cada fonte no catálogo.
-- [ ] Revisar formalmente os termos de uso: a consulta anterior indicou `terms_reviewed=false` nas fontes ativas.
-- [ ] Situação observada no banco: 16 fontes cadastradas, 5 ativas e 11 em preparação. "Ativa" não significa homologação integral de todos os endpoints ou cobertura nacional.
+- Cinco execuções antigas ficaram em `running` sem `finished_at`, sem job ativo correspondente no GitHub Actions. Foram reconciliadas para `failed`, preservando registros e contagens:
+  - TSE candidaturas: zero registros;
+  - Câmara — Cota Parlamentar: 136.066 vistos e 136.027 criados;
+  - Câmara — Proposições: zero registros;
+  - uma execução anterior da Câmara — Cota Parlamentar: zero registros;
+  - uma execução anterior de Proposições: zero registros.
+- A reconciliação não apagou evidências; o caso com 136.027 evidências criadas permanece com os dados parciais preservados e execução marcada como falha/interrupção.
+- Uma execução PNCP iniciada na última validação ainda estava em andamento na última consulta; não declarar seu resultado até que finalize.
+- Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 
-## D. Implantação e operação atuais
+## 5. Backup e recuperação
 
-- [x] API Django publicada no Render: https://nexo-api-gze0.onrender.com
-- [x] PostgreSQL 16 gerenciado no Neon, região São Paulo.
-- [x] Health check da API respondeu HTTP 200 nos logs recentes do Render.
-- [x] Interface estática publicada no Render: https://nexo-dashboard-6e1c.onrender.com
-- [x] Segredos de conexão e configuração de aplicação presentes nos ambientes Render/GitHub Actions; valores não são documentados neste repositório.
-- [x] Workflow de backup automatizado após releases do backend e diariamente, com artefato GPG criptografado, SHA-256 e retenção de 30 dias. Backup #49052683488 concluído em 13/12/2026: artefato criptografado de 38.700.375 bytes, expira em 12/01/2027.
-- [x] Artefatos antigos sem criptografia removidos do repositório público; lista de artefatos conferida: apenas backups com prefixo `nexo-postgres-backup-encrypted-` permanecem.
-- [x] Checksum do artefato atual validado, GPG descriptografado com a chave privada correspondente e arquivo PostgreSQL custom-format confirmado; `pg_restore --list` passou no workflow.
-- [ ] Responsável operacional deve baixar e guardar a chave privada fora do repositório, em local protegido. Perder a chave impede restaurar os backups.
-- [ ] Validar a interface no navegador e concluir o fluxo ponta a ponta (login, dashboard, pesquisa, perfil, grafo, caso, revisão e PDF).
-- [ ] Confirmar login real do administrador já cadastrado. A conta existe, mas a consulta anterior não mostrava login concluído; não redefinir credenciais automaticamente.
-- [ ] Validar cookies, CSRF, CORS, hosts e permissões com sessão real do usuário.
-- [ ] Executar teste de restauração do backup do ambiente hospedado em banco isolado e documentar o resultado. O teste atual do CI restaura um ambiente Docker descartável, não o Neon de produção.
-- [ ] Configurar cópia de backup externa e independente, com retenção além dos 30 dias do artefato GitHub.
-- [ ] Definir monitoramento operacional e alertas de indisponibilidade, falha de coleta, limite de banco e armazenamento.
-- [ ] Resolver e documentar execuções de coleta que permaneçam em estado `running`; na última consulta havia cinco execuções nesse estado.
-- [ ] Definir domínio próprio, política de acesso, responsável operacional e plano de resposta a incidentes.
-- [ ] Registrar aceite operacional.
+- [x] Workflow de backup PostgreSQL executado com sucesso.
+- [x] Dump custom-format criado, comprimido e criptografado com GPG.
+- [x] Checksum SHA-256 do artefato de backup calculado e digest do artefato enviado registrado pelo GitHub.
+- [x] Rotina de CI executou backup/restauração de banco e mídia em ambiente Docker descartável.
+- [ ] Restaurar o artefato criptografado mais recente do Neon em banco isolado e comparar contagens/checksums. Isso depende da chave privada GPG sob custódia do operador.
+- [ ] Manter cópia independente dos artefatos e da chave privada fora do repositório público e fora da conta de execução.
+- [ ] Definir retenção de longo prazo e procedimento de recuperação testado.
 
-## E. Limites conhecidos
+Último artefato de backup confirmado:
+- Nome: `nexo-postgres-backup-encrypted-49107318702`
+- Tamanho: 84.548.972 bytes
+- Digest do ZIP do artefato: `sha256:3d227d4ca7c8ec96e5c0c9aaa3fe9ed6bc440da7d6dda6597dc38254c8760fcd`
+- Expiração: 12/01/2027
 
-- Cobertura subnacional não é nacional: há conector específico do TCE-RJ, não conectores equivalentes para todos os tribunais de contas, estados e municípios.
-- Os 40 endpoints TCE-RJ ainda dependem de homologação individual.
-- QSA é importado seletivamente de ZIP oficial; download automático mensal não está implementado.
-- O arquivo preservado é uma representação JSON canônica dos campos selecionados, não captura byte a byte da resposta HTTP ou do documento original.
-- SHA-256 detecta alteração na representação armazenada, mas não prova autoria ou veracidade da fonte.
-- Identidade exige identificadores oficiais e revisão humana; não há fusão automática de pessoas por nome.
-- Alertas e regras são descritivos; não determinam fraude, irregularidade ou culpa.
-- Render e Neon estão em planos gratuitos. São suficientes para validação/MVP, mas não asseguram disponibilidade, capacidade ou continuidade operacional de produção.
-- A composição Docker é uma opção documentada e validada em CI; ela não é a infraestrutura atualmente publicada.
+## 6. Segurança e operação
 
-## Definição de pronto
+- [x] API em produção usa PostgreSQL; configuração de produção não permite SQLite como banco persistente.
+- [x] Segredos de banco e chave Django estão configurados no serviço Render; valores não são registrados neste documento.
+- [x] Nomes de variáveis de ambiente da API foram auditados; flags de HTTPS, cookies, CSRF, CORS e HSTS existem no serviço.
+- [x] Chave `PORTAL_TRANSPARENCIA_API_KEY` cadastrada como secret do GitHub Actions e utilizada sem expor seu valor.
+- [x] Conta administrativa existente preservada; bootstrap não redefine senha nem permissões.
+- [ ] Confirmar login real da conta administrativa no ambiente hospedado; não redefinir credenciais automaticamente.
+- [ ] Validar sessão, cookies, CSRF, CORS e permissões com navegador autenticado.
+- [ ] Configurar alertas para indisponibilidade, falha de coleta, estado `running` abandonado e aproximação do limite Neon.
+- [ ] Definir responsável operacional, resposta a incidentes e rotina de revisão das fontes.
 
-O NEXO poderá ser declarado pronto para operação quando a PR #61 estiver validada e integrada, as coletas aplicáveis tiverem resultados conferidos, o fluxo autenticado estiver validado no ambiente hospedado, e os controles de backup/restauração, monitoramento, segurança e aceite operacional estiverem concluídos. A expansão de cobertura nacional deve ser tratada como evolução de produto separada.
+## 7. Automação e mudanças desta entrega
+
+- [x] Corrigida a condição do workflow de coleta que impedia a criação do job.
+- [x] Removidas condições de etapa que impediam a avaliação correta do workflow; a chave CGU é verificada dentro do shell sem expor o segredo.
+- [x] PEPs agora consulta com filtro de função; CEIS/CNEP usam período de sanção; CEAF usa período de publicação.
+- [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
+- [x] Workflow adicional foi preparado para permitir execução manual e validação controlada de TSE e servidores federais; depende de integração e execução em `main`.
+- [ ] Manter coletas agendadas condicionadas a uma variável de habilitação até que a capacidade de armazenamento e o custo estejam definidos.
+- [ ] Evitar importações repetidas de grandes janelas PNCP sem necessidade; usar deduplicação e checkpoints.
+
+## 8. Frontend — congelado nesta etapa
+
+Nenhuma alteração funcional ou visual será feita no frontend antes da homologação do backend. Depois do aceite do backend, validar o fluxo completo: login, dashboard, pesquisa, perfil, grafo, casos, evidências, revisão e exportação PDF.
+
+## 9. Critério para declarar 90% pronto
+
+O backend poderá ser considerado aproximadamente 90% pronto quando:
+1. CI de SQLite e PostgreSQL estiver verde;
+2. API Render e banco Neon permanecerem saudáveis após o deploy;
+3. IBGE, PNCP e amostras CGU estiverem persistidas e verificadas;
+4. TCE-RJ e ao menos uma amostra TSE estiverem executadas e conferidas;
+5. execuções antigas não permanecerem falsamente em `running`;
+6. backup criptografado estiver gerando artefatos válidos e o procedimento de recuperação estiver documentado;
+7. limitações de capacidade, fontes sem revisão jurídica e itens de E2E estiverem explicitamente registrados.
+
+A declaração de pronto para operação real ainda depende de login E2E, revisão dos termos de cada fonte, restauração do backup de produção em banco isolado, armazenamento externo/capacidade, monitoramento e aceite operacional.
