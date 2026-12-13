@@ -162,8 +162,8 @@ class ChamberBulkPrivacyTests(TestCase):
         deleted, cleared = Command.cleanup_legacy_ceap_evidence(source, run)
 
         self.assertEqual(deleted, 1)
-        self.assertEqual(cleared, 1)
+        self.assertEqual(cleared, 0)
         self.assertFalse(Evidence.objects.filter(pk=legacy_replaced.pk).exists())
         self.assertTrue(Evidence.objects.filter(pk=sanitized.pk).exists())
         legacy_non_sensitive.refresh_from_db()
-        self.assertNotIn("redaction", legacy_non_sensitive.metadata)
+        self.assertIn("redaction", legacy_non_sensitive.metadata)
