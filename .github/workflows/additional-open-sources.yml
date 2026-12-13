@@ -49,7 +49,7 @@ jobs:
         run: |
           python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; s=Source.objects.get(name="TSE — Dados Abertos de Candidaturas"); r=IngestionRun.objects.filter(source=s).latest("created_at"); assert r.status=="succeeded" and r.records_seen>0 and Evidence.objects.filter(ingestion_run=r).exists(), f"TSE candidaturas falhou: {r.error_summary}"; print(f"TSE candidaturas: {r.records_seen} registros, {r.records_created} evidências")'
       - name: Collect TCE-RJ contracts for Itaguaí
-        run: python manage.py coletar_tcerj --endpoint contratos_municipio --ano 2026 --municipio 3302007 --inicio 0 --limite-pagina 500 --max-paginas 2
+        run: python manage.py coletar_tcerj --endpoint contratos_estado --inicio 0 --limite-pagina 500 --max-paginas 10
       - name: Verify TCE-RJ ingestion
         run: |
           python manage.py shell -c 'from core.models import Source, IngestionRun, Evidence; s=Source.objects.get(name="TCE-RJ — API de Dados Abertos"); r=IngestionRun.objects.filter(source=s).latest("created_at"); assert r.status=="succeeded" and r.records_seen>0 and Evidence.objects.filter(ingestion_run=r).exists(), f"TCE-RJ falhou: {r.error_summary}"; print(f"TCE-RJ: {r.records_seen} registros, {r.records_created} evidências")'
