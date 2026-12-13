@@ -6,6 +6,7 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/camara-bulk-initial.yml"
+      - "backend/core/management/commands/coletar_camara_bulk.py"
   schedule:
     - cron: "37 7 1 * *"
 

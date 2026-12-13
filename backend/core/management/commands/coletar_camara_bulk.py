@@ -52,8 +52,8 @@ class Command(BaseCommand):
         )
         ceap_source = self.get_source(
             CEAP_SOURCE,
-            "Despesas documentadas da Cota para Exercício da Atividade Parlamentar.",
-            "https://www.camara.leg.br/transparencia/gastos-parlamentares",
+            "Despesas da Cota Parlamentar; CPF, passageiros e trechos são removidos; CNPJ de fornecedores PJ é preservado.",
+            "https://www.camara.leg.br/cotas/",
             "bulk_download",
         )
         propositions_source = self.get_source(
@@ -86,6 +86,8 @@ class Command(BaseCommand):
             )
             self.finish_run(runs["deputies"], len(deputies), deputies_source)
 
+            # Sanitize any earlier CEAP evidence created before this privacy policy was added.
+            self.sanitize_existing_ceap_evidence(ceap_source)
             ceap_url = f"https://www.camara.leg.br/cotas/Ano-{year}.csv.zip"
             ceap_rows = self.read_zip_csv(ceap_url)
             if not ceap_rows:
@@ -144,6 +146,14 @@ class Command(BaseCommand):
                 "expected_frequency": "Atualização diária",
             },
         )
+        # Keep the catalog accurate when a source already existed in preparation.
+        changed = []
+        for field, value in (("description", description), ("base_url", base_url), ("access_method", access_method)):
+            if getattr(source, field) != value:
+                setattr(source, field, value)
+                changed.append(field)
+        if changed:
+            source.save(update_fields=changed + ["updated_at"])
         return source
 
     @staticmethod
@@ -221,9 +231,32 @@ class Command(BaseCommand):
                 with archive.open(csv_names[0]) as raw:
                     text = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
                     reader = csv.DictReader(text, delimiter=";")
-                    return [dict(row) for row in reader]
+                    return [cls.sanitize_ceap_record(dict(row)) for row in reader]
         finally:
             path.unlink(missing_ok=True)
+
+    @staticmethod
+    def sanitize_ceap_record(row):
+        # The official CEAP file includes personal CPF and passenger/travel fields.
+        # Keep supplier identity only when it is a valid CNPJ; discard CPF and passenger data.
+        removed_fields = []
+        for key in list(row):
+            normalized = key.strip().lower()
+            if normalized in {"cpf", "txtpassageiro", "txttrecho"}:
+                row.pop(key, None)
+                removed_fields.append(key)
+            elif normalized == "txtcnpjcpf":
+                digits = "".join(ch for ch in str(row.get(key) or "") if ch.isdigit())
+                row[key] = digits if len(digits) == 14 else ""
+                if not row[key]:
+                    removed_fields.append(key)
+                    for supplier_key in list(row):
+                        if supplier_key.strip().lower() == "txtfornecedor":
+                            row[supplier_key] = ""
+                            removed_fields.append(supplier_key)
+        if removed_fields:
+            row["_nexo_redacted_fields"] = sorted(set(removed_fields))
+        return row
 
     @classmethod
     def read_csv_url(cls, url):
@@ -235,6 +268,27 @@ class Command(BaseCommand):
         finally:
             path.unlink(missing_ok=True)
 
+    @classmethod
+    def sanitize_existing_ceap_evidence(cls, source):
+        for evidence in Evidence.objects.filter(source=source).iterator(chunk_size=500):
+            metadata = dict(evidence.metadata or {})
+            record = metadata.get("record")
+            if not isinstance(record, dict):
+                continue
+            sanitized = cls.sanitize_ceap_record(dict(record))
+            removed = sanitized.pop("_nexo_redacted_fields", [])
+            if not removed:
+                continue
+            metadata["record"] = sanitized
+            metadata["redaction"] = {
+                "removed_fields": removed,
+                "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                "source_record_sha256": evidence.sha256,
+                "note": "O SHA-256 original foi preservado para rastreabilidade do registro de origem.",
+            }
+            evidence.metadata = metadata
+            evidence.save(update_fields=["metadata"])
+
     @staticmethod
     def hash_record(record):
         payload = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -245,6 +299,7 @@ class Command(BaseCommand):
         batch = []
         collected_at = timezone.now()
         for row in records:
+            redacted_fields = row.pop("_nexo_redacted_fields", [])
             canonical = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
             digest = hashlib.sha256(canonical).hexdigest()
             metadata = {
@@ -252,6 +307,10 @@ class Command(BaseCommand):
                 "record_type": record_type,
                 "connector_version": CONNECTOR_VERSION,
                 "hash_algorithm": "SHA-256",
+                "redaction": {
+                    "removed_fields": redacted_fields,
+                    "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                } if redacted_fields else None,
                 "_archive": {
                     "backend": "postgres-jsonb",
                     "sha256": digest,
