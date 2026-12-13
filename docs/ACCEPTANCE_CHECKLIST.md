@@ -91,8 +91,8 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - A auditoria de código encontrou `QuerySet.iterator()` no resolvedor de entidades, vulnerável a perda de cursor em PgBouncer/transaction pooling. Foi substituído por paginação por chave primária em lotes de 500, com teste de regressão que cruza a fronteira entre lotes. Os workflows de coleta também foram padronizados para usar `NEXO_DATABASE_URL_UNPOOLED` e um único grupo de concorrência.
 - A execução PNCP `49107139174` foi cancelada após mais de 75 minutos na consulta da API, sem progresso: 0 registros vistos, 0 evidências criadas e 0 vinculadas. A `IngestionRun` correspondente foi encerrada como `failed`, sem apagar dados. As 5.000 evidências PNCP de execuções anteriores permanecem válidas; reprocessamento com timeout e checkpoint por página ainda pendente.
 - A manutenção do grafo `49108870417` foi cancelada após 70+ minutos com apenas 180 vínculos de fornecedores; o algoritmo por par estava lento demais para 41.625 pares parlamentar/CNPJ. A implementação foi reescrita com `bulk_create` e lotes de 5.000 vínculos de evidência; 142 testes passaram em SQLite/PostgreSQL. A nova execução otimizada ainda precisa ser disparada.
-- A manutenção do grafo está em execução na etapa de vinculação de deputados e fornecedores; as contagens de entidades/relacionamentos cresceram durante a execução. Não marcar como concluída até a verificação final.
-- O workflow adicional de fontes oficiais `49114491198` está `pending` por concorrência; executará o código SIAPE 37000 e a lógica corrigida de status de fonte quando a fila liberar.
+- A execução antiga de manutenção do grafo foi cancelada; o algoritmo foi reescrito para vincular em lotes e passou em 142 testes. O novo job deve ser disparado após a validação da fonte federal.
+- O workflow adicional de fontes oficiais `49116039811` está executando a amostra SIAPE 37000; a homologação depende de retorno positivo e contagem persistida.
 - Há execuções antigas `failed` que ainda precisam de triagem individual. Não alterar estados sem confirmar a execução responsável.
 
 ## 5. Backup e recuperação
@@ -124,7 +124,7 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Configuração de produção atualizada para HTTPS redirect, cookies de sessão/CSRF `Secure`, HSTS de 1 ano e origem explícita do dashboard em CORS/CSRF; deploy `dep-dcf9mbou01pc73b3hhs0` está `live` e a nova instância respondeu HTTP 200 em `/api/health/`.
 - [x] Monitor automatizado confirmou API sem token = HTTP 401 e preflight CORS do dashboard aprovado.
 - [ ] Validar login real, sessão, cookies e CSRF no navegador autenticado.
-- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, HSTS, cookie CSRF `Secure`, headers de segurança, tamanho lógico do banco, ingestões abandonadas e workflows operacionais com mais de 45/90 minutos; agenda a cada 30 minutos e executa após mudanças no próprio workflow.
+- [x] Criado `.github/workflows/operational-health-monitor.yml`: verifica `/api/health/`, bloqueio de API sem autenticação, CORS do dashboard, HSTS, cookie CSRF `Secure`, headers de segurança, tamanho lógico do banco, ingestões abandonadas e workflows operacionais com mais de 45 minutos de aviso, 90 minutos de falha (180 para o lote de grafo); agenda a cada 30 minutos e executa após mudanças no próprio workflow.
 - [x] Primeira execução real `49114363898` concluída com sucesso: health 200/database ok; API sem token retornou 401; preflight CORS aceitou o dashboard; conexão direta Neon/`psql` funcionou.
 - [x] Segunda execução `49114718319` também validou HSTS de um ano, cookie CSRF `Secure`, `X-Content-Type-Options: nosniff` e `X-Frame-Options: DENY`; DB 862 MiB / 1.024 MiB e uma ingestão antiga em `running` antes de sua reconciliação/cancelamento.
 - [x] Execução `49115262909` validou o monitor de workflows: identificou a manutenção do grafo com 65 minutos e emitiu warning, sem falha, pois ainda não atingiu 90 minutos.
@@ -136,9 +136,9 @@ A consulta CGU foi feita com filtros exigidos pela API. O workflow verifica stat
 - [x] Removidas condições de etapa que impediam a avaliação correta do workflow; a chave CGU é verificada dentro do shell sem expor o segredo.
 - [x] PEPs agora consulta com filtro de função; CEIS/CNEP usam período de sanção; CEAF usa período de publicação.
 - [x] Erros HTTP CGU registram detalhe de resposta limitado e sem incluir a chave.
-- [x] Workflow adicional executado: TSE validado em amostra de 1.000; servidores federais retornaram zero e permanecem não homologados.
+- [x] TSE validado em amostra histórica de 1.000 (998 evidências novas); amostra repetida de 50 registros foi deduplicada corretamente. Servidores federais estão em nova tentativa com SIAPE 37000.
 - [x] O validador de zero resultados foi corrigido para diferenciar execução técnica de fonte homologada; CI passou.
-- [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49114491198` aguardando liberação da concorrência.
+- [x] A consulta de servidores federais foi ajustada para testar o código SIAPE conhecido da CGU (`37000`) em vez dos primeiros dez órgãos retornados sem filtro; exige amostra positiva e evidências persistidas. Execução `49116039811` em andamento.
 - [x] O coletor de servidores federais não ativa mais a fonte quando a consulta retorna zero; dois testes automatizados cobrem amostra vazia e positiva.
 - [x] O coletor TCE-RJ também mantém a fonte em `preparation` até receber uma amostra positiva; dois testes cobrem resposta vazia e positiva.
 - [x] Suíte completa passou em SQLite e PostgreSQL: 142 testes (`49115863099`), incluindo idempotência do vínculo em lote e recusa de CNPJ ambíguo sem fusão automática.
