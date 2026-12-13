@@ -86,6 +86,8 @@ class Command(BaseCommand):
             )
             self.finish_run(runs["deputies"], len(deputies), deputies_source)
 
+            # Sanitize any earlier CEAP evidence created before this privacy policy was added.
+            self.sanitize_existing_ceap_evidence(ceap_source)
             ceap_url = f"https://www.camara.leg.br/cotas/Ano-{year}.csv.zip"
             ceap_rows = self.read_zip_csv(ceap_url)
             if not ceap_rows:
@@ -265,6 +267,27 @@ class Command(BaseCommand):
                 return [dict(row) for row in reader]
         finally:
             path.unlink(missing_ok=True)
+
+    @classmethod
+    def sanitize_existing_ceap_evidence(cls, source):
+        for evidence in Evidence.objects.filter(source=source).iterator(chunk_size=500):
+            metadata = dict(evidence.metadata or {})
+            record = metadata.get("record")
+            if not isinstance(record, dict):
+                continue
+            sanitized = cls.sanitize_ceap_record(dict(record))
+            removed = sanitized.pop("_nexo_redacted_fields", [])
+            if not removed:
+                continue
+            metadata["record"] = sanitized
+            metadata["redaction"] = {
+                "removed_fields": removed,
+                "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                "source_record_sha256": evidence.sha256,
+                "note": "O SHA-256 original foi preservado para rastreabilidade do registro de origem.",
+            }
+            evidence.metadata = metadata
+            evidence.save(update_fields=["metadata"])
 
     @staticmethod
     def hash_record(record):
