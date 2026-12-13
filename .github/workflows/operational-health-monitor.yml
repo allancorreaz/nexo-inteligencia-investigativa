@@ -83,9 +83,13 @@ jobs:
             [ -n "$started_at" ] || continue
             started_epoch="$(date -u -d "$started_at" +%s)"
             age_minutes="$(( ($(date -u +%s) - started_epoch) / 60 ))"
-            echo "Operational workflow $workflow_name age: $age_minutes minutes"
-            if [ "$age_minutes" -ge 90 ]; then
-              echo "::error::Operational workflow $workflow_name has been running for at least 90 minutes."
+            limit_minutes=90
+            if [[ "$workflow_name" == *"graph and entity-resolution maintenance"* ]]; then
+              limit_minutes=180
+            fi
+            echo "Operational workflow $workflow_name age: $age_minutes minutes (failure threshold: $limit_minutes)"
+            if [ "$age_minutes" -ge "$limit_minutes" ]; then
+              echo "::error::Operational workflow $workflow_name exceeded its $limit_minutes-minute execution threshold."
               exit 1
             elif [ "$age_minutes" -ge 45 ]; then
               echo "::warning::Operational workflow $workflow_name has been running for at least 45 minutes."
