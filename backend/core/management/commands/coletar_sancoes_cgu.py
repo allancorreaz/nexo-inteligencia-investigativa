@@ -54,6 +54,8 @@ class Command(BaseCommand):
         parser.add_argument("--limite-registros", type=int, default=0)
         parser.add_argument("--pausa", type=float, default=0.3)
         parser.add_argument("--timeout", type=int, default=60)
+        parser.add_argument("--data-inicial", default="", help="Data inicial da sanção/publicação (DD/MM/AAAA).")
+        parser.add_argument("--data-final", default="", help="Data final da sanção/publicação (DD/MM/AAAA).")
 
     def handle(self, *args, **options):
         api_key = getattr(settings, "PORTAL_TRANSPARENCIA_API_KEY", "")
@@ -67,6 +69,18 @@ class Command(BaseCommand):
             raise CommandError("--pausa deve ficar entre 0 e 30 segundos.")
         if not 5 <= options["timeout"] <= 300:
             raise CommandError("--timeout deve ficar entre 5 e 300 segundos.")
+        today = timezone.now().date()
+        start_date = options["data_inicial"] or today.replace(year=today.year - 1).strftime("%d/%m/%Y")
+        end_date = options["data_final"] or today.strftime("%d/%m/%Y")
+        try:
+            parsed_start = datetime.strptime(start_date, "%d/%m/%Y").date()
+            parsed_end = datetime.strptime(end_date, "%d/%m/%Y").date()
+        except ValueError as exc:
+            raise CommandError("Datas devem estar no formato DD/MM/AAAA.") from exc
+        if parsed_start > parsed_end:
+            raise CommandError("--data-inicial não pode ser posterior a --data-final.")
+        options["data_inicial"] = start_date
+        options["data_final"] = end_date
 
         types = (["ceis", "cnep"] if options["tipo"] == "ambos" else
                  ["ceis", "cnep", "ceaf"] if options["tipo"] == "todos" else
@@ -107,8 +121,13 @@ class Command(BaseCommand):
         try:
             page = 1
             while True:
+                date_filters = (
+                    {"dataPublicacaoInicio": options["data_inicial"], "dataPublicacaoFim": options["data_final"]}
+                    if registry_type == "ceaf"
+                    else {"dataInicialSancao": options["data_inicial"], "dataFinalSancao": options["data_final"]}
+                )
                 payload = self.get_json(
-                    config["endpoint"], {"pagina": page}, api_key,
+                    config["endpoint"], {"pagina": page, **date_filters}, api_key,
                     options["timeout"], options["pausa"],
                 )
                 if not isinstance(payload, list):
