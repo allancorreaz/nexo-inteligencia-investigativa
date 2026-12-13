@@ -4,7 +4,7 @@ import json
 from django.test import TestCase, SimpleTestCase
 from django.utils import timezone
 
-from core.models import Evidence, Source
+from core.models import Evidence, IngestionRun, Source
 
 from core.management.commands.coletar_camara_bulk import Command
 
@@ -127,3 +127,43 @@ class ChamberBulkPrivacyTests(TestCase):
         self.assertEqual(sanitized, row)
         self.assertNotIn("_nexo_redacted_fields", sanitized)
         self.assertNotIn("_nexo_source_record_sha256", sanitized)
+
+    def test_legacy_ceap_cleanup_deletes_replaced_rows_and_clears_false_redactions(self):
+        source = Source.objects.create(name="Câmara — CEAP cleanup test")
+        run = IngestionRun.objects.create(
+            source=source,
+            status=IngestionRun.Status.RUNNING,
+            started_at=timezone.now(),
+            connector_version="test",
+        )
+        legacy_replaced = Evidence.objects.create(
+            source=source,
+            external_id="CD-CEAP-1",
+            collected_at=timezone.now(),
+            sha256="1" * 64,
+            metadata={"record": {"ideDocumento": "1"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+        sanitized = Evidence.objects.create(
+            source=source,
+            ingestion_run=run,
+            external_id="CD-CEAP-1",
+            collected_at=timezone.now(),
+            sha256="2" * 64,
+            metadata={"record": {"ideDocumento": "1"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+        legacy_non_sensitive = Evidence.objects.create(
+            source=source,
+            external_id="CD-CEAP-2",
+            collected_at=timezone.now(),
+            sha256="3" * 64,
+            metadata={"record": {"ideDocumento": "2"}, "redaction": {"removed_fields": ["cpf"]}},
+        )
+
+        deleted, cleared = Command.cleanup_legacy_ceap_evidence(source, run)
+
+        self.assertEqual(deleted, 1)
+        self.assertEqual(cleared, 1)
+        self.assertFalse(Evidence.objects.filter(pk=legacy_replaced.pk).exists())
+        self.assertTrue(Evidence.objects.filter(pk=sanitized.pk).exists())
+        legacy_non_sensitive.refresh_from_db()
+        self.assertNotIn("redaction", legacy_non_sensitive.metadata)
