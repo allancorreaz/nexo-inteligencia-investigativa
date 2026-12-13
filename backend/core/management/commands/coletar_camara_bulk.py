@@ -295,6 +295,17 @@ class Command(BaseCommand):
                 duplicate.alerts.add(*evidence.alerts.all())
                 evidence.entity_identifiers.update(source_evidence=duplicate)
                 evidence.primary_public_roles.update(primary_evidence=duplicate)
+                duplicate_metadata = dict(duplicate.metadata or {})
+                duplicate_metadata["redaction"] = {
+                    "removed_fields": sorted(set(
+                        (duplicate_metadata.get("redaction") or {}).get("removed_fields", []) + removed
+                    )),
+                    "policy": "CPF e dados de passageiros/trechos removidos; fornecedor PF minimizado.",
+                    "source_record_sha256": original_digest,
+                    "note": "O SHA-256 da evidência representa o registro sanitizado; o hash original foi preservado aqui.",
+                }
+                duplicate.metadata = duplicate_metadata
+                duplicate.save(update_fields=["metadata"])
                 evidence.delete()
                 continue
 
