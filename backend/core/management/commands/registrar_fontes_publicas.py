@@ -61,6 +61,14 @@ SOURCE_CATALOG = (
         "expected_frequency": "Conforme atualização e limites da CGU.",
     },
     {
+        "name": "Portal da Transparência — Cartão corporativo (CPGF)",
+        "publisher": "Controladoria-Geral da União",
+        "description": "Transações do Cartão de Pagamento do Governo Federal: portador (CPF mascarado como publicado), órgão, estabelecimento, data e valor. Despesa documentada não é indício de irregularidade.",
+        "base_url": "https://api.portaldatransparencia.gov.br/api-de-dados/cartoes",
+        "access_method": "api",
+        "expected_frequency": "Conforme atualização e limites da CGU; coleta por mês de extrato.",
+    },
+    {
         "name": "Receita Federal — Dados Abertos CNPJ (QSA)",
         "publisher": "Secretaria Especial da Receita Federal do Brasil",
         "description": "Quadro de Sócios e Administradores do Cadastro Nacional da Pessoa Jurídica; importação seletiva por CNPJ-base com CPF e dados de representantes descartados.",

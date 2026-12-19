@@ -63,3 +63,9 @@ Catálogo atual: **18 fontes** (`registrar_fontes_publicas`).
 - Compras.gov.br (dados abertos de compras federais), TCU (acórdãos/dados
   abertos), STF (processos públicos), outros TCEs, Diários Oficiais.
   Entram no catálogo somente com conector real e teste, nunca como promessa.
+
+## Cartão corporativo (CPGF)
+
+- Comando: `python manage.py coletar_cartao_corporativo --mes-inicio MM/AAAA --mes-fim MM/AAAA`
+- Requer chave gratuita do Portal da Transparência em `NEXO_CGU_API_KEY`.
+- CPF do portador é preservado mascarado, exatamente como publicado. Despesa documentada não é indício de irregularidade.
