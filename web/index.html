@@ -19,6 +19,7 @@
       <a class="nav-link" href="#graficos"><span>▥</span> Gráficos</a>
       <a class="nav-link" href="#gastos"><span>R$</span> Gastos por partido</a>
       <a class="nav-link" href="#camara-explicada"><span>§</span> Câmara explicada</a>
+      <a class="nav-link" href="#assistente"><span>✦</span> Assistente Ollama</a>
       <a class="nav-link" href="#investigacoes"><span>▣</span> Investigações</a>
       <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count" id="nav-alert-count">0</b></a>
       <a class="nav-link" href="#base-dados" data-view="entities"><span>◇</span> Entidades</a>
@@ -158,6 +159,20 @@
       <div class="panel-heading"><div><span class="eyebrow">GESTÃO DE CASOS</span><h2>Investigações</h2></div><button class="login-submit new-case-button" id="new-case" type="button" hidden>Novo caso +</button></div>
       <div class="case-toolbar"><input id="case-search" type="search" placeholder="Pesquisar por referência, título ou hipótese"><span id="case-count" class="subtle-tag">0 casos</span></div>
       <div id="case-list" class="case-list"><div class="empty-state">Entre para consultar os casos.</div></div>
+    </section>
+    <section class="panel assistant-panel" id="assistente">
+      <div class="panel-heading"><div><span class="eyebrow">IA LOCAL E PRIVADA</span><h2>Assistente investigativo (Ollama local)</h2></div><span class="subtle-tag">llama3.1:8b</span></div>
+      <p class="assistant-note">Funciona no <strong>ambiente local</strong> com o Ollama ligado (script <code>iniciar-nexo.ps1</code>). No site hospedado ele responde <strong>indisponível</strong>, porque o servidor não alcança o seu notebook. As respostas usam só o contexto documentado, citam evidências e <strong>não são prova</strong> — são um resumo para você revisar.</p>
+      <form id="assistant-form" class="assistant-form">
+        <label for="assistant-question">Sua pergunta</label>
+        <textarea id="assistant-question" rows="3" required placeholder="Ex.: Resuma o que se sabe desta entidade, citando as evidências."></textarea>
+        <div class="assistant-ids">
+          <div><label for="assistant-entity-id">ID da entidade (opcional)</label><input id="assistant-entity-id" type="text" placeholder="UUID da entidade"></div>
+          <div><label for="assistant-case-id">ID do caso (opcional)</label><input id="assistant-case-id" type="text" placeholder="UUID do caso"></div>
+        </div>
+        <button type="submit" class="login-submit" id="assistant-submit">Perguntar</button>
+      </form>
+      <div id="assistant-answer" class="assistant-answer" hidden></div>
     </section>
     <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
   </main>

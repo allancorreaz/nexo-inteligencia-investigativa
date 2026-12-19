@@ -840,6 +840,43 @@ document.querySelector("#alert-review-form").addEventListener("submit", async (e
   }
 });
 
+// Assistente investigativo (Ollama local)
+const assistantForm = document.querySelector("#assistant-form");
+if (assistantForm) {
+  assistantForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = document.querySelector("#assistant-question").value.trim();
+    const entityId = document.querySelector("#assistant-entity-id").value.trim();
+    const caseId = document.querySelector("#assistant-case-id").value.trim();
+    const answerBox = document.querySelector("#assistant-answer");
+    const submit = document.querySelector("#assistant-submit");
+    if (!question) return;
+    if (!token) {
+      answerBox.hidden = false;
+      answerBox.textContent = "Entre com sua conta NEXO para usar o assistente.";
+      return;
+    }
+    const body = { question };
+    if (entityId) body.entity_id = entityId;
+    if (caseId) body.case_id = caseId;
+    submit.disabled = true;
+    submit.textContent = "Pensando...";
+    answerBox.hidden = false;
+    answerBox.textContent = "Consultando o Ollama local, pode levar alguns segundos...";
+    try {
+      const result = await api("/ai/assistant/", { method: "POST", body });
+      answerBox.textContent = result.answer || "O assistente não retornou texto.";
+    } catch (error) {
+      answerBox.textContent = error.status === 503
+        ? "Assistente indisponível aqui: ele só funciona no ambiente local com o Ollama ligado (iniciar-nexo.ps1). No site hospedado, o servidor não alcança o seu notebook."
+        : `Não foi possível responder: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Perguntar";
+    }
+  });
+}
+
 async function initialize() {
   await checkApiHealth();
   token = getStoredToken();
