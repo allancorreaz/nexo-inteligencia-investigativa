@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload, canonical_json_bytes
+from core.source_activation import mark_source_success
 from core.models import (
     Entity,
     EntityIdentifier,
@@ -262,9 +263,7 @@ class Command(BaseCommand):
         run.records_created = created
         run.finished_at = timezone.now()
         run.save(update_fields=["status", "records_seen", "records_created", "finished_at"])
-        run.source.last_success_at = timezone.now()
-        run.source.status = Source.Status.ACTIVE
-        run.source.save(update_fields=["last_success_at", "status"])
+        mark_source_success(run.source, seen)
 
     def fetch_json(self, path, params):
         url = path if path.startswith("http") else f"{API_BASE}{path}"

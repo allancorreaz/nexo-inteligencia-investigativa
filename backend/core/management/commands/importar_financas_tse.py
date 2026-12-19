@@ -15,6 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload, canonical_json_bytes
+from core.source_activation import mark_source_success
 from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
 
 
@@ -153,9 +154,7 @@ class Command(BaseCommand):
             run.status = IngestionRun.Status.SUCCEEDED
             run.finished_at = timezone.now()
             run.save(update_fields=["records_seen", "records_created", "status", "finished_at"])
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            mark_source_success(source, rows_matched)
             self.stdout.write(self.style.SUCCESS(
                 f"TSE {family} concluído. Linhas lidas: {rows_seen}; correspondentes: {rows_matched}; "
                 f"novas evidências: {evidence_created}; linhas inválidas: {malformed}."

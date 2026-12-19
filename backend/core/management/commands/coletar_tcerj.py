@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload, canonical_json_bytes
+from core.source_activation import mark_source_success
 from core.models import Evidence, IngestionRun, Source
 
 
@@ -165,14 +166,7 @@ class Command(BaseCommand):
             run.status = IngestionRun.Status.SUCCEEDED
             run.finished_at = timezone.now()
             run.save(update_fields=["records_seen", "records_created", "status", "finished_at"])
-            if seen > 0:
-                source.last_success_at = timezone.now()
-                source.status = Source.Status.ACTIVE
-                source.save(update_fields=["last_success_at", "status"])
-            elif source.last_success_at is None:
-                # An empty successful response is not a positive source validation.
-                source.status = Source.Status.PREPARATION
-                source.save(update_fields=["status"])
+            mark_source_success(source, seen)
             self.stdout.write(self.style.SUCCESS(
                 f"TCE-RJ concluído: endpoint {endpoint}; registros recebidos {seen}; "
                 f"novas evidências {created}."

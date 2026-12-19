@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import Evidence, IngestionRun, Source
+from core.source_activation import mark_source_success
 
 
 CONNECTOR_VERSION = "0.2.0"
@@ -488,6 +489,4 @@ class Command(BaseCommand):
         run.status = IngestionRun.Status.SUCCEEDED
         run.finished_at = timezone.now()
         run.save(update_fields=["records_seen", "records_created", "status", "finished_at"])
-        source.status = Source.Status.ACTIVE
-        source.last_success_at = timezone.now()
-        source.save(update_fields=["status", "last_success_at"])
+        mark_source_success(source, records_seen)

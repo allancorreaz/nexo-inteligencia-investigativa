@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload
+from core.source_activation import mark_source_success
 from core.models import (
     Entity,
     EntityIdentifier,
@@ -78,7 +79,7 @@ class Command(BaseCommand):
                 "base_url": "https://dadosabertos.tse.jus.br/",
                 "access_method": "bulk_download",
                 "expected_frequency": "Atualização publicada pelo TSE; quatro vezes ao dia em 2026.",
-                "status": Source.Status.ACTIVE,
+                "status": Source.Status.PREPARATION,
             },
         )
         run = IngestionRun.objects.create(
@@ -130,9 +131,7 @@ class Command(BaseCommand):
             run.save(update_fields=[
                 "status", "records_seen", "records_created", "finished_at",
             ])
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            mark_source_success(source, seen)
             self.stdout.write(self.style.SUCCESS(
                 f"TSE {year}: linhas lidas {seen}; novas evidências {created}; "
                 f"arquivos CSV processados {len(csv_names)}."

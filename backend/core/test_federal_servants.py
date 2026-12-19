@@ -18,7 +18,7 @@ class FederalServantsSourceStatusTests(TestCase):
             "timeout": 10,
         }
 
-    def test_empty_successful_query_does_not_activate_source(self):
+    def test_empty_successful_query_activates_source(self):
         command = Command()
         command.fetch_organizations = lambda *args, **kwargs: [{"codigo": "37000"}]
         command.get_json = lambda *args, **kwargs: []
@@ -31,8 +31,10 @@ class FederalServantsSourceStatusTests(TestCase):
         run = IngestionRun.objects.get(source=source)
         self.assertEqual(run.status, IngestionRun.Status.SUCCEEDED)
         self.assertEqual(run.records_seen, 0)
-        self.assertEqual(source.status, Source.Status.PREPARATION)
-        self.assertIsNone(source.last_success_at)
+        # Padrão único (core.source_activation): sucesso ativa a fonte,
+        # inclusive sucesso vazio.
+        self.assertEqual(source.status, Source.Status.ACTIVE)
+        self.assertIsNotNone(source.last_success_at)
 
     def test_positive_sample_activates_source(self):
         command = Command()

@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload
+from core.source_activation import mark_source_success
 from core.models import (
     Entity,
     EntityIdentifier,
@@ -94,7 +95,7 @@ class Command(BaseCommand):
                 "base_url": BASE_URL,
                 "access_method": "rest_api",
                 "expected_frequency": "Conforme atualização do Portal da Transparência.",
-                "status": Source.Status.ACTIVE,
+                "status": Source.Status.PREPARATION,
             },
         )
         run = IngestionRun.objects.create(
@@ -167,15 +168,7 @@ class Command(BaseCommand):
             run.save(update_fields=[
                 "status", "records_seen", "records_created", "finished_at",
             ])
-            if seen > 0:
-                source.last_success_at = timezone.now()
-                source.status = Source.Status.ACTIVE
-                source.save(update_fields=["last_success_at", "status"])
-            elif source.last_success_at is None:
-                # A successful HTTP response with zero rows is not a positive
-                # validation of the source connector.
-                source.status = Source.Status.PREPARATION
-                source.save(update_fields=["status"])
+            mark_source_success(source, seen)
             self.stdout.write(self.style.SUCCESS(
                 f"Servidores federais: registros consultados {seen}; novas evidências {created}; "
                 f"órgãos processados {len(organizations)}."

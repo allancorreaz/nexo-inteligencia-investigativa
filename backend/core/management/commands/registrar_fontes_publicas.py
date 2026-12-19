@@ -132,6 +132,22 @@ SOURCE_CATALOG = (
         "access_method": "bulk_download",
         "expected_frequency": "Conforme publicação/atualização dos arquivos oficiais.",
     },
+    {
+        "name": "Senado Federal — Senadores em exercício",
+        "publisher": "Senado Federal",
+        "description": "Senadores em exercício, partido, UF e mandato, da API oficial de Dados Abertos Legislativos.",
+        "base_url": "https://legis.senado.leg.br/dadosabertos",
+        "access_method": "rest_api",
+        "expected_frequency": "Atualização diária pela API oficial; coleta semanal basta.",
+    },
+    {
+        "name": "Tesouro Nacional — SICONFI (entes declarantes)",
+        "publisher": "Secretaria do Tesouro Nacional",
+        "description": "Entes federados declarantes do SICONFI (União, estados, DF e municípios), base para RREO/RGF/DCA.",
+        "base_url": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt",
+        "access_method": "rest_api",
+        "expected_frequency": "Conforme atualização do Tesouro; coleta mensal basta.",
+    },
 )
 
 

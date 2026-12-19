@@ -34,7 +34,7 @@ class Command(BaseCommand):
                 "base_url": BASE_URL,
                 "access_method": "api",
                 "expected_frequency": "Sob demanda; revisar periodicamente",
-                "status": Source.Status.ACTIVE,
+                "status": Source.Status.PREPARATION,
             },
         )
         run = IngestionRun.objects.create(
