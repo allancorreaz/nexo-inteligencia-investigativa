@@ -24,7 +24,7 @@
       <a class="nav-link" href="#base-dados" data-view="sources"><span>▤</span> Fontes de dados</a>
       <a class="nav-link" href="#base-dados" data-view="evidence"><span>▧</span> Evidências</a>
     </nav>
-    <div class="sidebar-bottom"><div class="status-dot"></div><span id="api-status" data-state="checking">Verificando API...</span><small>v0.2.0</small></div>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span id="api-status" data-state="checking">Verificando API...</span><small>v0.3.0</small></div>
   </aside>
 
   <main class="main" id="visao-geral">
@@ -39,12 +39,33 @@
       <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber">◎</span></div><strong id="metric-alerts">—</strong><small>Alertas pendentes de revisão humana</small></article>
     </section>
 
+
+    <section class="panel guide-panel" id="como-investigar" aria-label="Como investigar no NEXO">
+      <div class="panel-heading"><div><span class="eyebrow">COMECE POR AQUI</span><h2>Como investigar no NEXO</h2></div><span class="subtle-tag">Guia rápido</span></div>
+      <ol class="guide-steps">
+        <li><strong>1. Veja os alertas</strong><p>Alertas são sinais encontrados por regras de análise (por exemplo, uma empresa sancionada que aparece em um contrato). Comece pelos de prioridade alta.</p></li>
+        <li><strong>2. Abra a evidência e confira a fonte</strong><p>Cada alerta aponta para registros oficiais preservados. Confira a fonte, a data da coleta e o SHA-256, que identifica o conteúdo guardado.</p></li>
+        <li><strong>3. Explore a entidade e o grafo</strong><p>Abra o perfil da empresa, pessoa ou órgão e veja suas relações documentadas com outras entidades no grafo.</p></li>
+        <li><strong>4. Abra um caso e registre a revisão</strong><p>Se o sinal merecer apuração, crie um caso, anote a hipótese e registre cada revisão com justificativa.</p></li>
+      </ol>
+      <p class="guide-warning"><strong>Atenção:</strong> alerta é sinal para revisar, <strong>não é prova de corrupção</strong>. Correlação não é culpa: uma sanção pode ter período e âmbito específicos, e o contrato pode ser anterior a ela ou estar fora do alcance da punição. Só a revisão humana das evidências permite concluir qualquer coisa.</p>
+      <details class="glossary">
+        <summary>Glossário rápido</summary>
+        <dl>
+          <dt>Entidade</dt><dd>Pessoa, empresa ou órgão público identificado na base, normalmente por um identificador oficial como o CNPJ.</dd>
+          <dt>Evidência</dt><dd>Registro oficial coletado e preservado com fonte, data e SHA-256, para poder ser conferido depois.</dd>
+          <dt>Alerta</dt><dd>Sinal gerado por uma regra de análise indicando algo que merece revisão humana. Não é acusação nem prova.</dd>
+          <dt>Relação documentada</dt><dd>Vínculo entre duas entidades sustentado por uma evidência (por exemplo, “empresa consta no CEIS” ou “empresa contratada por órgão”).</dd>
+        </dl>
+      </details>
+    </section>
+
     <section class="content-grid">
       <article class="panel" id="alertas">
         <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver recentes <span>→</span></button></div>
         <div class="filters"><button class="filter active" data-filter="todos">Todos <b id="filter-all">0</b></button><button class="filter" data-filter="high">Prioridade alta <b id="filter-high">0</b></button><button class="filter" data-filter="medium">Média <b id="filter-medium">0</b></button><button class="filter" data-filter="low">Baixa <b id="filter-low">0</b></button></div>
         <div class="alert-list" id="alert-list"></div>
-        <div class="empty-state" id="empty-state" hidden>Nenhum alerta nesta categoria.</div>
+        <div class="empty-state" id="empty-state" hidden>Nenhum alerta nesta prioridade. Alertas aparecem aqui quando uma regra de análise encontra um sinal para revisar.</div>
       </article>
 
       <article class="panel" id="fontes">
