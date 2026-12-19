@@ -440,3 +440,5 @@ class Command(BaseCommand):
             return data
         except ValueError:
             return None
+
+# Coleta tolerante a falha de fonte: ver workflow live-public-sources.
