@@ -9,39 +9,77 @@
   <title>NEXO | Inteligência Investigativa</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-  <aside class="sidebar">
-    <a class="brand" href="#" aria-label="NEXO início"><span class="brand-mark">N</span><span><strong>NEXO</strong><small>INTELIGÊNCIA INVESTIGATIVA</small></span></a>
-    <div class="workspace-label">PLATAFORMA</div>
-    <nav>
-      <a class="nav-link active" href="#visao-geral"><span>◫</span> Visão geral</a>
-      <a class="nav-link" href="#modulos"><span>▦</span> Módulos por Poder</a>
-      <a class="nav-link" href="#graficos"><span>▥</span> Gráficos</a>
-      <a class="nav-link" href="#gastos"><span>R$</span> Gastos por partido</a>
-      <a class="nav-link" href="#camara-explicada"><span>§</span> Câmara explicada</a>
-      <a class="nav-link" href="#assistente"><span>✦</span> Assistente Ollama</a>
-      <a class="nav-link" href="#investigacoes"><span>▣</span> Investigações</a>
-      <a class="nav-link" href="#alertas"><span>◎</span> Alertas analíticos <b class="nav-count" id="nav-alert-count">0</b></a>
-      <a class="nav-link" href="#base-dados" data-view="entities"><span>◇</span> Entidades</a>
-      <a class="nav-link" href="./profile.html"><span>◇</span> Perfil de entidade</a>
-      <a class="nav-link" href="./graph.html"><span>⌘</span> Grafo investigativo</a>
-      <a class="nav-link" href="#base-dados" data-view="relationships"><span>⌘</span> Relacionamentos</a>
-      <a class="nav-link" href="#base-dados" data-view="sources"><span>▤</span> Fontes de dados</a>
-      <a class="nav-link" href="#base-dados" data-view="evidence"><span>▧</span> Evidências</a>
+<body class="signed-out">
+<svg class="svg-sprite" aria-hidden="true"><defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M12 6l-5 0M12 6l5 0M7 6l-2.5 6a3.5 3.5 0 0 0 5 0L7 6zM17 6l-2.5 6a3.5 3.5 0 0 0 5 0L17 6z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.4c1.6.7 2.7 2.2 3 4.6"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="13" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M7.2 7.2 10 11M16.8 6.8 14 11M10.8 15l-3 2M13.2 15l3 2"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></symbol>
+</defs></svg>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#visao-geral" aria-label="NEXO início"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5l14 14V5"/></svg></span><span class="brand-text"><strong>NEXO</strong><small>INTELIGÊNCIA INVESTIGATIVA</small></span></a>
+    <nav class="side-nav" aria-label="Navegação principal">
+      <div class="nav-group"><span class="workspace-label">Visão</span>
+      <a class="nav-link active" href="#visao-geral"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Visão geral</span></a>
+      <a class="nav-link" href="#modulos"><svg class="icon" aria-hidden="true"><use href="#i-landmark"/></svg><span>Módulos por Poder</span></a>
+      <a class="nav-link" href="#graficos"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Gráficos</span></a></div>
+      <div class="nav-group"><span class="workspace-label">Investigar</span>
+      <a class="nav-link" href="#alertas"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Alertas analíticos</span><b class="nav-count" id="nav-alert-count">0</b></a>
+      <a class="nav-link" href="#investigacoes"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span>Investigações</span></a>
+      <a class="nav-link" href="#base-dados" data-view="entities"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>Entidades</span></a>
+      <a class="nav-link" href="./profile.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Perfil de entidade</span></a>
+      <a class="nav-link" href="./graph.html"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg><span>Grafo investigativo</span></a>
+      <a class="nav-link" href="#base-dados" data-view="relationships"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><span>Relacionamentos</span></a>
+      <a class="nav-link" href="#assistente"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Assistente Ollama</span></a></div>
+      <div class="nav-group"><span class="workspace-label">Dinheiro público</span>
+      <a class="nav-link" href="#gastos"><svg class="icon" aria-hidden="true"><use href="#i-money"/></svg><span>Gastos por partido</span></a>
+      <a class="nav-link" href="#camara-explicada"><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg><span>Câmara explicada</span></a></div>
+      <div class="nav-group"><span class="workspace-label">Sistema</span>
+      <a class="nav-link" href="#base-dados" data-view="sources"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg><span>Fontes de dados</span></a>
+      <a class="nav-link" href="#base-dados" data-view="evidence"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Evidências</span></a></div>
     </nav>
-    <div class="sidebar-bottom"><div class="status-dot"></div><span id="api-status" data-state="checking">Verificando API...</span><small>v0.3.0</small></div>
+    <div class="sidebar-bottom"><span class="status-dot"></span><span id="api-status" data-state="checking">Verificando API...</span><small>v0.3.0</small></div>
   </aside>
+  <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
 
   <main class="main" id="visao-geral">
-    <header class="topbar"><div><span class="eyebrow">CENTRAL DE INTELIGÊNCIA</span><h1>Visão geral</h1><p class="subtitle">Panorama de dados, fontes e análises do NEXO.</p></div><div class="top-actions"><span class="demo-pill" id="data-mode"><i></i> AGUARDANDO SESSÃO</span><button class="user-button" id="user-button" title="Entrar">Entrar</button></div></header>
+    <header class="topbar">
+      <button class="menu-button" id="menu-button" type="button" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <form class="top-search" id="top-search-form" role="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="top-search" type="search" placeholder="Buscar pessoa, empresa, órgão, contrato…" aria-label="Buscar na base de dados"></form>
+      <div class="top-actions"><span class="demo-pill" id="data-mode"><i></i> AGUARDANDO SESSÃO</span><button class="user-button" id="user-button" title="Entrar">Entrar</button></div>
+    </header>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow light">CENTRAL DE INTELIGÊNCIA · DADOS PÚBLICOS OFICIAIS</span>
+        <h1>Investigue o poder público<br>com evidências verificáveis.</h1>
+        <p class="subtitle">Alertas, entidades, contratos, gastos e casos em um só lugar — cada registro com fonte oficial, data de coleta e SHA-256. Sinal não é prova: a revisão é sempre humana.</p>
+        <div class="hero-actions"><button class="hero-cta" id="hero-login" type="button">Entrar para ver os dados reais</button><a class="hero-secondary" href="#como-investigar">Como investigar</a></div>
+        <ul class="hero-points"><li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Fontes oficiais</li><li><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Evidência com hash</li><li><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg> Presunção de inocência</li></ul>
+      </div>
+      <div class="hero-card" aria-hidden="true"><span class="hero-card-label">FLUXO INVESTIGATIVO</span><ol><li><b>1</b> Coleta oficial</li><li><b>2</b> Evidência preservada</li><li><b>3</b> Alerta para revisão</li><li><b>4</b> Caso documentado</li></ol></div>
+    </section>
 
-    <section class="notice"><span class="notice-icon">i</span><div><strong>Ambiente protegido</strong><p>Entre com sua conta NEXO para consultar os registros armazenados. A tela não exibe dados fictícios como se fossem informações reais.</p></div><button id="dismiss-notice" aria-label="Fechar aviso">×</button></section>
+    <section class="notice"><span class="notice-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><div><strong>Ambiente protegido</strong><p>Os dados reais ficam atrás do login. Entre com sua conta NEXO para ver alertas, evidências, gráficos e casos — nada aqui é fictício.</p></div><button id="dismiss-notice" aria-label="Fechar aviso">×</button></section>
 
     <section class="metrics" id="entidades" aria-label="Indicadores">
-      <article class="metric-card"><div class="metric-top"><span>Fontes cadastradas</span><span class="metric-icon blue">▤</span></div><strong id="metric-sources">—</strong><small id="metric-sources-detail">Aguardando autenticação</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Registros preservados</span><span class="metric-icon violet">▧</span></div><strong id="metric-evidence">—</strong><small>Registros armazenados</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Entidades relacionadas</span><span class="metric-icon cyan">◇</span></div><strong id="metric-entities">—</strong><small>Pessoas, empresas e órgãos</small></article>
-      <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber">◎</span></div><strong id="metric-alerts">—</strong><small>Alertas pendentes de revisão humana</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Fontes cadastradas</span><span class="metric-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg></span></div><strong id="metric-sources">—</strong><small id="metric-sources-detail">Aguardando autenticação</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Registros preservados</span><span class="metric-icon violet"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span></div><strong id="metric-evidence">—</strong><small>Registros armazenados</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Entidades relacionadas</span><span class="metric-icon cyan"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span></div><strong id="metric-entities">—</strong><small>Pessoas, empresas e órgãos</small></article>
+      <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span></div><strong id="metric-alerts">—</strong><small>Alertas pendentes de revisão humana</small></article>
     </section>
 
 
@@ -82,14 +120,14 @@
 
     <section class="content-grid">
       <article class="panel" id="alertas">
-        <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver recentes <span>→</span></button></div>
+        <div class="panel-heading"><div><span class="eyebrow">TRIAGEM ANALÍTICA</span><h2>Alertas recentes</h2></div><button class="text-button" id="show-all">Ver recentes</button></div>
         <div class="filters"><button class="filter active" data-filter="todos">Todos <b id="filter-all">0</b></button><button class="filter" data-filter="high">Prioridade alta <b id="filter-high">0</b></button><button class="filter" data-filter="medium">Média <b id="filter-medium">0</b></button><button class="filter" data-filter="low">Baixa <b id="filter-low">0</b></button></div>
         <div class="alert-list" id="alert-list"></div>
         <div class="empty-state" id="empty-state" hidden>Nenhum alerta nesta categoria.</div>
       </article>
 
       <article class="panel" id="fontes">
-        <div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2>Saúde das fontes</h2></div><button class="icon-button" title="Atualizar" id="refresh-sources">↻</button></div>
+        <div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2>Saúde das fontes</h2></div><button class="icon-button" title="Atualizar" id="refresh-sources"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
         <div class="source-summary"><div><strong id="source-active-count">—<span>/—</span></strong><small>fontes ativas</small></div><div class="progress"><span id="source-progress" style="width:0%"></span></div></div>
         <div class="source-list" id="source-list"><div class="empty-state">Entre para carregar as fontes.</div></div>
         <p class="panel-footnote" id="source-footnote">Status conforme cadastro local; não representa disponibilidade externa em tempo real.</p>
@@ -131,7 +169,7 @@
       <article class="panel" id="relacionamentos"><div class="panel-heading"><div><span class="eyebrow">VÍNCULOS COM FONTE</span><h2>Relações documentadas</h2></div><span class="subtle-tag">Dados do banco</span></div>
         <div class="relationship-list" id="relationship-list"><div class="empty-state">Entre para carregar os relacionamentos documentados.</div></div>
       </article>
-      <article class="panel" id="evidencias"><div class="panel-heading"><div><span class="eyebrow">RASTREABILIDADE</span><h2>Últimas evidências</h2></div><button class="text-button" id="evidence-info">Sobre evidências <span>↗</span></button></div>
+      <article class="panel" id="evidencias"><div class="panel-heading"><div><span class="eyebrow">RASTREABILIDADE</span><h2>Últimas evidências</h2></div><button class="text-button" id="evidence-info">Sobre evidências</button></div>
         <div class="evidence-list" id="evidence-list"><div class="empty-state">Entre para carregar as evidências.</div></div>
         <p class="panel-footnote">SHA-256 identifica o conteúdo canônico armazenado; não comprova, isoladamente, autoria ou veracidade.</p>
       </article>
@@ -174,7 +212,7 @@
       </form>
       <div id="assistant-answer" class="assistant-answer" hidden></div>
     </section>
-    <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório ↗</a></footer>
+    <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório</a></footer>
   </main>
   <dialog id="login-dialog" class="login-dialog">
     <form id="login-form">

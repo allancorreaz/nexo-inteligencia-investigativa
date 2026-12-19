@@ -893,3 +893,51 @@ async function initialize() {
   }
 }
 initialize();
+
+// ---------- Shell do redesign: menu mobile, busca do topo, CTA e estado de sessão ----------
+(function initShell() {
+  const menuButton = document.querySelector("#menu-button");
+  const scrim = document.querySelector("#sidebar-scrim");
+  const closeNav = () => {
+    document.body.classList.remove("nav-open");
+    if (scrim) scrim.hidden = true;
+    if (menuButton) menuButton.setAttribute("aria-expanded", "false");
+  };
+  if (menuButton) {
+    menuButton.addEventListener("click", () => {
+      const open = document.body.classList.toggle("nav-open");
+      if (scrim) scrim.hidden = !open;
+      menuButton.setAttribute("aria-expanded", String(open));
+    });
+  }
+  if (scrim) scrim.addEventListener("click", closeNav);
+  document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", () => {
+    document.querySelectorAll(".nav-link.active").forEach((item) => item.classList.remove("active"));
+    link.classList.add("active");
+    closeNav();
+  }));
+
+  const heroLogin = document.querySelector("#hero-login");
+  if (heroLogin) heroLogin.addEventListener("click", () => userButton.click());
+
+  const topSearchForm = document.querySelector("#top-search-form");
+  if (topSearchForm) {
+    topSearchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const term = document.querySelector("#top-search").value.trim();
+      document.querySelector("#dataset-select").value = "entities";
+      document.querySelector("#explorer-search").value = term;
+      explorerPage = 1;
+      document.querySelector("#base-dados").scrollIntoView({ behavior: "smooth", block: "start" });
+      loadExplorer().catch((error) => {
+        document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+      });
+    });
+  }
+
+  const syncSessionClass = () => {
+    document.body.classList.toggle("signed-out", userButton.textContent.trim() === "Entrar");
+  };
+  new MutationObserver(syncSessionClass).observe(userButton, { childList: true, characterData: true, subtree: true });
+  syncSessionClass();
+})();
