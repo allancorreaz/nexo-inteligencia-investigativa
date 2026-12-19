@@ -1,0 +1,124 @@
+import hashlib
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from .models import (
+    Alert,
+    AnalysisRule,
+    AnalysisRun,
+    Entity,
+    Evidence,
+    Municipality,
+    PublicRole,
+    Source,
+    State,
+)
+
+
+def make_evidence(source, record, external_id=""):
+    digest = hashlib.sha256(f"{source.name}-{external_id}-{record}".encode()).hexdigest()
+    return Evidence.objects.create(
+        source=source,
+        external_id=external_id,
+        collected_at=timezone.now(),
+        sha256=digest,
+        metadata={"record": record},
+    )
+
+
+class StatsOverviewTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.url = reverse("stats-overview")
+        user = get_user_model().objects.create_user(username="ana", password="senha-forte-123")
+        self.user = user
+
+    def test_requires_authentication(self):
+        response = self.client.get(self.url)
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_empty_database_returns_honest_empty_series(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["alerts"]["by_city"], [])
+        self.assertEqual(data["alerts"]["by_party"], [])
+        self.assertEqual(data["spending"]["election_spending_by_party_year"], [])
+        self.assertEqual(data["spending"]["public_spending_by_party_year"], [])
+        self.assertEqual(data["camara_propositions"], [])
+        self.assertIn("nenhum", data["spending"]["note"].lower())
+
+    def test_aggregates_alerts_by_city_party_and_spending(self):
+        state = State.objects.create(ibge_id=33, name="Rio de Janeiro", abbreviation="RJ")
+        city = Municipality.objects.create(ibge_id=3301900, name="Itaguaí", state=state)
+        person = Entity.objects.create(
+            entity_type=Entity.Type.PERSON, name="Pessoa Teste", municipality=city, state=state
+        )
+        source = Source.objects.create(name="Fonte Teste", publisher="Teste")
+        evidence = make_evidence(source, {"x": 1}, "ev-1")
+        PublicRole.objects.create(
+            person=person,
+            role_name="Prefeito",
+            category=PublicRole.Category.ELECTED_MANDATE,
+            primary_evidence=evidence,
+            metadata={"partido": "abc"},
+        )
+        rule = AnalysisRule.objects.create(
+            key="regra-teste", name="Regra Teste", purpose="p", method="m", limitations="l"
+        )
+        run = AnalysisRun.objects.create(rule=rule, status=AnalysisRun.Status.SUCCEEDED)
+        alert = Alert.objects.create(
+            rule=rule,
+            analysis_run=run,
+            title="Alerta teste",
+            summary="s",
+            rationale="r",
+            limitations="l",
+            severity=AnalysisRule.Severity.HIGH,
+        )
+        alert.entities.add(person)
+        alert.evidence.add(evidence)
+
+        tse = Source.objects.create(
+            name="TSE — Prestação de Contas Eleitorais — despesas-pagas", publisher="TSE"
+        )
+        make_evidence(tse, {"familia": "despesas-pagas", "partido": "ABC", "ano": 2024, "valor": "1000.00"}, "tse-1")
+        make_evidence(tse, {"familia": "despesas-pagas", "partido": "ABC", "ano": 2020, "valor": "500.00"}, "tse-2")
+        camara = Source.objects.create(name="Câmara dos Deputados — Cota Parlamentar", publisher="Câmara")
+        make_evidence(camara, {"partido": "ABC", "ano": 2025, "valor": "200.50"}, "ceap-1")
+        props = Source.objects.create(name="Câmara dos Deputados — Proposições", publisher="Câmara")
+        make_evidence(
+            props,
+            {
+                "proposicao_id": "123",
+                "tipo": "PL",
+                "numero": "10",
+                "ano": "2026",
+                "ementa": "Dispõe sobre transparência de contratos.",
+                "ultimoStatus_descricaoSituacao": "Aguardando parecer do relator na comissão",
+            },
+            "CD-PROPOSICAO-123",
+        )
+
+        self.client.force_authenticate(self.user)
+        data = self.client.get(self.url).json()
+
+        self.assertIn({"label": "Itaguaí/RJ", "value": 1}, data["alerts"]["by_city"])
+        self.assertIn({"label": "ABC", "value": 1}, data["alerts"]["by_party"])
+        self.assertEqual(data["alerts"]["by_severity"][0], {"label": "Alta", "value": 1})
+        election = data["spending"]["election_spending_by_party_year"]
+        self.assertEqual(election[0]["party"], "ABC")
+        points = {point["year"]: point for point in election[0]["points"]}
+        self.assertEqual(points["2024"]["total"], "1000.00")
+        self.assertEqual(points["2024"]["growth_percent_vs_previous_year"], "100.0")
+        public = data["spending"]["public_spending_by_party_year"]
+        self.assertEqual(public[0]["points"][0]["total"], "200.50")
+        proposition = data["camara_propositions"][0]
+        self.assertEqual(proposition["title"], "PL 10/2026")
+        self.assertIn("transparência", proposition["plain_explanation"]["what_it_is"])
+        self.assertIn("comissão", proposition["plain_explanation"]["next_step"])

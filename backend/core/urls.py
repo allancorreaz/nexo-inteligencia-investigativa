@@ -9,6 +9,7 @@ from .evidence_views import download_evidence_archive
 from .entity_profile_views import entity_profile
 from .graph_views import entity_graph
 from .first_admin_views import FirstAdminSetupView
+from .stats_views import stats_overview
 from .views import (
     AlertReviewEventViewSet,
     CaseEventViewSet,
@@ -56,6 +57,7 @@ urlpatterns = [
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
     path("dashboard/", dashboard, name="dashboard"),
+    path("stats/overview/", stats_overview, name="stats-overview"),
     path("ai/assistant/", ai_assistant, name="ai-assistant"),
     path("cases/<uuid:case_id>/report/", investigation_case_report, name="case-report"),
     path("evidence/<uuid:evidence_id>/download/", download_evidence_archive, name="evidence-download"),

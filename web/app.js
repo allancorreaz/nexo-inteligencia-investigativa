@@ -137,6 +137,10 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   userButton.title = "Entrar";
   userButton.dataset.authenticated = "false";
   document.querySelector("#alert-review-form").hidden = true;
+  ["#chart-severity", "#chart-source", "#chart-city", "#chart-party", "#chart-cases-city", "#chart-cases-party", "#spending-election", "#spending-public", "#camara-list"].forEach((selector) => {
+    const el = document.querySelector(selector);
+    if (el) el.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+  });
 }
 
 function renderAlerts(alerts) {
@@ -398,6 +402,87 @@ function showCaseDetail(item) {
   if (!detailDialog.open) detailDialog.showModal();
 }
 
+
+const money = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(Number(value || 0));
+
+function renderBarChart(selector, items, emptyMessage) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  const rows = (Array.isArray(items) ? items : []).filter((item) => Number(item.value) > 0);
+  if (!rows.length) {
+    el.innerHTML = `<div class="empty-state">${escapeHtml(emptyMessage)}</div>`;
+    return;
+  }
+  const max = Math.max(...rows.map((item) => Number(item.value)));
+  el.innerHTML = rows.map((item) => `
+    <div class="bar-row">
+      <label title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</label><b>${number(item.value)}</b>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, Number(item.value) / max * 100)}%"></div></div>
+    </div>`).join("");
+}
+
+function renderSpending(selector, series, emptyMessage) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  const rows = Array.isArray(series) ? series : [];
+  if (!rows.length) {
+    el.innerHTML = `<div class="empty-state">${escapeHtml(emptyMessage)}</div>`;
+    return;
+  }
+  el.innerHTML = rows.map((party) => `
+    <div class="spending-party"><strong>${escapeHtml(party.party)}</strong>
+      ${(party.points || []).map((point) => {
+        const growth = point.growth_percent_vs_previous_year;
+        const growthHtml = growth === null || growth === undefined ? "" :
+          ` <span class="${Number(growth) >= 0 ? "growth-up" : "growth-down"}">(${Number(growth) >= 0 ? "+" : ""}${escapeHtml(growth)}% vs. ano anterior coletado)</span>`;
+        return `<div class="spending-point"><span>${escapeHtml(point.year)}</span><span><b>${money(point.total)}</b>${growthHtml}</span></div>`;
+      }).join("")}
+    </div>`).join("");
+}
+
+function renderCamara(items, note) {
+  const el = document.querySelector("#camara-list");
+  if (!el) return;
+  const rows = Array.isArray(items) ? items : [];
+  document.querySelector("#camara-note").textContent = note || "";
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty-state">Nenhuma proposição coletada ainda. Rode o coletor da Câmara com --include-proposicoes (ou coletar_camara_bulk) para este painel mostrar o que está tramitando.</div>';
+    return;
+  }
+  el.innerHTML = rows.map((item) => {
+    const explanation = item.plain_explanation || {};
+    const link = item.source_url ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noreferrer">Ver na fonte oficial ↗</a>` : "";
+    return `<article class="camara-card">
+      <h3>${escapeHtml(item.title)} — ${escapeHtml(item.type_name || "")}</h3>
+      <div class="camara-meta">${escapeHtml(item.status || "Situação não coletada")}${item.author ? ` · Autoria registrada: ${escapeHtml(item.author)}` : ""}</div>
+      <p><strong>O que é:</strong> ${escapeHtml(explanation.what_it_is || item.ementa || "")}</p>
+      <p><strong>O que muda se aprovar:</strong> ${escapeHtml(explanation.what_changes_if_approved || "")}</p>
+      <p><strong>Quem pode ser afetado:</strong> ${escapeHtml(explanation.who_is_affected || "")}</p>
+      <p><strong>Próximo passo:</strong> ${escapeHtml(explanation.next_step || "")}</p>
+      ${link}
+    </article>`;
+  }).join("");
+}
+
+function renderStats(stats) {
+  if (!stats) return;
+  const alerts = stats.alerts || {};
+  renderBarChart("#chart-severity", alerts.by_severity, "Nenhum alerta registrado ainda.");
+  renderBarChart("#chart-source", alerts.by_source, "Nenhum alerta com evidência de fonte ainda.");
+  renderBarChart("#chart-city", alerts.by_city, "Nenhum alerta com cidade coletada ainda. Colete cargos/entidades com município para este gráfico existir.");
+  renderBarChart("#chart-party", alerts.by_party, "Nenhum alerta com partido coletado ainda. Colete cargos com partido (Câmara/TSE) para este gráfico existir.");
+  renderBarChart("#chart-cases-city", stats.cases?.by_city, "Nenhum caso com cidade coletada ainda.");
+  renderBarChart("#chart-cases-party", stats.cases?.by_party, "Nenhum caso com partido coletado ainda.");
+  const coverage = alerts.coverage || {};
+  document.querySelector("#stats-coverage").textContent =
+    `Cobertura: ${number(coverage.alerts_scanned)} alertas analisados · ${number(coverage.alerts_with_city)} com cidade · ${number(coverage.alerts_with_party)} com partido. ${coverage.note || ""}`;
+  renderSpending("#spending-election", stats.spending?.election_spending_by_party_year,
+    "Sem gastos de eleição importados ainda. Importe a prestação de contas do TSE (importar_financas_tse) para ver por partido/ano.");
+  renderSpending("#spending-public", stats.spending?.public_spending_by_party_year,
+    "Sem cota parlamentar coletada ainda. Rode o coletor da Câmara para ver gastos públicos por partido/ano.");
+  renderCamara(stats.camara_propositions, stats.camara_note);
+}
+
 async function loadDashboard() {
   const [dashboard, sources, evidence, entities, relationships, alerts, cases] = await Promise.all([
     api("/dashboard/"),
@@ -417,6 +502,11 @@ async function loadDashboard() {
   renderRelationships(relationships);
   renderAlerts(alerts.results || []);
   renderCases(cases.results || []);
+  try {
+    renderStats(await api("/stats/overview/"));
+  } catch (error) {
+    document.querySelector("#stats-coverage").textContent = `Gráficos indisponíveis: ${error.message}`;
+  }
   try {
     await loadExplorer();
   } catch (error) {
