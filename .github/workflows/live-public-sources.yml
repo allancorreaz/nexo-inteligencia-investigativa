@@ -100,3 +100,12 @@ jobs:
           python manage.py shell -c 'from django.utils import timezone; from datetime import timedelta; from core.models import Evidence, IngestionRun, Source; s=Source.objects.get(name="TCE-RJ — API de Dados Abertos"); recent=IngestionRun.objects.filter(source=s,started_at__gte=timezone.now()-timedelta(hours=2)).order_by("-started_at"); assert recent.count()>=2, f"Execuções TCE-RJ insuficientes: {recent.count()}"; latest=list(recent[:2]); assert all(r.status=="succeeded" and r.records_seen>0 for r in latest), [(r.status,r.records_seen,r.error_summary) for r in latest]; counts={name:Evidence.objects.filter(source=s,metadata__endpoint=name,collected_at__gte=timezone.now()-timedelta(hours=2)).count() for name in ["contratos_estado","compras_diretas_estado"]}; assert all(v>0 for v in counts.values()), counts; print(f"TCE-RJ homologado: {counts}")'
       - name: Cross-check sanctioned companies (CGU) against TCE-RJ records
         run: python manage.py analisar_sancionados_tcerj
+      - name: Collect Senado Federal senators
+        continue-on-error: true
+        run: python manage.py coletar_senado
+      - name: Collect SICONFI entities (RJ)
+        continue-on-error: true
+        run: python manage.py coletar_siconfi --uf RJ
+      - name: Collect Camara deputies, quota and propositions (RJ)
+        continue-on-error: true
+        run: python manage.py coletar_camara_deputados --ano 2026 --uf RJ --max-deputados 46 --max-paginas-despesas 2 --include-proposicoes
