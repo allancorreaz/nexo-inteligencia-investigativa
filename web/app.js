@@ -159,7 +159,7 @@ function renderAlerts(alerts) {
     </article>`;
   }).join("");
   document.querySelector("#empty-state").hidden = visible.length > 0;
-  document.querySelector("#empty-state").textContent = currentAlerts.length ? "Nenhum alerta nesta prioridade." : "Nenhum alerta registrado ainda. Alertas surgem quando uma análise encontra um sinal para revisar — eles não são prova de irregularidade.";
+  document.querySelector("#empty-state").textContent = currentAlerts.length ? "Nenhum alerta nesta prioridade." : "Nenhum alerta registrado.";
 }
 
 function renderSources(payload, counts = {}) {
@@ -604,6 +604,20 @@ document.querySelector("#explorer-next").addEventListener("click", () => {
   explorerPage += 1;
   loadExplorer();
 });
+document.querySelectorAll("[data-module]").forEach((button) => button.addEventListener("click", () => {
+  document.querySelector("#dataset-select").value = button.dataset.dataset || "entities";
+  document.querySelector("#explorer-search").value = button.dataset.search || "";
+  explorerPage = 1;
+  if (button.dataset.severity) {
+    const filter = document.querySelector(`[data-filter="${button.dataset.severity}"]`);
+    if (filter) filter.click();
+  }
+  document.querySelector("#base-dados").scrollIntoView({ behavior: "smooth", block: "start" });
+  loadExplorer().catch((error) => {
+    document.querySelector("#explorer-table").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  });
+}));
+
 document.querySelectorAll(".nav-link[data-view]").forEach((link) => link.addEventListener("click", () => {
   document.querySelector("#dataset-select").value = link.dataset.view;
   explorerPage = 1;
