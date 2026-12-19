@@ -106,6 +106,15 @@ jobs:
       - name: Collect Camara deputies, quota and propositions (RJ)
         continue-on-error: true
         run: python manage.py coletar_camara_deputados --ano 2026 --uf RJ --max-deputados 46 --max-paginas-despesas 2 --include-proposicoes
+      - name: Collect federal corporate card (CPGF, previous month)
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          NEXO_CGU_API_KEY: ${{ secrets.NEXO_CGU_API_KEY }}
+          PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
+        run: |
+          MES="$(date -u -d 'last month' +%m/%Y)"
+          python manage.py coletar_cartao_corporativo --mes-inicio "$MES" --mes-fim "$MES" --max-paginas 20
       - name: Collect state-level contracts from TCE-RJ
         timeout-minutes: 25
         continue-on-error: true
