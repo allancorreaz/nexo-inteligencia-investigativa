@@ -442,3 +442,5 @@ class Command(BaseCommand):
             return None
 
 # Coleta tolerante a falha de fonte: ver workflow live-public-sources.
+
+# Coleta reordenada: fontes rapidas antes do TCE-RJ.
