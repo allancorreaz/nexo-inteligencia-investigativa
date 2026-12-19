@@ -18,6 +18,16 @@ NEXO_TOKEN_TTL_SECONDS = int(os.getenv("NEXO_TOKEN_TTL_SECONDS", "43200"))
 if NEXO_TOKEN_TTL_SECONDS <= 0:
     raise ImproperlyConfigured("NEXO_TOKEN_TTL_SECONDS deve ser maior que zero.")
 
+# Assistente local com Ollama (opcional, desligado por padrão).
+# Pensado para uso local: o Ollama roda na máquina do operador e não é
+# alcançável a partir de um deploy remoto (ex.: Render). Ver docs/OLLAMA.md.
+NEXO_OLLAMA_ENABLED = os.getenv("NEXO_OLLAMA_ENABLED", "0").strip().lower() in {"1", "true", "yes"}
+NEXO_OLLAMA_BASE_URL = os.getenv("NEXO_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+NEXO_OLLAMA_MODEL = os.getenv("NEXO_OLLAMA_MODEL", "llama3.1:8b")
+NEXO_OLLAMA_TIMEOUT_SECONDS = float(os.getenv("NEXO_OLLAMA_TIMEOUT_SECONDS", "120"))
+if NEXO_OLLAMA_TIMEOUT_SECONDS <= 0:
+    raise ImproperlyConfigured("NEXO_OLLAMA_TIMEOUT_SECONDS deve ser maior que zero.")
+
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",

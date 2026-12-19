@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes do NEXO são registradas aqui. Datas em UTC.
 
+## v0.3.0 — 2026-12-19
+
+- Assistente investigativo local com Ollama: endpoint autenticado `POST /api/ai/assistant/`, desligado por padrão, contexto limitado a dados documentados com fonte e SHA-256, sem payload bruto de evidências.
+- Documentação em `docs/OLLAMA.md` e notas em `RELEASE_NOTES_v0.3.0.md`.
+- Suíte completa: 151 testes aprovados.
+
 ## Em preparação — v0.2.1 (ainda não publicada)
 
 - Health check passa a responder HTTP 503 quando o banco de dados está indisponível, permitindo que o Docker detecte degradação real.
