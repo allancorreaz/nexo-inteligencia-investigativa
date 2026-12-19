@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload
+from core.source_activation import mark_source_success
 from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, PublicRole, Source
 
 
@@ -72,7 +73,7 @@ class Command(BaseCommand):
                 "base_url": "https://portaldatransparencia.gov.br/",
                 "access_method": "api",
                 "expected_frequency": "Sob demanda; sujeito aos limites publicados pela CGU",
-                "status": Source.Status.ACTIVE,
+                "status": Source.Status.PREPARATION,
             },
         )
         run = IngestionRun.objects.create(
@@ -143,9 +144,7 @@ class Command(BaseCommand):
             run.save(update_fields=[
                 "records_seen", "records_created", "status", "finished_at",
             ])
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            mark_source_success(source, seen)
             self.stdout.write(self.style.SUCCESS(
                 f"Coleta PEP concluída. Páginas: {page_count}; recebidos: {seen}; "
                 f"evidências novas: {created}."

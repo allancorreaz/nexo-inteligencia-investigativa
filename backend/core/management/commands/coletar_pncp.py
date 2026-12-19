@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.evidence_storage import archive_evidence_payload
+from core.source_activation import mark_source_success
 from core.models import Entity, EntityIdentifier, Evidence, IngestionRun, Relationship, Source
 
 
@@ -125,9 +126,7 @@ class Command(BaseCommand):
                 ]
             )
 
-            source.last_success_at = timezone.now()
-            source.status = Source.Status.ACTIVE
-            source.save(update_fields=["last_success_at", "status"])
+            mark_source_success(source, total_recebido)
 
             self.stdout.write(
                 self.style.SUCCESS(

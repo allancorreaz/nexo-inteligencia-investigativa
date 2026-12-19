@@ -89,7 +89,7 @@ class TCERJCollectorTests(TestCase):
                 self.assertTrue(evidence.sha256)
 
 
-    def test_empty_successful_response_keeps_source_in_preparation(self):
+    def test_empty_successful_response_activates_source(self):
         command = Command()
         command.fetch_json = lambda url, timeout: []
         command.handle(
@@ -110,8 +110,10 @@ class TCERJCollectorTests(TestCase):
         run = IngestionRun.objects.filter(source=self.source).latest("created_at")
         self.assertEqual(run.status, IngestionRun.Status.SUCCEEDED)
         self.assertEqual(run.records_seen, 0)
-        self.assertEqual(self.source.status, Source.Status.PREPARATION)
-        self.assertIsNone(self.source.last_success_at)
+        # Padrão único (core.source_activation): sucesso ativa a fonte,
+        # inclusive sucesso vazio.
+        self.assertEqual(self.source.status, Source.Status.ACTIVE)
+        self.assertIsNotNone(self.source.last_success_at)
 
     def test_positive_response_activates_source(self):
         command = Command()
