@@ -119,6 +119,15 @@ jobs:
         run: |
           MES="$(date -u -d 'last month' +%m/%Y)"
           python manage.py coletar_cartao_corporativo --mes-inicio "$MES" --mes-fim "$MES" --max-paginas 20
+      - name: Collect federal Executive roster
+        continue-on-error: true
+        run: python manage.py coletar_executivo_federal
+      - name: Collect STF ministers roster
+        continue-on-error: true
+        run: python manage.py coletar_stf
+      - name: Collect TSE registered parties
+        continue-on-error: true
+        run: python manage.py coletar_partidos_tse
       - name: Collect state-level contracts from TCE-RJ
         timeout-minutes: 25
         continue-on-error: true
