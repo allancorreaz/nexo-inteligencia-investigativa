@@ -444,3 +444,5 @@ class Command(BaseCommand):
 # Coleta tolerante a falha de fonte: ver workflow live-public-sources.
 
 # Coleta reordenada: fontes rapidas antes do TCE-RJ.
+
+# Coleta tolerante a falha em todas as fontes.
