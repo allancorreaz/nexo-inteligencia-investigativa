@@ -69,3 +69,19 @@ Catálogo atual: **18 fontes** (`registrar_fontes_publicas`).
 - Comando: `python manage.py coletar_cartao_corporativo --mes-inicio MM/AAAA --mes-fim MM/AAAA`
 - Requer chave gratuita do Portal da Transparência em `NEXO_CGU_API_KEY`.
 - CPF do portador é preservado mascarado, exatamente como publicado. Despesa documentada não é indício de irregularidade.
+
+## Executivo federal, STF e partidos (cadastros oficiais)
+
+- `coletar_executivo_federal`: Presidente, Vice e Ministros da página
+  oficial do Planalto (gov.br, sem chave; HTML parseado defensivamente,
+  falha clara se o layout mudar). Sem API JSON estável conhecida.
+- `coletar_stf`: ministros em exercício. O portal do STF bloqueia acesso
+  automatizado (HTTP 403, confirmado em 2026-12-19); cadastro oficial
+  revisado manualmente com URL e data de revisão no código.
+- `coletar_partidos_tse`: 30 partidos registrados (sigla, nome,
+  deferimento, presidente nacional, número de legenda). O portal do TSE
+  também bloqueia acesso automatizado (403) e os Dados Abertos (CKAN)
+  não têm dataset estável dessa lista; cadastro oficial revisado.
+- Cadastros revisados exigem conferência mensal e atualização a cada
+  nomeação, posse, aposentadoria, registro ou fusão. Cargo documentado
+  não é indício de irregularidade.
