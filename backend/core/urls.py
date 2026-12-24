@@ -8,6 +8,7 @@ from .case_report_views import investigation_case_report
 from .evidence_views import download_evidence_archive
 from .entity_profile_views import entity_profile
 from .graph_views import entity_graph
+from .obras_views import casos_investigaveis, obra_detail, obra_dossie, obras_list
 from .first_admin_views import FirstAdminSetupView
 from .stats_views import stats_overview
 from .views import (
@@ -64,5 +65,9 @@ urlpatterns = [
     path("entities/<uuid:entity_id>/profile/", entity_profile, name="entity-profile"),
     path("entities/<uuid:entity_id>/graph/", entity_graph, name="entity-graph"),
     path("pncp/contracts/", pncp_contracts, name="pncp-contracts"),
+    path("obras/", obras_list, name="obras-list"),
+    path("obras/<uuid:work_id>/", obra_detail, name="obra-detail"),
+    path("obras/<uuid:work_id>/dossie/", obra_dossie, name="obra-dossie"),
+    path("casos-investigaveis/", casos_investigaveis, name="casos-investigaveis"),
     path("", include(router.urls)),
 ]

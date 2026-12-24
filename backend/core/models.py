@@ -608,3 +608,85 @@ class CaseEvent(models.Model):
 
     def __str__(self):
         return f"{self.case.reference}: {self.event_type}"
+
+
+class CollectionCursor(models.Model):
+    """Cursor incremental por fonte: coletar só o novo, nunca revarrer tudo."""
+    source = models.OneToOneField(Source, on_delete=models.CASCADE, related_name="cursor")
+    cursor = models.CharField(max_length=240, blank=True)
+    last_collected_at = models.DateTimeField(null=True, blank=True)
+    records_total = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class PublicWork(models.Model):
+    """Obra/contrato de obra normalizado (PNCP/TCE/Transferegov/ObrasGov).
+
+    Só campos normalizados; payload bruto fica fora do banco (hash+URL).
+    Sinal não é prova de crime: ver WorkSignal e docs/OBRAS.md.
+    """
+    class Status(models.TextChoices):
+        UNKNOWN = "unknown", "Desconhecido"
+        IN_PROGRESS = "in_progress", "Em execução"
+        STOPPED = "stopped", "Paralisada"
+        FINISHED = "finished", "Concluída"
+        CANCELLED = "cancelled", "Cancelada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="public_works")
+    external_id = models.CharField(max_length=240)
+    title = models.CharField(max_length=400)
+    agency_name = models.CharField(max_length=300, blank=True)
+    agency_cnpj = models.CharField(max_length=14, blank=True, db_index=True)
+    company_name = models.CharField(max_length=300, blank=True)
+    company_cnpj = models.CharField(max_length=14, blank=True, db_index=True)
+    municipality_name = models.CharField(max_length=160, blank=True)
+    state_abbreviation = models.CharField(max_length=2, blank=True, db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.UNKNOWN, db_index=True)
+    procurement_type = models.CharField(max_length=120, blank=True)
+    contracted_value = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    paid_value = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    amendments_value = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    amendments_count = models.PositiveIntegerField(default=0)
+    started_at = models.DateField(null=True, blank=True)
+    planned_end_at = models.DateField(null=True, blank=True)
+    actual_end_at = models.DateField(null=True, blank=True)
+    last_movement_at = models.DateField(null=True, blank=True)
+    physical_progress_percent = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    source_url = models.URLField(max_length=1000, blank=True)
+    evidence = models.ManyToManyField(Evidence, related_name="public_works", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        constraints = [models.UniqueConstraint(fields=["source", "external_id"], name="unique_work_per_source")]
+        indexes = [models.Index(fields=["status", "state_abbreviation"], name="core_work_status_uf_idx"),
+                   models.Index(fields=["company_cnpj", "status"], name="core_work_company_idx")]
+
+
+class WorkSignal(models.Model):
+    """Sinal explicável de obra para revisão humana. Nunca afirma crime."""
+    class Status(models.TextChoices):
+        NEW = "new", "Novo"
+        UNDER_REVIEW = "under_review", "Em revisão"
+        DOSSIER_READY = "dossier_ready", "Dossiê pronto"
+        DISMISSED = "dismissed", "Descartado"
+        REPORTED = "reported", "Denunciado ao órgão"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    work = models.ForeignKey(PublicWork, on_delete=models.CASCADE, related_name="signals")
+    rule_key = models.SlugField(max_length=80, db_index=True)
+    title = models.CharField(max_length=240)
+    explanation = models.TextField()
+    score = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
+    fingerprint = models.CharField(max_length=64)
+    evidence = models.ManyToManyField(Evidence, related_name="work_signals", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-score", "-created_at"]
+        constraints = [models.UniqueConstraint(fields=["work", "fingerprint"], name="unique_work_signal"),
+                       models.CheckConstraint(condition=models.Q(score__lte=100), name="work_signal_score_max")]
