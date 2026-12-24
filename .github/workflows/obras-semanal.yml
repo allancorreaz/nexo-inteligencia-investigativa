@@ -1,0 +1,48 @@
+# Coleta pesada semanal de obras (PNCP) + sinais. Leve diário fica no
+# live-public-sources.yml. Freio de cota roda antes: se o banco passar do
+# orçamento, a coleta para em vez de estourar o plano gratuito.
+name: NEXO obras semanal
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 8 * * 1"
+permissions:
+  contents: read
+jobs:
+  obras:
+    if: github.event_name == 'workflow_dispatch' || vars.NEXO_COLLECTIONS_ENABLED == 'true'
+    concurrency:
+      group: nexo-obras
+      cancel-in-progress: false
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEXO_DATABASE_URL }}
+      NEXO_DEBUG: "0"
+      NEXO_SECRET_KEY: "github-actions-ephemeral-collection-key-not-for-production"
+      NEXO_ALLOWED_HOSTS: "localhost"
+      NEXO_EVIDENCE_PAYLOAD_MODE: "metadata_only"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py migrate --noinput
+      - name: Freio de cota
+        run: python manage.py verificar_cota --falhar-acima-stop
+      - name: Coletar obras PNCP (incremental)
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python manage.py coletar_obras_pncp --dias 7 --max-paginas 10 --tamanho-pagina 100
+      - name: Gerar sinais de obras
+        continue-on-error: true
+        run: python manage.py analisar_obras
+      - name: Retenção de payload bruto
+        continue-on-error: true
+        run: python manage.py limpar_payloads_evidencias --apply

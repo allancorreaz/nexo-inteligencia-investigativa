@@ -61,6 +61,8 @@ jobs:
         run: |
           python manage.py migrate --noinput
           python manage.py registrar_fontes_publicas
+      - name: Quota brake (freio de cota antes de coletar)
+        run: python manage.py verificar_cota --falhar-acima-stop
       - name: Collect real IBGE territorial data
         id: ibge
         continue-on-error: true
@@ -85,9 +87,9 @@ jobs:
         id: pncp
         continue-on-error: true
         run: |
-          START_DATE="$(date -u -d '90 days ago' +%Y%m%d)"
+          START_DATE="$(date -u -d '7 days ago' +%Y%m%d)"
           END_DATE="$(date -u +%Y%m%d)"
-          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas 10 --tamanho-pagina 500
+          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas 5 --tamanho-pagina 100
       - name: Verify PNCP live collection and evidence
         if: steps.pncp.outcome == 'success'
         run: |
