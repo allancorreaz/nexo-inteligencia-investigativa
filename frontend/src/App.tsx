@@ -105,6 +105,8 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [explorerTerm, setExplorerTerm] = useState("");
   const [explorerRows, setExplorerRows] = useState<Record<string, unknown>[]>([]);
+  const [obras, setObras] = useState<Record<string, unknown>[]>([]);
+  const [obraUf, setObraUf] = useState("");
 
   const load = useCallback(async () => {
     if (!getToken()) return;
@@ -114,6 +116,10 @@ export default function App() {
       setAlerts(dash.recent_alerts ?? []);
       try { setStats(await api<StatsOverview>("/stats/overview/")); }
       catch { setStats(null); }
+      try {
+        const casos = await api<{ obras?: Record<string, unknown>[] }>("/casos-investigaveis/");
+        setObras(casos.obras ?? []);
+      } catch { setObras([]); }
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao carregar dados.");
@@ -321,6 +327,39 @@ export default function App() {
                 </CardHeader>
                 <CardContent><p className="text-sm text-muted-foreground">{a.summary}</p></CardContent>
               </Card>))}</div>}
+        </section>
+
+
+        <section className="space-y-4">
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><FileSearch /> Obras e casos investigáveis</h2>
+          <p className="text-sm text-muted-foreground">
+            Sinais automatizados de obras paradas, atrasos, aditivos e descompasso pago x avanço físico,
+            a partir de fontes oficiais. Sinal não é prova de crime: é fila de revisão humana com dossiê exportável.
+          </p>
+          <Input placeholder="Filtrar por UF (ex.: RJ)" value={obraUf} maxLength={2}
+            onChange={(e) => setObraUf(e.target.value.toUpperCase())} className="max-w-xs" />
+          {!token ? <p className="text-muted-foreground">Entre para ver as obras.</p>
+          : !obras.filter((o) => !obraUf || o.uf === obraUf).length
+            ? <p className="text-muted-foreground">Nenhuma obra com sinal ainda. Rode coletar_obras_pncp e analisar_obras.</p>
+            : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {obras.filter((o) => !obraUf || o.uf === obraUf).map((o) => (
+                  <Card key={String(o.id)}>
+                    <CardHeader>
+                      <div className="flex items-start justify-between gap-3">
+                        <CardTitle className="text-base">{String(o.title ?? "Obra")}</CardTitle>
+                        <Badge variant="destructive">{String(o.max_score ?? 0)} pts</Badge>
+                      </div>
+                      <CardDescription>{String(o.municipality ?? "")}/{String(o.uf ?? "")} · {String(o.status ?? "")}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-1 text-sm text-muted-foreground">
+                      <p>{String(o.company ?? "")}</p>
+                      <p>Contratado: R$ {String(o.contracted_value ?? "-")} · Pago: R$ {String(o.paid_value ?? "-")}</p>
+                      <p>{String(o.signal_count ?? 0)} sinais para revisão</p>
+                      {typeof o.source_url === "string" && o.source_url && (
+                        <a className="underline" href={o.source_url} target="_blank" rel="noopener noreferrer">Fonte oficial</a>)}
+                    </CardContent>
+                  </Card>))}
+              </div>}
         </section>
 
         <section className="space-y-4">
