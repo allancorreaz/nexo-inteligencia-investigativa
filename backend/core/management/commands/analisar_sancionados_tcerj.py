@@ -211,7 +211,7 @@ class Command(BaseCommand):
                 if metadata.get("endpoint") not in TCERJ_ENDPOINTS:
                     continue
                 examined += 1
-                record = metadata.get("record", {})
+                record = (metadata.get("record") or metadata.get("summary", {}))
                 for cnpj in extract_supplier_cnpjs(record):
                     for registry, sanction_evidence, sanction_record in sanctioned.get(cnpj, []):
                         matches += 1

@@ -130,7 +130,7 @@ class Command(BaseCommand):
             election_year = options.get("ano_eleitoral")
             if election_year:
                 year_matches = lambda edge: any(
-                    str(item.metadata.get("record", {}).get("ano")) == str(election_year)
+                    str((item.metadata.get("record") or item.metadata.get("summary", {})).get("ano")) == str(election_year)
                     for item in edge.evidence.all()
                 )
                 donation_edges = [edge for edge in donation_edges if year_matches(edge)]

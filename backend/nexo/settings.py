@@ -25,6 +25,14 @@ NEXO_OLLAMA_ENABLED = os.getenv("NEXO_OLLAMA_ENABLED", "0").strip().lower() in {
 NEXO_OLLAMA_BASE_URL = os.getenv("NEXO_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 NEXO_OLLAMA_MODEL = os.getenv("NEXO_OLLAMA_MODEL", "llama3.1:8b")
 NEXO_OLLAMA_TIMEOUT_SECONDS = float(os.getenv("NEXO_OLLAMA_TIMEOUT_SECONDS", "120"))
+# Arquitetura econômica (2026-12-24): banco guarda só normalizado/hash/metadados.
+# metadata_only (padrão) | external (gzip fora do banco) | postgres (legado, caro)
+NEXO_EVIDENCE_PAYLOAD_MODE = os.getenv("NEXO_EVIDENCE_PAYLOAD_MODE", "metadata_only").strip().lower()
+NEXO_DB_BUDGET_MB = float(os.getenv("NEXO_DB_BUDGET_MB", "450"))
+NEXO_DB_WARN_PERCENT = float(os.getenv("NEXO_DB_WARN_PERCENT", "70"))
+NEXO_DB_STOP_PERCENT = float(os.getenv("NEXO_DB_STOP_PERCENT", "85"))
+NEXO_EVIDENCE_RAW_RETENTION_DAYS = int(os.getenv("NEXO_EVIDENCE_RAW_RETENTION_DAYS", "30"))
+NEXO_SOURCE_RECORD_LIMIT = int(os.getenv("NEXO_SOURCE_RECORD_LIMIT", "5000"))
 if NEXO_OLLAMA_TIMEOUT_SECONDS <= 0:
     raise ImproperlyConfigured("NEXO_OLLAMA_TIMEOUT_SECONDS deve ser maior que zero.")
 

@@ -35,17 +35,18 @@ class EvidenceArchiveDownloadApiTests(TestCase):
         response = APIClient().get(f"/api/evidence/{self.evidence.pk}/download/")
         self.assertEqual(response.status_code, 401)
 
-    def test_download_returns_verified_database_attachment(self):
+    def test_download_metadata_only_returns_recovery_info(self):
         client = APIClient()
         client.force_authenticate(user=self.user)
         response = client.get(f"/api/evidence/{self.evidence.pk}/download/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["X-Content-SHA256"], self.evidence.sha256)
-        self.assertEqual(response["Cache-Control"], "private, no-store")
-        self.assertEqual(response.content, self.payload)
+        self.assertEqual(response.status_code, 410)
+        self.assertEqual(response.json()["sha256"], self.evidence.sha256)
 
+    @override_settings(NEXO_EVIDENCE_PAYLOAD_MODE="postgres")
     def test_download_rejects_tampered_database_payload(self):
-        self.evidence.metadata = {"record": {"public_record": "TAMPERED"}}
+        archive_evidence_payload(self.evidence, self.payload)
+        self.evidence.refresh_from_db()
+        self.evidence.metadata = {"_archive_payload": {"public_record": "TAMPERED"}}
         self.evidence.save(update_fields=["metadata"])
         client = APIClient()
         client.force_authenticate(user=self.user)

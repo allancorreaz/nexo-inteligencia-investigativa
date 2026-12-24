@@ -385,8 +385,8 @@ class TSECandidateIngestionTests(TestCase):
         self.assertEqual(public_role.category, PublicRole.Category.ELECTED_RESULT)
         self.assertEqual(public_role.evidence.count(), 1)
         self.assertIn("não comprova posse", public_role.metadata["interpretation"].lower())
-        self.assertNotIn("NR_CPF_CANDIDATO", evidence.metadata["record"])
-        self.assertNotIn("DT_NASCIMENTO", evidence.metadata["record"])
+        self.assertNotIn("record", evidence.metadata)
+        self.assertNotIn("DT_NASCIMENTO", str(evidence.metadata))
 
     def test_tse_import_is_idempotent_for_same_candidate_file(self):
         command = TSECandidatesCommand()
@@ -463,7 +463,7 @@ class FederalServantsIngestionTests(TestCase):
         self.assertEqual(identifier.value, "445566")
         self.assertEqual(person.name, "Servidor Público Exemplo")
         self.assertEqual(Relationship.objects.filter(source_entity=person).count(), 2)
-        self.assertNotIn("cpfFormatado", evidence.metadata["record"])
+        self.assertNotIn("cpfFormatado", str(evidence.metadata))
         self.assertNotIn("cpfDescaracterizado", str(evidence.metadata))
         self.assertNotIn("matriculaDescaracterizada", str(evidence.metadata))
 
@@ -681,8 +681,8 @@ class PEPIngestionTests(TestCase):
                 max_paginas=1, limite_registros=0, pausa=0, timeout=30,
             )
         evidence = Evidence.objects.get(source__name="Portal da Transparência — Pessoas Expostas Politicamente (PEPs)")
-        self.assertEqual(evidence.metadata["record"]["nome"], "Pessoa Exposta Exemplo")
-        self.assertNotIn("cpf", evidence.metadata["record"])
+        self.assertEqual(evidence.metadata["summary"]["nome"], "Pessoa Exposta Exemplo")
+        self.assertNotIn("cpf", str(evidence.metadata.get("summary", {})).lower())
         self.assertNotIn("12345678901", str(evidence.metadata))
         person = Entity.objects.get(entity_type=Entity.Type.PERSON)
         role = PublicRole.objects.get(person=person)

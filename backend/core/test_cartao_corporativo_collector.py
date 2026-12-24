@@ -65,9 +65,8 @@ class CartaoCorporativoCollectorTests(TestCase):
 
         evidence = Evidence.objects.get(source=source)
         self.assertEqual(len(evidence.sha256), 64)
-        record = evidence.metadata["record"]
-        self.assertEqual(record["portador"]["cpf_formatado"], "***.123.456-**")
-        self.assertEqual(record["valor_transacao"], 349.9)
+        self.assertNotIn("record", evidence.metadata)  # payload bruto fora do banco
+        self.assertEqual(evidence.metadata["_archive"]["backend"], "source-reproducible")
 
         holder = Entity.objects.get(entity_type=Entity.Type.PERSON, name="MARIA EXEMPLO")
         body = Entity.objects.get(entity_type=Entity.Type.PUBLIC_BODY, name="Ministério Exemplo")

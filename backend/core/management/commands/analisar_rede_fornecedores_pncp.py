@@ -90,7 +90,7 @@ class Command(BaseCommand):
             )
             latest_by_contract = {}
             for evidence in evidence_rows:
-                record = evidence.metadata.get("record", {})
+                record = (evidence.metadata.get("record") or evidence.metadata.get("summary", {}))
                 if not isinstance(record, dict):
                     continue
                 control = str(record.get("numeroControlePNCP") or evidence.external_id or evidence.pk)
@@ -98,7 +98,7 @@ class Command(BaseCommand):
 
             suppliers = defaultdict(lambda: {"name": "", "agencies": defaultdict(list)})
             for evidence in latest_by_contract.values():
-                record = evidence.metadata.get("record", {})
+                record = (evidence.metadata.get("record") or evidence.metadata.get("summary", {}))
                 if str(record.get("tipoPessoa") or "").upper() != "PJ":
                     continue
                 supplier_cnpj = self.normalize_cnpj(record.get("niFornecedor"))
@@ -128,7 +128,7 @@ class Command(BaseCommand):
                 relationships = []
                 agency_names = {}
                 for agency_cnpj, agency_evidence in data["agencies"].items():
-                    first_record = agency_evidence[0].metadata.get("record", {})
+                    first_record = (agency_evidence[0].metadata.get("record") or agency_evidence[0].metadata.get("summary", {}))
                     agency_name = str(
                         (first_record.get("orgaoEntidade") or {}).get("razaoSocial")
                         or agency_cnpj
@@ -156,7 +156,7 @@ class Command(BaseCommand):
                 if len(agencies) < minimum:
                     continue
                 controls = sorted({
-                    str(item.metadata.get("record", {}).get("numeroControlePNCP") or item.external_id)
+                    str((item.metadata.get("record") or item.metadata.get("summary", {})).get("numeroControlePNCP") or item.external_id)
                     for item in all_evidence
                 })
                 fingerprint_payload = {

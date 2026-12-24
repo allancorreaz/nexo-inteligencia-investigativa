@@ -28,19 +28,20 @@ class EvidenceArchiveTests(TestCase):
     def tearDown(self):
         self.tempdir.cleanup()
 
-    def test_default_archive_is_persisted_in_database_metadata(self):
+    def test_default_archive_is_metadata_only(self):
         key = archive_evidence_payload(self.evidence, self.raw)
         self.evidence.refresh_from_db()
-        self.assertEqual(key, f"postgres-jsonb:{self.evidence.sha256}")
-        self.assertEqual(self.evidence.metadata["_archive"]["backend"], "postgres-jsonb")
-        self.assertEqual(self.evidence.metadata["record"], self.payload)
+        self.assertEqual(key, f"source:{self.evidence.sha256}")
+        self.assertEqual(self.evidence.metadata["_archive"]["backend"], "source-reproducible")
+        self.assertNotIn("record", self.evidence.metadata)
         self.assertEqual(self.evidence.byte_size, len(self.raw))
 
     def test_explicit_storage_archives_content_at_content_addressed_key(self):
         key = archive_evidence_payload(self.evidence, self.raw, storage=self.storage)
         self.assertTrue(self.storage.exists(key))
+        import gzip
         with self.storage.open(key, "rb") as archived:
-            self.assertEqual(archived.read(), self.raw)
+            self.assertEqual(gzip.decompress(archived.read()), self.raw)
         self.evidence.refresh_from_db()
         self.assertEqual(self.evidence.storage_key, key)
         self.assertEqual(self.evidence.sha256, hashlib.sha256(self.raw).hexdigest())

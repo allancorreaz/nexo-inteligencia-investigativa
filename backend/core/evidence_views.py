@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 
@@ -18,6 +19,12 @@ def download_evidence_archive(request, evidence_id):
     evidence = get_object_or_404(Evidence, pk=evidence_id)
     if not evidence.storage_key:
         return Response({"detail": "Esta evidência ainda não possui arquivo arquivado."}, status=404)
+
+    if evidence.storage_key.startswith("source:"):
+        return Response({"detail": "Payload bruto fora do banco (arquitetura econômica). "
+                         "Recolete da fonte oficial e confira o SHA-256.",
+                         "sha256": evidence.sha256, "source_url": evidence.source_url,
+                         "external_id": evidence.external_id}, status=410)
 
     if evidence.storage_key.startswith("postgres-jsonb:"):
         metadata = evidence.metadata or {}
@@ -43,7 +50,9 @@ def download_evidence_archive(request, evidence_id):
         return Response({"detail": "O arquivo arquivado não está disponível no armazenamento."}, status=404)
 
     try:
-        digest = hashlib.file_digest(archived_file, "sha256").hexdigest()
+        raw = archived_file.read()
+        content = gzip.decompress(raw) if evidence.storage_key.endswith(".gz") else raw
+        digest = hashlib.sha256(content).hexdigest()
         archived_file.seek(0)
     except (OSError, AttributeError):
         archived_file.close()
@@ -56,6 +65,12 @@ def download_evidence_archive(request, evidence_id):
             status=409,
         )
 
+    archived_file.close()
+    response = HttpResponse(content, content_type=evidence.mime_type or "application/json")
+    response["Content-Disposition"] = f'attachment; filename="nexo-evidence-{evidence.sha256[:16]}.json"'
+    response["X-Content-SHA256"] = evidence.sha256
+    response["Cache-Control"] = "private, no-store"
+    return response
     response = FileResponse(
         archived_file,
         as_attachment=True,

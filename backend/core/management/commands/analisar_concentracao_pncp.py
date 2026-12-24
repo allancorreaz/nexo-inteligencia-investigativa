@@ -92,7 +92,7 @@ class Command(BaseCommand):
             )
             latest_by_contract = {}
             for evidence in evidence_rows:
-                record = evidence.metadata.get("record", {})
+                record = (evidence.metadata.get("record") or evidence.metadata.get("summary", {}))
                 if not isinstance(record, dict):
                     continue
                 control = str(record.get("numeroControlePNCP") or evidence.external_id or evidence.id)
@@ -102,7 +102,7 @@ class Command(BaseCommand):
             supplier_names = {}
             agency_names = {}
             for evidence in latest_by_contract.values():
-                record = evidence.metadata.get("record", {})
+                record = (evidence.metadata.get("record") or evidence.metadata.get("summary", {}))
                 if record.get("tipoPessoa") != "PJ":
                     continue
                 supplier_cnpj = self.normalize_cnpj(record.get("niFornecedor"))
@@ -133,7 +133,7 @@ class Command(BaseCommand):
                     continue
 
                 controls = sorted(
-                    str(item.metadata.get("record", {}).get("numeroControlePNCP") or item.external_id)
+                    str((item.metadata.get("record") or item.metadata.get("summary", {})).get("numeroControlePNCP") or item.external_id)
                     for item in evidences
                 )
                 fingerprint_payload = {

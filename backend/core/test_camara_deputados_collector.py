@@ -226,4 +226,4 @@ class ChamberOfDeputiesCollectorTests(TestCase):
                 )
                 self.assertTrue(created)
                 self.assertTrue(evidence.storage_key)
-                self.assertNotIn("cpf", str(evidence.metadata["record"]).lower())
+                self.assertNotIn("record", evidence.metadata)
