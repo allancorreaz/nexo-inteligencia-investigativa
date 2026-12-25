@@ -326,3 +326,5 @@ a{color:var(--text)}
 .ger-atalhos .secondary-button,.noticia-busca{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--line);border-radius:var(--radius);background:transparent;color:var(--ink);text-decoration:none;cursor:pointer;font-size:12px}
 .ger-atalhos .secondary-button:hover,.noticia-busca:hover{border-color:var(--accent)}
 .tour-caixa{background:#1c1c1c!important}
+
+.rodape-autor a{margin-left:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
