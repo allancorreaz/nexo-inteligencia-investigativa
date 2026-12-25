@@ -188,6 +188,10 @@ def _spending_series():
     public = defaultdict(Decimal)  # (party, year) -> cota parlamentar
     cota_deputies = set()
     cota_ufs = set()
+    # Totais por deputado (arquivo oficial agregado) têm prioridade: cobrem todos os deputados.
+    public_agg = defaultdict(Decimal)
+    agg_deputies = set()
+    agg_ufs = set()
     scanned = 0
     truncated = False
     queryset = (
@@ -225,6 +229,15 @@ def _spending_series():
         record = _record(metadata)
         party = _first(record, PARTY_KEYS).upper()
         year = _first(record, ("ano", "numAno", "anoDocumento"))
+        if record.get("agregado"):
+            value = _amount(record.get("valor"))
+            if party and year and value:
+                public_agg[(party, year)] += value
+            if record.get("deputado_id"):
+                agg_deputies.add(str(record["deputado_id"]))
+                if record.get("uf"):
+                    agg_ufs.add(str(record["uf"]).upper())
+            continue
         value = _amount(
             record.get("valor")
             or record.get("vlrLiquido")
@@ -239,6 +252,9 @@ def _spending_series():
             uf = record.get("uf") or record.get("siglaUf") or record.get("sgUF")
             if uf:
                 cota_ufs.add(str(uf).upper())
+
+    if agg_deputies:
+        public, cota_deputies, cota_ufs = public_agg, agg_deputies, agg_ufs
 
     def series(totals):
         by_party = defaultdict(list)
