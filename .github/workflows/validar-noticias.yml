@@ -1,0 +1,29 @@
+# Confere sozinho as notícias do painel: link oficial, página no ar e nome da operação no texto.
+name: Validar notícias oficiais
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 7 * * *"
+  push:
+    branches: ["main"]
+    paths: ["web/noticias.json", "scripts/validar_noticias.py"]
+permissions:
+  contents: write
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/validar_noticias.py
+      - name: Publicar resultado
+        run: |
+          if ! git diff --quiet -- web/noticias-validacao.json; then
+            git config user.name "nexo-bot"
+            git config user.email "nexo-bot@users.noreply.github.com"
+            git add web/noticias-validacao.json
+            git commit -m "chore: validação automática das notícias"
+            git push
+          fi
