@@ -7,3 +7,4 @@ gunicorn>=23,<24
 reportlab>=4.2,<5
 whitenoise>=6.9,<7
 django-storages[s3]>=1.14,<2
+pillow>=12.1,<14
