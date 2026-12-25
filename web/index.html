@@ -34,7 +34,9 @@
     <a class="brand" href="#visao-geral" aria-label="NEXO início"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5l14 14V5"/></svg></span><span class="brand-text"><strong>NEXO</strong><small>INTELIGÊNCIA INVESTIGATIVA</small></span></a>
     <nav class="side-nav" aria-label="Navegação principal">
       <div class="nav-group"><span class="workspace-label">Visão</span>
-      <a class="nav-link active" href="#visao-geral"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Visão geral</span></a>
+      <a class="nav-link active" href="#visao-geral"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Visão gerencial</span></a>
+      <a class="nav-link" href="#como-investigar"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Como investigar</span></a>
+      <a class="nav-link" href="#noticias"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Notícias de investigação</span></a>
       <a class="nav-link" href="#modulos"><svg class="icon" aria-hidden="true"><use href="#i-landmark"/></svg><span>Módulos por Poder</span></a>
       <a class="nav-link" href="#graficos"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Gráficos</span></a></div>
       <div class="nav-group"><span class="workspace-label">Investigar</span>
@@ -67,7 +69,7 @@
         <span class="eyebrow light">CENTRAL DE INTELIGÊNCIA · DADOS PÚBLICOS OFICIAIS</span>
         <h1>Investigue o poder público<br>com evidências verificáveis.</h1>
         <p class="subtitle">Alertas, entidades, contratos, gastos e casos em um só lugar — cada registro com fonte oficial, data de coleta e SHA-256. Sinal não é prova: a revisão é sempre humana.</p>
-        <div class="hero-actions"><button class="hero-cta" id="hero-login" type="button">Entrar para ver os dados reais</button><a class="hero-secondary" href="#como-investigar">Como investigar</a></div>
+        <div class="hero-actions"><button class="hero-cta" id="hero-login" type="button">Entrar para ver os dados reais</button><a class="hero-secondary" href="#como-investigar">Como investigar</a><button class="hero-secondary" type="button" data-tour-iniciar>Tour guiado</button></div>
         <ul class="hero-points"><li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Fontes oficiais</li><li><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Evidência com hash</li><li><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg> Presunção de inocência</li></ul>
       </div>
       <div class="hero-card" aria-hidden="true"><span class="hero-card-label">FLUXO INVESTIGATIVO</span><ol><li><b>1</b> Coleta oficial</li><li><b>2</b> Evidência preservada</li><li><b>3</b> Alerta para revisão</li><li><b>4</b> Caso documentado</li></ol></div>
@@ -82,6 +84,21 @@
       <article class="metric-card"><div class="metric-top"><span>Alertas para revisão</span><span class="metric-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span></div><strong id="metric-alerts">—</strong><small>Alertas pendentes de revisão humana</small></article>
     </section>
 
+
+    <section class="panel ger-panel" id="resumo-gerencial" aria-label="Resumo gerencial">
+      <div class="panel-heading"><div><h2>Resumo gerencial</h2><p>O que o NEXO tem hoje, em linguagem simples.</p></div><span class="subtle-tag" id="ger-data">Entre para ver</span></div>
+      <div id="ger-resumo" class="ger-resumo"><p class="empty-state">Entre com sua conta para ver o resumo dos dados reais.</p></div>
+      <h3>Quanto dá para confiar em cada fonte</h3>
+      <div id="ger-confianca" class="ger-confianca"></div>
+      <div class="ger-atalhos">
+        <a class="secondary-button" href="#alertas">Ver alertas</a>
+        <a class="secondary-button" href="#graficos">Ver gráficos</a>
+        <a class="secondary-button" href="#modulos">Pessoas e poder</a>
+        <a class="secondary-button" href="#gastos">Dinheiro público</a>
+        <a class="secondary-button" href="#noticias">Notícias de investigação</a>
+        <button class="secondary-button" type="button" data-tour-iniciar>Tour guiado</button>
+      </div>
+    </section>
 
     <section class="panel guide-panel" id="como-investigar">
       <div class="panel-heading"><div><span class="eyebrow">GUIA RÁPIDO</span><h2>Como investigar no NEXO</h2></div><span class="subtle-tag">Linguagem simples</span></div>
@@ -213,7 +230,14 @@
       <div id="assistant-answer" class="assistant-answer" hidden></div>
     </section>
     <footer><span> NEXO <b>·</b> Inteligência Investigativa</span><span>Construído para evidências, transparência e revisão humana.</span><a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noreferrer">Repositório</a></footer>
-  </main>
+      <section class="panel noticias-panel" id="noticias">
+      <div class="panel-heading"><div><h2>Notícias de investigação</h2><p>Operações e denúncias divulgadas por órgãos oficiais, com atalho para procurar os mesmos termos na base do NEXO.</p></div><span class="subtle-tag">Só fontes oficiais</span></div>
+      <p class="noticias-aviso"><strong>Investigação não é condenação.</strong> Estas notícias não apontam culpados nem provam relação com os dados do NEXO. A busca é um atalho de pesquisa: um resultado pode ou não ter ligação com o caso.</p>
+      <p class="noticias-criterio" id="noticias-criterio"></p>
+      <div id="noticias-lista" class="noticias-lista"><p class="empty-state">Carregando…</p></div>
+    </section>
+
+</main>
   <dialog id="login-dialog" class="login-dialog">
     <form id="login-form">
       <div class="dialog-heading"><span class="eyebrow">ACESSO SEGURO</span><button type="button" class="dialog-close" id="close-login" aria-label="Fechar">×</button></div>
@@ -267,5 +291,7 @@
   </dialog>
   <script src="./app.js"></script>
   <script src="./ajuda.js"></script>
+  <script src="./modulos.js"></script>
+  <script src="./tour.js"></script>
 </body>
 </html>
