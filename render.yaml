@@ -20,6 +20,14 @@ services:
         value: sqlite
       - key: NEXO_SQLITE_PATH
         value: /tmp/nexo.sqlite3
+      # O snapshot não traz usuários; o admin é recriado a cada início.
+      # A senha é gerada pelo Render e fica visível só no painel (Environment).
+      - key: NEXO_BOOTSTRAP_ADMIN_USERNAME
+        value: allan
+      - key: NEXO_BOOTSTRAP_ADMIN_EMAIL
+        value: admin@nexo.local
+      - key: NEXO_BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
       - key: NEXO_CORS_ALLOWED_ORIGINS
         value: https://nexo-inteligencia-investigativa.allancorreaz.workers.dev,https://nexo-dashboard-6e1c.onrender.com
       - key: NEXO_CSRF_TRUSTED_ORIGINS
