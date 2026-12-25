@@ -221,3 +221,21 @@ footer b{color:var(--accent);margin:0 5px}footer a{margin-left:auto;font-weight:
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 .secondary-button{border:1px solid #4d6c57;border-radius:8px;background:#21372a;color:#d1e5d5;padding:0 16px;font:600 12px "DM Sans",Inter,sans-serif;cursor:pointer}.secondary-button:hover{background:#2a4634}
+/* ajuda "?" */
+.ajuda-btn{display:inline-grid;place-items:center;width:22px;height:22px;min-width:22px;margin-left:8px;padding:0;vertical-align:middle;border:1px solid rgba(91,157,255,.5);border-radius:50%;background:rgba(91,157,255,.14);color:#9cc4ff;font:700 12px/1 'Inter',sans-serif;cursor:pointer;transition:background .15s,transform .15s}
+.ajuda-btn:hover{background:rgba(91,157,255,.3);transform:scale(1.08)}
+.metric-top .ajuda-btn{margin-left:6px}
+.ajuda-scrim{position:fixed;inset:0;z-index:90;background:rgba(4,7,12,.7);backdrop-filter:blur(3px)}
+.ajuda-pop{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow:auto;padding:22px 22px 24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(165deg,var(--panel-2),var(--panel));color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.ajuda-pop[hidden],.ajuda-scrim[hidden]{display:none}
+.ajuda-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ajuda-kicker{font-size:10.5px;letter-spacing:1.8px;font-weight:700;color:var(--accent)}
+.ajuda-fechar{width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font-size:20px;cursor:pointer}
+.ajuda-pop h2{margin:4px 0 14px;font:700 19px 'Sora'}
+.ajuda-corpo{margin:0;display:grid;gap:4px}
+.ajuda-corpo dt{margin-top:10px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.ajuda-corpo dd{margin:0;font-size:15px;line-height:1.6;color:var(--text-2)}
+.ajuda-corpo dt.ajuda-cuidado{color:#ffb4a3}
+.ajuda-corpo dd.ajuda-cuidado{background:rgba(240,113,95,.08);border-left:3px solid #f0715f;padding:8px 12px;border-radius:0 10px 10px 0}
+body.ajuda-aberta{overflow:hidden}
+@media (max-width:560px){.ajuda-pop{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:82dvh;border-radius:20px 20px 0 0}.ajuda-btn{width:26px;height:26px;min-width:26px}}
