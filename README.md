@@ -12,7 +12,7 @@ Plataforma que coleta dados públicos oficiais do Brasil, preserva cada registro
 
 ## Backup e restauração
 
-Procedimento de criptografia GPG, validação de checksum e restauração: [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md).
+Os backups são criptografados com GPG (chave pública em `ops/nexo-backup-public.asc`). Os procedimentos de restauração e a operação da produção ficam em repositório privado.
 
 ## O que está implementado
 
