@@ -1,6 +1,14 @@
 # NEXO — Inteligência Investigativa
 
-Plataforma em desenvolvimento para coleta, preservação, organização e análise de dados públicos oficiais no Brasil. O NEXO produz informações rastreáveis e hipóteses explicáveis para revisão humana; não determina culpa e não transforma correlação em prova.
+Plataforma que coleta dados públicos oficiais do Brasil, preserva cada registro como evidência com hash SHA-256, cruza entidades e gera alertas para revisão humana. O NEXO produz informações rastreáveis e hipóteses explicáveis; não determina culpa e não transforma correlação em prova.
+
+![Visão geral do NEXO](docs/img/nexo-visao-geral.png)
+
+**Dados reais no snapshot atual:** 43.975 evidências · 25.673 entidades · 35.769 relacionamentos · 65 alertas · 15 fontes oficiais ativas. Apresentação completa, arquitetura e limitações: [docs/APRESENTACAO.md](docs/APRESENTACAO.md).
+
+**Stack:** Python 3.12 · Django 5.2 · DRF · SQLite (snapshot) · GitHub Actions · Render · Cloudflare · JavaScript puro.
+
+**Arquitetura em uma linha:** o GitHub Actions coleta as fontes oficiais todo dia e publica um banco SQLite verificado por SHA-256; a API no Render baixa, confere e serve em modo somente leitura, sem banco hospedado e sem custo.
 
 ## Backup e restauração
 
@@ -39,7 +47,7 @@ O NEXO oferece perfis documentais por entidade, grafo de relacionamentos e dossi
 
 ## O que ainda não está implementado
 
-A cobertura nacional ainda não é integral: nesta etapa há conectores nacionais e cobertura específica do TCE-RJ, mas não conectores próprios para todos os tribunais de contas, estados e municípios. Os 40 endpoints TCE-RJ preservam evidências; o mapeamento de campos e relações ainda depende de validação individual por endpoint. O QSA da Receita Federal é importado seletivamente a partir dos ZIPs oficiais, não baixado automaticamente, e a identidade de pessoas físicas não é consolidada por nome. A resolução de identidade usa identificadores oficiais e revisão humana; não há fusão automática. As regras analíticas são descritivas e dependem dos dados efetivamente coletados. O ambiente de validação atual está publicado em Render (API e interface estática) com PostgreSQL gerenciado no Neon. Ele está em planos gratuitos e ainda não tem aceite operacional de produção; a composição Docker documentada é uma alternativa de implantação com controle próprio da infraestrutura. Os arquivos arquivados são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais.
+A cobertura nacional ainda não é integral: nesta etapa há conectores nacionais e cobertura específica do TCE-RJ, mas não conectores próprios para todos os tribunais de contas, estados e municípios. Os 40 endpoints TCE-RJ preservam evidências; o mapeamento de campos e relações ainda depende de validação individual por endpoint. O QSA da Receita Federal é importado seletivamente a partir dos ZIPs oficiais, não baixado automaticamente, e a identidade de pessoas físicas não é consolidada por nome. A resolução de identidade usa identificadores oficiais e revisão humana; não há fusão automática. As regras analíticas são descritivas e dependem dos dados efetivamente coletados. O ambiente de validação atual está publicado em Render (API e interface estática), com banco SQLite gerado pelo GitHub Actions e baixado na inicialização (sem banco hospedado). Ele está em planos gratuitos e ainda não tem aceite operacional de produção; a composição Docker documentada é uma alternativa de implantação com controle próprio da infraestrutura. Os arquivos arquivados são representações JSON canônicas dos registros selecionados, não cópias byte a byte das respostas HTTP ou documentos originais.
 
 A base PEP da CGU não é um cadastro completo de agentes públicos. A cobertura estadual e municipal dependerá de conectores próprios para portais, diários oficiais, tribunais de contas, casas legislativas e demais fontes oficiais. Ausência de registro não prova ausência de vínculo.
 
