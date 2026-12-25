@@ -24,6 +24,7 @@ from .models import Alert, Entity, Evidence, InvestigationCase, PublicRole
 MAX_EVIDENCE_SCAN = 60000
 TOP_LIMIT = 12
 
+CAMARA_SEATS = 513  # cadeiras da Câmara dos Deputados (fato oficial, não estimado)
 PARTY_KEYS = ("partido", "party", "sg_partido", "siglaPartido", "sgPartido", "SG_PARTIDO")
 CITY_KEYS = ("municipio", "cidade", "municipality", "nomeMunicipio", "NM_MUNICIPIO")
 UF_KEYS = ("uf", "sg_uf", "siglaUf", "SG_UF", "uf_candidato")
@@ -185,6 +186,8 @@ def _spending_series():
     election = defaultdict(Decimal)  # (party, year) -> despesas
     election_revenue = defaultdict(Decimal)
     public = defaultdict(Decimal)  # (party, year) -> cota parlamentar
+    cota_deputies = set()
+    cota_ufs = set()
     scanned = 0
     truncated = False
     queryset = (
@@ -230,6 +233,12 @@ def _spending_series():
         )
         if party and year and value:
             public[(party, year)] += value
+        deputy = record.get("deputado_id") or record.get("ideCadastro") or record.get("numeroDeputadoID")
+        if deputy:
+            cota_deputies.add(str(deputy))
+            uf = record.get("uf") or record.get("siglaUf") or record.get("sgUF")
+            if uf:
+                cota_ufs.add(str(uf).upper())
 
     def series(totals):
         by_party = defaultdict(list)
@@ -258,6 +267,12 @@ def _spending_series():
         "election_spending_by_party_year": series(election),
         "election_revenue_by_party_year": series(election_revenue),
         "public_spending_by_party_year": series(public),
+        "public_spending_coverage": {
+            "deputies_with_data": len(cota_deputies),
+            "deputies_total": CAMARA_SEATS,
+            "percent": round(len(cota_deputies) / CAMARA_SEATS * 100, 1),
+            "ufs": sorted(cota_ufs),
+        },
         "records_scanned": scanned + public_scanned,
         "scan_truncated": truncated,
         "note": (

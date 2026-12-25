@@ -90,7 +90,7 @@ class StatsOverviewTests(TestCase):
         make_evidence(tse, {"familia": "despesas-pagas", "partido": "ABC", "ano": 2024, "valor": "1000.00"}, "tse-1")
         make_evidence(tse, {"familia": "despesas-pagas", "partido": "ABC", "ano": 2020, "valor": "500.00"}, "tse-2")
         camara = Source.objects.create(name="Câmara dos Deputados — Cota Parlamentar", publisher="Câmara")
-        make_evidence(camara, {"partido": "ABC", "ano": 2025, "valor": "200.50"}, "ceap-1")
+        make_evidence(camara, {"partido": "ABC", "ano": 2025, "valor": "200.50", "deputado_id": "1", "uf": "RJ"}, "ceap-1")
         props = Source.objects.create(name="Câmara dos Deputados — Proposições", publisher="Câmara")
         make_evidence(
             props,
@@ -118,6 +118,11 @@ class StatsOverviewTests(TestCase):
         self.assertEqual(points["2024"]["growth_percent_vs_previous_year"], "100.0")
         public = data["spending"]["public_spending_by_party_year"]
         self.assertEqual(public[0]["points"][0]["total"], "200.50")
+        coverage = data["spending"]["public_spending_coverage"]
+        self.assertEqual(coverage["deputies_with_data"], 1)
+        self.assertEqual(coverage["deputies_total"], 513)
+        self.assertEqual(coverage["ufs"], ["RJ"])
+        self.assertLess(coverage["percent"], 1)
         proposition = data["camara_propositions"][0]
         self.assertEqual(proposition["title"], "PL 10/2026")
         self.assertIn("transparência", proposition["plain_explanation"]["what_it_is"])
