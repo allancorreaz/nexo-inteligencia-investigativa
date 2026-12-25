@@ -247,7 +247,7 @@
   }
 
   var SELETOR =
-    "main h2:not(.ajuda-ignorar), main h3, main .metric-top > span:first-child, main [data-ajuda]";
+    "main h2:not(.ajuda-ignorar), main h3:not(.ajuda-ignorar), main .metric-top > span:first-child, main [data-ajuda]";
 
   function varrer(raiz) {
     (raiz || document).querySelectorAll(SELETOR).forEach(function (el) {
