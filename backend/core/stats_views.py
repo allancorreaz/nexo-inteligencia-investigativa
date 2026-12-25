@@ -42,9 +42,10 @@ PROPOSITION_TYPES = {
 
 def _record(evidence_metadata):
     if isinstance(evidence_metadata, dict):
-        record = evidence_metadata.get("record")
-        if isinstance(record, dict):
-            return record
+        for key in ("record", "summary"):  # metadata_only guarda os campos em "summary"
+            record = evidence_metadata.get(key)
+            if isinstance(record, dict) and record:
+                return record
     return {}
 
 

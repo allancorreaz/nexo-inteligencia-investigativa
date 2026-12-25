@@ -214,13 +214,22 @@ class Command(BaseCommand):
             },
             method="GET",
         )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                raw = response.read()
-        except urllib.error.HTTPError as exc:
-            raise CommandError(f"TCE-RJ respondeu HTTP {exc.code} para {url}.") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise CommandError(f"Falha de conexão com a API do TCE-RJ: {exc}") from exc
+        raw = b""
+        for attempt in range(1, 5):
+            try:
+                with urllib.request.urlopen(request, timeout=timeout) as response:
+                    raw = response.read()
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code in (429, 500, 502, 503, 504) and attempt < 4:
+                    time.sleep(5 * attempt)
+                    continue
+                raise CommandError(f"TCE-RJ respondeu HTTP {exc.code} para {url}.") from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                if attempt < 4:
+                    time.sleep(5 * attempt)
+                    continue
+                raise CommandError(f"Falha de conexão com a API do TCE-RJ após 4 tentativas: {exc}") from exc
         try:
             return json.loads(raw.decode("utf-8-sig")) if raw else []
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
