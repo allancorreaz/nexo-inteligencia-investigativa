@@ -433,10 +433,19 @@ function renderBarChart(selector, items, emptyMessage) {
     </div>`).join("");
 }
 
-function renderSpending(selector, series, emptyMessage) {
+const MIN_COTA_COVERAGE = 50; // % de deputados com dados para liberar o ranking de partidos
+
+function renderSpending(selector, series, emptyMessage, coverage) {
   const el = document.querySelector(selector);
   if (!el) return;
   const rows = Array.isArray(series) ? series : [];
+  if (coverage && rows.length && Number(coverage.percent) < MIN_COTA_COVERAGE) {
+    const ufs = (coverage.ufs || []).join(", ") || "poucos estados";
+    el.innerHTML = `<div class="coverage-warning" role="note"><strong>Ranking indisponível: amostra pequena demais.</strong>
+      <p>Só ${number(coverage.deputies_with_data)} de ${number(coverage.deputies_total)} deputados (${escapeHtml(coverage.percent)}%) têm despesas coletadas, apenas de: ${escapeHtml(ufs)}.</p>
+      <p>Comparar partidos assim mostraria quantos deputados caíram na amostra, não quem gastou mais. Quando a cobertura passar de ${MIN_COTA_COVERAGE}%, o ranking aparece aqui.</p></div>`;
+    return;
+  }
   if (!rows.length) {
     el.innerHTML = `<div class="empty-state">${escapeHtml(emptyMessage)}</div>`;
     return;
@@ -496,7 +505,8 @@ function renderStats(stats) {
   renderSpending("#spending-election", stats.spending?.election_spending_by_party_year,
     "Sem gastos de eleição importados ainda. Importe a prestação de contas do TSE (importar_financas_tse) para ver por partido/ano.");
   renderSpending("#spending-public", stats.spending?.public_spending_by_party_year,
-    "Sem cota parlamentar coletada ainda. Rode o coletor da Câmara para ver gastos públicos por partido/ano.");
+    "Sem cota parlamentar coletada ainda. Rode o coletor da Câmara para ver gastos públicos por partido/ano.",
+    stats.spending?.public_spending_coverage);
   renderCamara(stats.camara_propositions, stats.camara_note);
 }
 

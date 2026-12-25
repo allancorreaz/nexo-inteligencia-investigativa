@@ -279,3 +279,4 @@ a{color:var(--text)}
 .metric-top>span:first-child{display:inline}
 .subtle-tag{font-family:var(--mono);font-weight:500;border-radius:5px;max-width:100%}
 @media (max-width:560px){.panel-heading{flex-wrap:wrap}.subtle-tag{flex:0 1 auto}}
+.coverage-warning{border:1px solid var(--amber);border-left-width:4px;border-radius:5px;background:rgba(242,176,78,.07);padding:14px 16px;font-size:13.5px;line-height:1.6;color:var(--text-2)}.coverage-warning strong{color:var(--text);display:block;margin-bottom:6px}.coverage-warning p{margin:0 0 6px}
