@@ -16,7 +16,7 @@ from pathlib import Path
 from django.core.management.base import CommandError
 from django.utils import timezone
 
-from core.models import IngestionRun
+from core.models import Evidence, IngestionRun
 
 from .coletar_camara_bulk import CEAP_SOURCE, Command as BulkCommand
 
@@ -47,7 +47,9 @@ def agregar(linhas):
         item = totais.setdefault(deputado, {
             "valor": Decimal("0"), "nome": "", "partido": "", "uf": "", "_mes": -1,
         })
-        item["valor"] += _valor(linha.get("vlrLiquido"))
+        # Líquido = valor do documento menos a glosa. A coluna vlrLiquido do arquivo de 2026
+        # vem com o sinal trocado na maioria das linhas, por isso não é usada.
+        item["valor"] += _valor(linha.get("vlrDocumento")) - _valor(linha.get("vlrGlosa"))
         docs[deputado] += 1
         if mes >= item["_mes"]:
             item.update(_mes=mes, nome=(linha.get("txNomeParlamentar") or "").strip(),
@@ -84,6 +86,14 @@ class Command(BulkCommand):
         if len(totais) < minimo:
             raise CommandError(f"Só {len(totais)} deputados no arquivo (mínimo {minimo}). Nada foi gravado.")
 
+        # Validação do próprio sistema: totais absurdos nunca são gravados.
+        total_geral = sum(t["valor"] for t in totais.values())
+        negativos = sum(1 for t in totais.values() if t["valor"] < 0)
+        if total_geral <= 0 or total_geral > Decimal("2000000000") or negativos > max(2, len(totais) // 50):
+            raise CommandError(
+                f"Totais inconsistentes (soma R$ {total_geral:,.2f}; {negativos} deputados negativos). Nada foi gravado."
+            )
+
         registros = []
         for deputado, t in sorted(totais.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0):
             registros.append({
@@ -100,6 +110,8 @@ class Command(BulkCommand):
         )
         run = self.start_run(source)
         try:
+            # Substitui os totais do mesmo ano (cada coleta traz o acumulado atualizado).
+            Evidence.objects.filter(source=source, external_id__startswith=f"CD-CEAP-TOTAL-{ano}-").delete()
             self.persist_records(source, run, registros, lambda r: f"CD-CEAP-TOTAL-{r['ano']}-{r['deputado_id']}", url, "ceap_total")
             self.finish_run(run, len(registros), source)
         except Exception as exc:
