@@ -1,1 +1,45 @@
-{"validado_em": null, "itens": {}}
+{
+ "validado_em": "2026-12-25T23:34:10+00:00",
+ "itens": {
+  "hamelin-2026-12-21": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "oclusao-2026-12-15": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "lago-turvo-2026-12-10": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "transvectio-2026-12-10": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "ludus-2026-12-17": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "fluxo-paralelo-2026-11-10": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "corrente-reversa-2026-11-03": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  },
+  "holding-denuncia-2026-11-03": {
+   "ok": true,
+   "status": 200,
+   "motivo": "página oficial acessível e confere com o título"
+  }
+ }
+}
