@@ -1,0 +1,257 @@
+/* NEXO — módulos separados, resumo gerencial e notícias de investigação.
+ * Não altera a lógica do app.js: só mostra uma parte da página por vez (via #âncora)
+ * e acrescenta o resumo gerencial a partir de /stats/overview/ (renderStats). */
+(function () {
+  "use strict";
+
+  var MAIN = document.querySelector("main.main");
+  if (!MAIN) return;
+
+  /* ---------- 1. módulos ---------- */
+  var GRUPOS = {
+    gerencial: { nome: "Visão gerencial", itens: [".hero", ".notice", ".metrics", "#resumo-gerencial"] },
+    guia: { nome: "Como investigar", itens: ["#como-investigar"] },
+    alertas: { nome: "Alertas e fontes", itens: [".content-grid:not(.lower-grid)"] },
+    graficos: { nome: "Gráficos", itens: ["#graficos"] },
+    poder: { nome: "Pessoas e poder", itens: ["#modulos", "#base-dados"] },
+    dinheiro: { nome: "Dinheiro público", itens: ["#gastos", "#camara-explicada"] },
+    evidencias: { nome: "Evidências e relações", itens: [".lower-grid"] },
+    casos: { nome: "Casos e assistente", itens: ["#investigacoes", "#assistente"] },
+    noticias: { nome: "Notícias de investigação", itens: ["#noticias"] }
+  };
+
+  var ANCORA = {
+    "": "gerencial", "visao-geral": "gerencial", "entidades": "gerencial", "resumo-gerencial": "gerencial",
+    "como-investigar": "guia",
+    "alertas": "alertas", "fontes": "alertas",
+    "graficos": "graficos",
+    "modulos": "poder", "base-dados": "poder",
+    "gastos": "dinheiro", "camara-explicada": "dinheiro",
+    "relacionamentos": "evidencias", "evidencias": "evidencias",
+    "investigacoes": "casos", "assistente": "casos",
+    "noticias": "noticias"
+  };
+
+  var atual = "";
+  var barra = null;
+
+  function marcar() {
+    Object.keys(GRUPOS).forEach(function (g) {
+      GRUPOS[g].itens.forEach(function (sel) {
+        MAIN.querySelectorAll(":scope > " + sel).forEach(function (el) { el.setAttribute("data-grupo", g); });
+      });
+    });
+  }
+
+  function criarBarra() {
+    barra = document.createElement("div");
+    barra.className = "modulo-bar";
+    barra.id = "modulo-bar";
+    barra.innerHTML =
+      '<a class="modulo-voltar" href="#visao-geral">← Visão gerencial</a>' +
+      '<span class="modulo-nome" id="modulo-nome"></span>' +
+      '<button type="button" class="modulo-tour" data-tour-iniciar>Tour guiado</button>';
+    var top = MAIN.querySelector(".topbar");
+    top.insertAdjacentElement("afterend", barra);
+  }
+
+  function mostrar(grupo, ancora) {
+    if (!GRUPOS[grupo]) grupo = "gerencial";
+    atual = grupo;
+    MAIN.querySelectorAll(":scope > [data-grupo]").forEach(function (el) {
+      el.hidden = el.getAttribute("data-grupo") !== grupo;
+    });
+    MAIN.setAttribute("data-modulo", grupo);
+    barra.hidden = grupo === "gerencial";
+    document.getElementById("modulo-nome").textContent = GRUPOS[grupo].nome;
+    marcarMenu(ancora);
+    var alvo = ancora ? document.getElementById(ancora) : null;
+    if (alvo && !alvo.closest("[hidden]")) alvo.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+    document.title = (grupo === "gerencial" ? "" : GRUPOS[grupo].nome + " · ") + "NEXO | Inteligência Investigativa";
+  }
+
+  function marcarMenu(ancora) {
+    var links = document.querySelectorAll(".sidebar .nav-link");
+    var achou = false;
+    var ativo = document.querySelector(".sidebar .nav-link.active");
+    if (ativo) {
+      var hh = (ativo.getAttribute("href") || "").replace(/^#/, "");
+      if (ANCORA.hasOwnProperty(hh) && ANCORA[hh] === atual && (hh === ancora || !ancora)) return;
+    }
+    links.forEach(function (a) { a.classList.remove("active"); });
+    links.forEach(function (a) {
+      var h = (a.getAttribute("href") || "");
+      if (!achou && h.charAt(0) === "#" && (h.slice(1) === ancora || (!ancora && ANCORA[h.slice(1)] === atual))) {
+        a.classList.add("active"); achou = true;
+      }
+    });
+    if (!achou) {
+      links.forEach(function (a) {
+        var h = (a.getAttribute("href") || "");
+        if (!achou && h.charAt(0) === "#" && ANCORA[h.slice(1)] === atual) { a.classList.add("active"); achou = true; }
+      });
+    }
+  }
+
+  function rota() {
+    var id = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    var grupo = ANCORA.hasOwnProperty(id) ? ANCORA[id] : (document.getElementById(id) && document.getElementById(id).closest("[data-grupo]") ? document.getElementById(id).closest("[data-grupo]").getAttribute("data-grupo") : "gerencial");
+    mostrar(grupo, id && ANCORA.hasOwnProperty(id) && id !== "visao-geral" ? id : "");
+  }
+
+  /* buscas feitas de outro módulo precisam abrir "Pessoas e poder" antes */
+  function garantirPoder() { if (atual !== "poder") mostrar("poder", "base-dados"); }
+  document.addEventListener("submit", function (e) {
+    if (e.target && e.target.id === "top-search-form") garantirPoder();
+  }, true);
+
+  /* ---------- 2. resumo gerencial ---------- */
+  var LIMITES = [
+    { re: /Cota Parlamentar/i, nota: "Coletada por amostra de deputados." },
+    { re: /Portal Nacional de Contratações Públicas/i, nota: "É uma amostra de contratos, não o total do país." },
+    { re: /TCE-RJ/i, nota: "Ainda sem dados: o site do tribunal não responde às coletas." },
+    { re: /Prestação de Contas/i, nota: "Prestação de contas do TSE ainda não importada." }
+  ];
+
+  function nivel(fonte, cobertura) {
+    if (!fonte.evidences) return { cls: "cinza", txt: "Sem dados", nota: "Cadastrada, mas ainda não trouxe registros." };
+    if (/Cota Parlamentar/i.test(fonte.name) && cobertura && cobertura.percent < 50) {
+      return { cls: "vermelho", txt: "Parcial", nota: "Só " + cobertura.deputies_with_data + " de " + cobertura.deputies_total + " deputados (" + cobertura.percent + "%). Ranking de partidos desativado." };
+    }
+    if (/Portal Nacional de Contratações Públicas/i.test(fonte.name)) {
+      return { cls: "amarelo", txt: "Amostra", nota: "Não representa todos os contratos do país." };
+    }
+    return { cls: "verde", txt: "Coletada", nota: "Dados oficiais com data e SHA-256." };
+  }
+
+  function el(tag, cls, texto) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  function n(v) { return new Intl.NumberFormat("pt-BR").format(Number(v || 0)); }
+
+  function renderGerencial(stats) {
+    var raiz = document.getElementById("ger-resumo");
+    var conf = document.getElementById("ger-confianca");
+    if (!raiz || !conf || !stats) return;
+
+    var sev = {};
+    ((stats.alerts && stats.alerts.by_severity) || []).forEach(function (r) { sev[r.label] = r.value; });
+    var totalAlertas = Object.keys(sev).reduce(function (s, k) { return s + sev[k]; }, 0);
+    var altos = (sev["Alta"] || 0) + (sev["Média"] || 0);
+    var fontes = stats.sources_overview || [];
+    var ativas = fontes.filter(function (f) { return f.evidences > 0; });
+    var registros = fontes.reduce(function (s, f) { return s + f.evidences; }, 0);
+    var cob = stats.spending && stats.spending.public_spending_coverage;
+
+    raiz.textContent = "";
+    var lista = el("ul", "ger-lista");
+    [
+      "O NEXO guarda " + n(registros) + " registros de " + n(ativas.length) + " fontes oficiais que já trouxeram dados (de " + n(fontes.length) + " cadastradas).",
+      totalAlertas
+        ? "Há " + n(totalAlertas) + " alertas. " + (altos ? n(altos) + " são de prioridade média ou alta e merecem conferência primeiro." : "Todos são informativos: descrevem um padrão nos dados (por exemplo, vários contratos do mesmo fornecedor com o mesmo órgão) e não indicam irregularidade.")
+        : "Não há alertas no momento.",
+      cob && cob.percent < 50
+        ? "Atenção: os gastos da cota parlamentar cobrem só " + cob.percent + "% dos deputados. Por isso o ranking de partidos está desativado."
+        : "Os gastos por partido estão liberados para consulta."
+    ].forEach(function (t) { lista.appendChild(el("li", "", t)); });
+    raiz.appendChild(lista);
+    raiz.appendChild(el("p", "ger-aviso", "Alerta é sinal para revisão humana, não prova. Vale a presunção de inocência."));
+
+    conf.textContent = "";
+    fontes.forEach(function (f) {
+      var nv = nivel(f, cob);
+      var card = el("article", "ger-fonte");
+      card.appendChild(el("span", "ger-pill " + nv.cls, nv.txt));
+      card.appendChild(el("strong", "", f.name.replace(/^[^—]+— /, "")));
+      card.appendChild(el("small", "", n(f.evidences) + " registros"));
+      card.appendChild(el("p", "", nv.nota));
+      conf.appendChild(card);
+    });
+    var dt = document.getElementById("ger-data");
+    if (dt) dt.textContent = stats.generated_at ? "Atualizado " + new Date(stats.generated_at).toLocaleString("pt-BR") : "Atualizado agora";
+  }
+
+  /* ---------- 3. notícias de investigação ---------- */
+  function seguroUrl(u) { return typeof u === "string" && /^https:\/\/(www\.)?(gov\.br|[a-z0-9.-]+\.gov\.br|[a-z0-9.-]+\.mp\.br)\//i.test(u); }
+
+  function abrirBusca(dataset, termo) {
+    var botaoUsuario = document.getElementById("user-button");
+    if (botaoUsuario && botaoUsuario.dataset.authenticated !== "true") { botaoUsuario.click(); return; }
+    garantirPoder();
+    var sel = document.getElementById("dataset-select"), campo = document.getElementById("explorer-search"), form = document.getElementById("explorer-search-form");
+    if (!sel || !campo || !form) return;
+    sel.value = dataset; campo.value = termo;
+    if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
+    document.getElementById("base-dados").scrollIntoView({ block: "start" });
+  }
+
+  function renderNoticias(dados) {
+    var lista = document.getElementById("noticias-lista");
+    var crit = document.getElementById("noticias-criterio");
+    if (!lista) return;
+    if (crit) crit.textContent = dados.criterio || "";
+    lista.textContent = "";
+    (dados.itens || []).slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }).forEach(function (it) {
+      var card = el("article", "noticia");
+      var topo = el("div", "noticia-topo");
+      topo.appendChild(el("span", "noticia-tipo", it.tipo));
+      topo.appendChild(el("span", "noticia-data", new Date(it.data + "T12:00:00").toLocaleDateString("pt-BR")));
+      card.appendChild(topo);
+      card.appendChild(el("h3", "ajuda-ignorar", it.titulo));
+      card.appendChild(el("p", "noticia-meta", it.fonte + " · " + it.local));
+      card.appendChild(el("p", "noticia-resumo", it.resumo));
+      var acoes = el("div", "noticia-acoes");
+      if (seguroUrl(it.url)) {
+        var a = el("a", "noticia-fonte", "Ler na fonte oficial ↗");
+        a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        acoes.appendChild(a);
+      }
+      (it.busca || []).forEach(function (b) {
+        var bt = el("button", "secondary-button noticia-busca", "Procurar no NEXO: " + b.rotulo);
+        bt.type = "button";
+        bt.addEventListener("click", function () { abrirBusca(b.dataset, b.termo); });
+        acoes.appendChild(bt);
+      });
+      card.appendChild(acoes);
+      lista.appendChild(card);
+    });
+  }
+
+  function carregarNoticias() {
+    fetch("./noticias.json", { headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(renderNoticias)
+      .catch(function () {
+        var l = document.getElementById("noticias-lista");
+        if (l) l.textContent = "Não foi possível carregar as notícias agora.";
+      });
+  }
+
+  /* ---------- início ---------- */
+  function iniciar() {
+    marcar();
+    criarBarra();
+    window.addEventListener("hashchange", rota);
+    rota();
+    carregarNoticias();
+    if (typeof window.renderStats === "function") {
+      var original = window.renderStats;
+      window.renderStats = function (stats) {
+        original(stats);
+        try { renderGerencial(stats); } catch (e) { /* o resumo é extra: nunca derruba o painel */ }
+      };
+    }
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("[data-tour-iniciar]");
+      if (t && window.NexoTour) { e.preventDefault(); window.NexoTour.iniciar(); }
+    });
+  }
+
+  window.NexoModulos = { mostrar: mostrar, grupos: GRUPOS, renderGerencial: renderGerencial, atual: function () { return atual; } };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();

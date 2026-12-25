@@ -118,6 +118,8 @@ class StatsOverviewTests(TestCase):
         self.assertEqual(points["2024"]["growth_percent_vs_previous_year"], "100.0")
         public = data["spending"]["public_spending_by_party_year"]
         self.assertEqual(public[0]["points"][0]["total"], "200.50")
+        overview = {row["name"]: row for row in data["sources_overview"]}
+        self.assertEqual(overview["Câmara dos Deputados — Cota Parlamentar"]["evidences"], 1)
         coverage = data["spending"]["public_spending_coverage"]
         self.assertEqual(coverage["deputies_with_data"], 1)
         self.assertEqual(coverage["deputies_total"], 513)

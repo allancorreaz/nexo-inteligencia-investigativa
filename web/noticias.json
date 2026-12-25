@@ -1,0 +1,94 @@
+{
+  "atualizado_em": "2026-12-25",
+  "criterio": "Só entram investigações já publicadas por órgãos oficiais (Polícia Federal, CGU, MPF). Cada item traz o link da fonte, um resumo curto escrito pelo NEXO, sem nomes de pessoas. Uma investigação ou denúncia não é condenação: vale a presunção de inocência.",
+  "itens": [
+    {
+      "id": "hamelin-2026-12-21",
+      "data": "2026-12-21",
+      "fonte": "Polícia Federal e CGU",
+      "tipo": "Operação",
+      "titulo": "Operação Hamelin: contratos de saúde infantil em Boa Vista (RR)",
+      "resumo": "A PF e a CGU investigam dois acordos do município com uma entidade do terceiro setor, que somam mais de R$ 20 milhões em recursos federais do SUS para cirurgias em crianças. Apuram se a seleção da entidade teve competição de verdade e se o dinheiro foi repassado a empresas privadas. Foram cumpridos seis mandados de busca, com bloqueio de bens.",
+      "local": "Boa Vista/RR",
+      "url": "https://www.gov.br/cgu/pt-br/assuntos/noticias/2026/12/cgu-e-pf-apuram-possiveis-irregularidades-na-aplicacao-de-recursos-federais-da-saude-infantil-em-boa-vista-rr",
+      "busca": [{ "rotulo": "Entidades com “BOA VISTA”", "dataset": "entities", "termo": "BOA VISTA" }]
+    },
+    {
+      "id": "oclusao-2026-12-15",
+      "data": "2026-12-15",
+      "fonte": "Polícia Federal e CGU",
+      "tipo": "Operação",
+      "titulo": "Operação Oclusão: contratos de acolhimento de pessoas com deficiência (RS)",
+      "resumo": "A PF, com apoio técnico da CGU, investiga suspeitas de direcionamento de licitações e desvio de recursos em contratos para atendimento de pessoas com deficiência. A Justiça determinou o bloqueio de até R$ 39 milhões em bens e valores e foram cumpridos 17 mandados de busca.",
+      "local": "Santa Maria/RS",
+      "url": "https://www.gov.br/pf/pt-br/assuntos/noticias/2026/12/pf-e-cgu-combatem-fraudes-em-contratos-de-atendimento-a-pessoas-com-deficiencia",
+      "busca": [{ "rotulo": "Entidades com “SANTA MARIA” (pode trazer outro município)", "dataset": "entities", "termo": "SANTA MARIA" }]
+    },
+    {
+      "id": "lago-turvo-2026-12-10",
+      "data": "2026-12-10",
+      "fonte": "Polícia Federal, MPF e CGU",
+      "tipo": "Operação",
+      "titulo": "Operação Lago Turvo: manutenção de rodovias federais em MG e no PA",
+      "resumo": "A operação apura fraudes em licitações e na execução de contratos de conservação de rodovias do DNIT. Auditorias da CGU apontaram sobrepreço superior a R$ 30 milhões em 8 contratos. Segundo o MPF, três empresas investigadas foram proibidas de participar de licitações e contratar com o órgão.",
+      "local": "Minas Gerais e Pará",
+      "url": "https://www.mpf.mp.br/o-mpf/unidades/pr-mg/noticias/operacao-lago-turvo-apura-fraudes-em-contratos-de-manutencao-de-rodovias-federais-em-minas-gerais-e-no-para",
+      "busca": [{ "rotulo": "Evidências com “DNIT”", "dataset": "evidence", "termo": "DNIT" }]
+    },
+    {
+      "id": "transvectio-2026-12-10",
+      "data": "2026-12-10",
+      "fonte": "Polícia Federal e CGU",
+      "tipo": "Operação",
+      "titulo": "Operação Transvectio: locação de veículos e transporte em dois municípios de PE",
+      "resumo": "A PF e a CGU aprofundam a investigação sobre um grupo suspeito de fraudar licitações e contratos de locação de veículos e transporte de pessoas em João Alfredo e Machados. Foram cumpridos seis mandados de busca em cidades de Pernambuco e da Paraíba.",
+      "local": "João Alfredo/PE e Machados/PE",
+      "url": "https://www.gov.br/pf/pt-br/assuntos/noticias/2026/12/pf-e-cgu-combatem-fraudes-em-licitacoes-e-contratos-de-servicos-em-pernambuco",
+      "busca": [{ "rotulo": "Evidências com “MACHADOS”", "dataset": "evidence", "termo": "MACHADOS" }]
+    },
+    {
+      "id": "ludus-2026-12-17",
+      "data": "2026-12-17",
+      "fonte": "Polícia Federal",
+      "tipo": "Operação",
+      "titulo": "Operação Ludus: obras de reforma de escolas em Itagimirim (BA)",
+      "resumo": "A PF apura suspeita de fraude em licitação, pagamento de vantagens indevidas e desvio de recursos federais da educação na reforma e ampliação de escolas municipais. Foram cumpridos dois mandados de busca, expedidos pelo Tribunal Regional Federal da 1ª Região.",
+      "local": "Itagimirim/BA",
+      "url": "https://www.gov.br/pf/pt-br/assuntos/noticias/2026/12/pf-deflagra-operacao-contra-fraude-em-obras-de-escolas-municipais-em-itagimirim-ba",
+      "busca": [{ "rotulo": "Evidências com “ITAGIMIRIM”", "dataset": "evidence", "termo": "ITAGIMIRIM" }]
+    },
+    {
+      "id": "fluxo-paralelo-2026-11-10",
+      "data": "2026-11-10",
+      "fonte": "Polícia Federal",
+      "tipo": "Operação",
+      "titulo": "Operação Fluxo Paralelo: emendas Pix na Bahia",
+      "resumo": "A PF investiga desvio de recursos públicos, lavagem de dinheiro e uso irregular de verbas federais ligadas a emendas Pix. Cinco mandados de busca, expedidos pelo STF, foram cumpridos em três municípios baianos.",
+      "local": "Porto Seguro, Eunápolis e Itamaraju (BA)",
+      "url": "https://www.gov.br/pf/pt-br/assuntos/noticias/2026/11/pf-deflagra-operacao-fluxo-paralelo-para-investigar-desvio-de-recursos-publicos-e-lavagem-de-dinheiro",
+      "busca": [{ "rotulo": "Entidades com “PORTO SEGURO”", "dataset": "entities", "termo": "PORTO SEGURO" }]
+    },
+    {
+      "id": "corrente-reversa-2026-11-03",
+      "data": "2026-11-03",
+      "fonte": "CGU e Polícia Federal",
+      "tipo": "Operação",
+      "titulo": "Operação Corrente Reversa: licitações em Aragarças (GO)",
+      "resumo": "A CGU e a PF investigam suspeita de simulação de competição, sobrepreço e uso de empresa de fachada em licitações e contratos do município. As empresas investigadas seriam formalmente distintas, mas ligadas entre si.",
+      "local": "Aragarças/GO",
+      "url": "https://www.gov.br/cgu/pt-br/assuntos/noticias/2026/10/cgu-e-pf-combatem-esquema-de-fraudes-em-licitacoes-em-goias",
+      "busca": [{ "rotulo": "Evidências com “ARAGARCAS”", "dataset": "evidence", "termo": "ARAGARCAS" }]
+    },
+    {
+      "id": "holding-denuncia-2026-11-03",
+      "data": "2026-11-03",
+      "fonte": "Ministério Público Federal",
+      "tipo": "Denúncia",
+      "titulo": "Operação Holding: MPF denuncia grupo por fraudes em licitações no Piauí",
+      "resumo": "O MPF apresentou à Justiça Federal denúncia contra nove investigados por fraudes em licitações e desvio de verbas do Fundeb e do SUS em municípios piauienses, com prejuízo estimado acima de R$ 4,9 milhões. A denúncia é a acusação do MPF: ainda será julgada pela Justiça.",
+      "local": "Piauí",
+      "url": "https://www.mpf.mp.br/o-mpf/unidades/pr-pi/noticias/mpf-denuncia-grupo-que-causou-prejuizo-de-quase-r-5-milhoes-por-fraudes-em-licitacoes-no-piaui",
+      "busca": [{ "rotulo": "Entidades com “PIAUI”", "dataset": "entities", "termo": "PIAUI" }]
+    }
+  ]
+}

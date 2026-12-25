@@ -19,7 +19,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Alert, Entity, Evidence, InvestigationCase, PublicRole
+from .models import Alert, Entity, Evidence, InvestigationCase, PublicRole, Source
 
 MAX_EVIDENCE_SCAN = 60000
 TOP_LIMIT = 12
@@ -382,6 +382,12 @@ def stats_overview(request):
         {"label": row["category"], "value": row["total"]}
         for row in PublicRole.objects.values("category").annotate(total=Count("id")).order_by("-total")[:TOP_LIMIT]
     ]
+    sources_overview = [
+        {"name": row["name"], "status": row["status"], "evidences": row["total"]}
+        for row in Source.objects.values("name", "status")
+        .annotate(total=Count("evidence"))
+        .order_by("-total", "name")
+    ]
     geo_party = _alerts_by_city_and_party()
     cases = _cases_by_party_and_city()
     propositions = _camara_propositions()
@@ -410,6 +416,7 @@ def stats_overview(request):
                 },
             },
             "cases": cases,
+            "sources_overview": sources_overview,
             "entities_by_type": entities_by_type,
             "public_roles_by_category": roles_by_category,
             "spending": _spending_series(),
