@@ -1,0 +1,8 @@
+name: Diagnóstico da cota parlamentar
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/diagnostico_cota.py 2026
