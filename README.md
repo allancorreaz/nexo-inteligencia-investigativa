@@ -145,3 +145,17 @@ A pasta `web/` contém a interface autenticada, com dashboard, investigações, 
 ## Publicação da interface
 
 A publicação automática no GitHub Pages é opt-in: configure o Pages do repositório para usar GitHub Actions e defina a variável de repositório `NEXO_ENABLE_GITHUB_PAGES=true`. O workflow permanece desativado por padrão para não publicar a interface sem uma decisão explícita de hospedagem/visibilidade. A API Django ainda precisa de hospedagem própria, HTTPS, banco persistente e configuração CORS compatível; GitHub Pages publica apenas os arquivos estáticos.
+
+## Autor
+
+<img src="web/assets/autor.jpg" width="96" align="left" alt="Foto de Allan De Melo Correa" style="border-radius:50%; margin-right:16px">
+
+**Allan De Melo Correa**: desenvolvedor backend, formado em Análise e Desenvolvimento de Sistemas.
+
+Concepção, arquitetura, desenvolvimento e implantação do NEXO.
+
+[Portfólio](https://contatoallancorrea.com.br) · [GitHub](https://github.com/allancorreaz)
+
+<br clear="left">
+
+© 2026 Allan De Melo Correa. Todos os direitos reservados.

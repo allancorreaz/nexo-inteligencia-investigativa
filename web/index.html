@@ -36,6 +36,7 @@
       <div class="nav-group"><span class="workspace-label">Visão</span>
       <a class="nav-link active" href="#visao-geral"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Visão gerencial</span></a>
       <a class="nav-link" href="#como-investigar"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Como investigar</span></a>
+      <a class="nav-link" href="#sobre"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Sobre e autor</span></a>
       <a class="nav-link" href="#noticias"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Notícias de investigação</span></a>
       <a class="nav-link" href="#modulos"><svg class="icon" aria-hidden="true"><use href="#i-landmark"/></svg><span>Módulos por Poder</span></a>
       <a class="nav-link" href="#graficos"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Gráficos</span></a></div>
@@ -235,6 +236,27 @@
       <p class="noticias-aviso"><strong>Investigação não é condenação.</strong> Estas notícias não apontam culpados nem provam relação com os dados do NEXO. A busca é um atalho de pesquisa: um resultado pode ou não ter ligação com o caso.</p>
       <p class="noticias-criterio" id="noticias-criterio"></p>
       <div id="noticias-lista" class="noticias-lista"><p class="empty-state">Carregando…</p></div>
+    </section>
+
+    <section class="panel sobre-panel" id="sobre">
+      <div class="panel-heading"><div><h2>Sobre o projeto</h2><p>O que é o NEXO, como funciona e quais são seus limites.</p></div><span class="subtle-tag">v0.3</span></div>
+      <p>O NEXO reúne dados públicos oficiais do Brasil (Câmara, Senado, TSE, Portal da Transparência, PNCP, IBGE, Tesouro e outros) em um só lugar e aponta padrões que merecem uma conferência humana. Cada registro mostra a fonte oficial, a data da coleta e um código SHA-256 que prova que o conteúdo não foi alterado.</p>
+      <div class="sobre-grid">
+        <article><h3>Como funciona</h3><ol><li>Todo dia, coletores automáticos leem as fontes oficiais.</li><li>Os dados viram um arquivo SQLite verificado por SHA-256.</li><li>A API baixa esse arquivo ao iniciar e o painel consulta.</li><li>Regras de análise geram alertas, sempre com evidência e limitação.</li></ol></article>
+        <article><h3>Princípios</h3><ul><li><strong>Sinal não é prova.</strong> Um alerta descreve um padrão nos dados, não uma irregularidade.</li><li>Presunção de inocência: o NEXO não aponta culpados.</li><li>Nada é estimado ou inventado; o que falta aparece como falta.</li><li>Notícias só de órgãos oficiais, com a fonte conferida pelo próprio sistema.</li></ul></article>
+        <article><h3>Tecnologias</h3><ul><li>Python, Django e Django REST Framework</li><li>SQLite gerado no GitHub Actions</li><li>JavaScript puro no painel</li><li>Render (API e site), custo zero</li></ul></article>
+        <article><h3>Limites conhecidos</h3><ul><li>Contratos do PNCP são uma amostra, não o total do país.</li><li>Algumas fontes ainda não trouxeram dados; o resumo gerencial mostra quais.</li><li>Os dados valem para o período coletado.</li></ul></article>
+      </div>
+      <div class="autor-card" id="autor">
+        <img src="./assets/autor.jpg" width="96" height="96" alt="Foto de Allan De Melo Correa" loading="lazy">
+        <div>
+          <h3>Autor</h3>
+          <p><strong>Allan De Melo Correa</strong>: desenvolvedor backend, formado em Análise e Desenvolvimento de Sistemas.</p>
+          <p>Concepção, arquitetura, desenvolvimento e implantação do NEXO.</p>
+          <p class="autor-links"><a href="https://contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Portfólio</a> · <a href="https://github.com/allancorreaz" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://github.com/allancorreaz/nexo-inteligencia-investigativa" target="_blank" rel="noopener noreferrer">Repositório</a></p>
+        </div>
+      </div>
+      <p class="sobre-copy">© 2026 Allan De Melo Correa. Todos os direitos reservados.</p>
     </section>
 
 </main>

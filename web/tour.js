@@ -12,6 +12,7 @@
     { grupo: "poder", alvo: "#base-dados", t: "Base de dados", d: "Pesquise pessoas, empresas, contratos e evidências. Cada registro tem fonte oficial, data de coleta e SHA-256." },
     { grupo: "casos", alvo: "#investigacoes", t: "Casos", d: "Reúna alertas e evidências em um caso para a revisão humana. Nada aqui declara culpa." },
     { grupo: "noticias", alvo: "#noticias", t: "Notícias de investigação", d: "Operações divulgadas por órgãos oficiais, com atalho para procurar os mesmos termos aqui. Pode ou não haver relação." },
+    { grupo: "sobre", alvo: "#autor", t: "Sobre e autor", d: "Aqui estão a explicação do projeto, seus limites e quem o desenvolveu." },
     { grupo: "gerencial", alvo: ".ajuda-btn", t: "Botão “?”", d: "Em qualquer título, card ou gráfico existe um “?” que explica o que é, como ler e o que cuidar." }
   ];
   var i = 0, ativo = false, sombra, caixa, ultimoFoco;

@@ -17,7 +17,8 @@
     dinheiro: { nome: "Dinheiro público", itens: ["#gastos", "#camara-explicada"] },
     evidencias: { nome: "Evidências e relações", itens: [".lower-grid"] },
     casos: { nome: "Casos e assistente", itens: ["#investigacoes", "#assistente"] },
-    noticias: { nome: "Notícias de investigação", itens: ["#noticias"] }
+    noticias: { nome: "Notícias de investigação", itens: ["#noticias"] },
+    sobre: { nome: "Sobre o projeto e autor", itens: ["#sobre"] }
   };
 
   var ANCORA = {
@@ -29,7 +30,8 @@
     "gastos": "dinheiro", "camara-explicada": "dinheiro",
     "relacionamentos": "evidencias", "evidencias": "evidencias",
     "investigacoes": "casos", "assistente": "casos",
-    "noticias": "noticias"
+    "noticias": "noticias",
+    "sobre": "sobre", "autor": "sobre"
   };
 
   var atual = "";
@@ -204,6 +206,12 @@
       card.appendChild(el("h3", "ajuda-ignorar", it.titulo));
       card.appendChild(el("p", "noticia-meta", it.fonte + " · " + it.local));
       card.appendChild(el("p", "noticia-resumo", it.resumo));
+      var v = ((dados.__validacao || {}).itens || {})[it.id];
+      var quando = (dados.__validacao || {}).validado_em;
+      var selo = v ? (v.ok ? el("p", "noticia-selo ok", "Fonte conferida pelo sistema em " + new Date(quando).toLocaleDateString("pt-BR"))
+                           : el("p", "noticia-selo falha", "Não foi possível conferir esta fonte agora: " + v.motivo + ". Leia a fonte oficial antes de confiar."))
+                   : el("p", "noticia-selo espera", "Aguardando a conferência automática da fonte.");
+      card.appendChild(selo);
       var acoes = el("div", "noticia-acoes");
       if (seguroUrl(it.url)) {
         var a = el("a", "noticia-fonte", "Ler na fonte oficial ↗");
@@ -222,9 +230,11 @@
   }
 
   function carregarNoticias() {
-    fetch("./noticias.json", { headers: { Accept: "application/json" } })
+    var validacao = { itens: {} };
+    fetch("./noticias-validacao.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : validacao; }).catch(function () { return validacao; })
+      .then(function (v) { validacao = v || validacao; return fetch("./noticias.json", { headers: { Accept: "application/json" } }); })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(renderNoticias)
+      .then(function (d) { d.__validacao = validacao; renderNoticias(d); })
       .catch(function () {
         var l = document.getElementById("noticias-lista");
         if (l) l.textContent = "Não foi possível carregar as notícias agora.";
