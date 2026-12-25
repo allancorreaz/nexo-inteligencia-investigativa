@@ -85,10 +85,11 @@ class CartaoCorporativoCollectorTests(TestCase):
         self.assertEqual(Evidence.objects.count(), 1)
         self.assertEqual(Entity.objects.filter(entity_type=Entity.Type.PERSON).count(), 1)
 
-    def test_empty_result_does_not_activate(self):
+    def test_empty_successful_result_activates_source(self):
         command = Command()
         command.get_json = lambda params, *a, **k: []
         with mock.patch.dict(os.environ, {"NEXO_CGU_API_KEY": "test-key"}):
             command.handle(**self.options())
         source = Source.objects.get(name="Portal da Transparência — Cartão corporativo (CPGF)")
-        self.assertEqual(source.status, Source.Status.PREPARATION)
+        # Regra do projeto: consulta vazia porém bem-sucedida ativa a fonte (igual aos demais coletores).
+        self.assertEqual(source.status, Source.Status.ACTIVE)
