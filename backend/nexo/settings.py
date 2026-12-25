@@ -63,19 +63,33 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "nexo.wsgi.application"
 DATABASE_URL = os.getenv("DATABASE_URL", "")
-if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
-    raise ImproperlyConfigured("DATABASE_URL PostgreSQL deve ser configurada em produção; SQLite não é persistente neste ambiente.")
-if DATABASE_URL.startswith(("postgres://", "postgresql://")):
-    parsed = urllib.parse.urlparse(DATABASE_URL)
+# Modo do banco: "sqlite" (snapshot gerado pelo GitHub Actions e baixado na
+# inicialização; sem banco hospedado, custo zero) ou PostgreSQL via DATABASE_URL.
+NEXO_DB_MODE = os.getenv("NEXO_DB_MODE", "").strip().lower()
+if NEXO_DB_MODE not in {"", "sqlite", "postgres"}:
+    raise ImproperlyConfigured("NEXO_DB_MODE deve ser 'sqlite' ou 'postgres'.")
+NEXO_SQLITE_PATH = Path(os.getenv("NEXO_SQLITE_PATH", str(BASE_DIR / "db.sqlite3"))).expanduser()
+if NEXO_DB_MODE == "sqlite":
+    # Em produção o arquivo vive em disco efêmero e é recriado a cada início a
+    # partir do snapshot: dados públicos são reconstruíveis, gravações locais não persistem.
     DATABASES = {"default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": parsed.path.lstrip("/"), "USER": parsed.username or "",
-        "PASSWORD": parsed.password or "", "HOST": parsed.hostname or "",
-        "PORT": parsed.port or 5432,
-        "OPTIONS": {"sslmode": os.getenv("DB_SSLMODE", "prefer")},
+        "ENGINE": "django.db.backends.sqlite3", "NAME": NEXO_SQLITE_PATH,
+        "OPTIONS": {"timeout": 30, "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;"},
     }}
 else:
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+    if not DEBUG and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+        raise ImproperlyConfigured("DATABASE_URL PostgreSQL deve ser configurada em produção (ou use NEXO_DB_MODE=sqlite com snapshot).")
+    if DATABASE_URL.startswith(("postgres://", "postgresql://")):
+        parsed = urllib.parse.urlparse(DATABASE_URL)
+        DATABASES = {"default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": parsed.path.lstrip("/"), "USER": parsed.username or "",
+            "PASSWORD": parsed.password or "", "HOST": parsed.hostname or "",
+            "PORT": parsed.port or 5432,
+            "OPTIONS": {"sslmode": os.getenv("DB_SSLMODE", "prefer")},
+        }}
+    else:
+        DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

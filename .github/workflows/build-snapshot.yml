@@ -1,0 +1,132 @@
+# Gera o snapshot SQLite público do NEXO (custo zero, sem banco hospedado).
+# Fluxo: restaura o snapshot anterior -> coleta fontes oficiais (incremental,
+# dedupe por fonte+hash) -> análises -> valida -> publica no release "snapshot-latest".
+# O servidor (Render) baixa esse arquivo ao iniciar: `python manage.py baixar_snapshot`.
+name: NEXO build SQLite snapshot
+
+on:
+  workflow_dispatch:
+    inputs:
+      pncp_dias:
+        description: "Janela de dias do PNCP (backfill inicial: use 30 ou mais)"
+        default: "7"
+      pncp_paginas:
+        description: "Máximo de páginas do PNCP"
+        default: "5"
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: ["main", "feat/sqlite-snapshot"]
+    paths:
+      - ".github/workflows/build-snapshot.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ops:build-snapshot')) || (github.event_name == 'schedule' && vars.NEXO_SNAPSHOT_ENABLED == 'true')
+    concurrency:
+      group: nexo-snapshot
+      cancel-in-progress: false
+    timeout-minutes: 150
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NEXO_DB_MODE: sqlite
+      NEXO_SQLITE_PATH: ${{ github.workspace }}/snapshot/nexo.sqlite3
+      PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
+      NEXO_DEBUG: "0"
+      NEXO_SECRET_KEY: "github-actions-ephemeral-snapshot-key-not-for-production"
+      NEXO_ALLOWED_HOSTS: "localhost"
+      NEXO_DB_BUDGET_MB: "1500"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Restore previous snapshot (incremental)
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p snapshot
+          if gh release download snapshot-latest -p 'nexo-snapshot.sqlite3.gz' -p 'nexo-snapshot.sqlite3.sha256' -D snapshot; then
+            gunzip -f snapshot/nexo-snapshot.sqlite3.gz
+            (cd snapshot && echo "$(cut -d' ' -f1 nexo-snapshot.sqlite3.sha256)  nexo-snapshot.sqlite3" | sha256sum -c -)
+            mv snapshot/nexo-snapshot.sqlite3 snapshot/nexo.sqlite3
+            echo "Snapshot anterior restaurado."
+          else
+            echo "::notice::Sem snapshot anterior; primeira execução começa do zero."
+          fi
+      - name: Apply migrations and register source catalog
+        run: |
+          python manage.py migrate --noinput
+          python manage.py registrar_fontes_publicas
+      - name: Collect real IBGE territorial data
+        continue-on-error: true
+        run: python manage.py coletar_ibge
+      - name: Collect real PNCP contracts
+        id: pncp
+        continue-on-error: true
+        run: |
+          START_DATE="$(date -u -d "${{ inputs.pncp_dias || '7' }} days ago" +%Y%m%d)"
+          END_DATE="$(date -u +%Y%m%d)"
+          python manage.py coletar_pncp --data-inicial "$START_DATE" --data-final "$END_DATE" --pagina-inicial 1 --max-paginas "${{ inputs.pncp_paginas || '5' }}" --tamanho-pagina 100
+      - name: Collect CGU registers (PEP, CEIS, CNEP, CEAF) when key is configured
+        continue-on-error: true
+        run: |
+          if [ -n "$PORTAL_TRANSPARENCIA_API_KEY" ]; then
+            python manage.py coletar_peps_cgu --descricao-funcao "Presidente" --max-paginas 2
+            python manage.py coletar_sancoes_cgu --tipo todos --data-inicial "$(date -u -d '365 days ago' +%d/%m/%Y)" --data-final "$(date -u +%d/%m/%Y)" --max-paginas 5
+          else
+            echo "::notice::CGU não coletada: configure o secret PORTAL_TRANSPARENCIA_API_KEY."
+          fi
+      - name: Collect Senado, SICONFI, Executivo, STF, TSE parties
+        continue-on-error: true
+        run: |
+          python manage.py coletar_senado || true
+          python manage.py coletar_siconfi --uf RJ || true
+          python manage.py coletar_executivo_federal || true
+          python manage.py coletar_stf || true
+          python manage.py coletar_partidos_tse || true
+      - name: Collect TSE candidacies
+        continue-on-error: true
+        run: python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 5000
+      - name: Collect Camara deputies, quota and propositions (RJ)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python manage.py coletar_camara_deputados --ano 2026 --uf RJ --max-deputados 46 --max-paginas-despesas 2 --include-proposicoes
+      - name: Collect TCE-RJ state datasets
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          python manage.py coletar_tcerj --endpoint contratos_estado --inicio 0 --limite-pagina 500 --max-paginas 5 --pausa 0.3
+          python manage.py coletar_tcerj --endpoint compras_diretas_estado --inicio 0 --limite-pagina 500 --max-paginas 5 --pausa 0.3
+      - name: Collect public works (PNCP obras)
+        continue-on-error: true
+        run: python manage.py coletar_obras_pncp --dias 7 --max-paginas 10 --tamanho-pagina 100
+      - name: Analyses (alerts and relationships)
+        continue-on-error: true
+        run: |
+          python manage.py analisar_concentracao_pncp --minimo-contratos 3 --limite-registros 20000 || true
+          python manage.py analisar_rede_fornecedores_pncp --minimo-orgaos 2 --limite-registros 50000 || true
+          python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000 || true
+          python manage.py analisar_sancionados_tcerj || true
+          python manage.py analisar_obras || true
+      - name: Validate and prepare snapshot (fails when empty or corrupt)
+        run: python manage.py preparar_snapshot --minimo-evidencias 1000 | tee "$GITHUB_WORKSPACE/snapshot/resumo.json"
+      - name: Package and publish to release snapshot-latest
+        working-directory: ${{ github.workspace }}/snapshot
+        run: |
+          sha256sum nexo.sqlite3 | sed 's/nexo.sqlite3/nexo-snapshot.sqlite3/' > nexo-snapshot.sqlite3.sha256
+          gzip -9 -c nexo.sqlite3 > nexo-snapshot.sqlite3.gz
+          ls -l nexo.sqlite3 nexo-snapshot.sqlite3.gz
+          gh release view snapshot-latest >/dev/null 2>&1 || gh release create snapshot-latest --prerelease --title "NEXO snapshot (dados públicos)" --notes "Snapshot SQLite gerado automaticamente. Contém apenas dados públicos coletados de fontes oficiais; sem usuários ou sessões."
+          gh release upload snapshot-latest nexo-snapshot.sqlite3.gz nexo-snapshot.sqlite3.sha256 --clobber
+          { echo "### Snapshot publicado"; echo '```json'; cat resumo.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
