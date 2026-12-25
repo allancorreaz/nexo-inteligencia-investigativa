@@ -98,6 +98,10 @@ jobs:
       - name: Collect TSE candidacies
         continue-on-error: true
         run: python manage.py coletar_candidaturas_tse --ano 2026 --limite-registros 5000
+      - name: Collect Camara quota totals per deputy (all 513)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python manage.py coletar_cota_agregada --ano 2026
       - name: Collect Camara deputies, quota and propositions (RJ)
         continue-on-error: true
         timeout-minutes: 25
