@@ -143,6 +143,14 @@ function setSignedOut(message = "Entre para carregar os dados reais.") {
   });
 }
 
+let alertLimit = window.matchMedia("(max-width: 560px)").matches ? 6 : 12;
+let alertLimitFilter = null;
+const ALERT_PAGE = window.matchMedia("(max-width: 560px)").matches ? 6 : 12;
+
+function moreButton(id, remaining) {
+  return `<button type="button" class="secondary-button" id="${id}" style="grid-column:1/-1;width:100%;margin-top:12px;height:44px">Ver mais (${number(remaining)} restantes)</button>`;
+}
+
 function renderAlerts(alerts) {
   currentAlerts = Array.isArray(alerts) ? alerts : [];
   const counts = { high: 0, medium: 0, low: 0 };
@@ -150,7 +158,9 @@ function renderAlerts(alerts) {
   document.querySelector("#filter-all").textContent = number(currentAlerts.length);
   Object.keys(counts).forEach((key) => { document.querySelector(`#filter-${key}`).textContent = number(counts[key]); });
   const visible = currentAlerts.filter((alert) => activeFilter === "todos" || alert.severity === activeFilter);
-  document.querySelector("#alert-list").innerHTML = visible.map((alert) => {
+  if (alertLimitFilter !== activeFilter) { alertLimit = ALERT_PAGE; alertLimitFilter = activeFilter; }
+  const shown = visible.slice(0, alertLimit);
+  document.querySelector("#alert-list").innerHTML = shown.map((alert) => {
     const severity = ["high", "medium", "low"].includes(alert.severity) ? alert.severity : "low";
     return `<article class="alert-row" data-priority="${severity}">
       <div class="severity ${severity}"></div>
@@ -161,7 +171,9 @@ function renderAlerts(alerts) {
       <span class="priority ${severity}-text">${severityLabel[alert.severity] || "Informativa"}</span>
       <button class="open-alert" data-alert-id="${escapeHtml(alert.id)}" aria-label="Ver detalhes do alerta">↗</button>
     </article>`;
-  }).join("");
+  }).join("") + (visible.length > shown.length ? moreButton("alerts-more", visible.length - shown.length) : "");
+  const alertsMore = document.querySelector("#alerts-more");
+  if (alertsMore) alertsMore.addEventListener("click", () => { alertLimit += ALERT_PAGE; renderAlerts(currentAlerts); });
   document.querySelector("#empty-state").hidden = visible.length > 0;
   document.querySelector("#empty-state").textContent = currentAlerts.length ? "Nenhum alerta nesta prioridade." : "Nenhum alerta registrado.";
 }
@@ -440,6 +452,8 @@ function renderSpending(selector, series, emptyMessage) {
     </div>`).join("");
 }
 
+let camaraLimit = 4;
+
 function renderCamara(items, note) {
   const el = document.querySelector("#camara-list");
   if (!el) return;
@@ -449,7 +463,8 @@ function renderCamara(items, note) {
     el.innerHTML = '<div class="empty-state">Nenhuma proposição coletada ainda. Rode o coletor da Câmara com --include-proposicoes (ou coletar_camara_bulk) para este painel mostrar o que está tramitando.</div>';
     return;
   }
-  el.innerHTML = rows.map((item) => {
+  const shownRows = rows.slice(0, camaraLimit);
+  el.innerHTML = shownRows.map((item) => {
     const explanation = item.plain_explanation || {};
     const link = item.source_url ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noreferrer">Ver na fonte oficial ↗</a>` : "";
     return `<article class="camara-card">
@@ -461,7 +476,9 @@ function renderCamara(items, note) {
       <p><strong>Próximo passo:</strong> ${escapeHtml(explanation.next_step || "")}</p>
       ${link}
     </article>`;
-  }).join("");
+  }).join("") + (rows.length > shownRows.length ? moreButton("camara-more", rows.length - shownRows.length) : "");
+  const camaraMore = document.querySelector("#camara-more");
+  if (camaraMore) camaraMore.addEventListener("click", () => { camaraLimit += 4; renderCamara(rows, note); });
 }
 
 function renderStats(stats) {
