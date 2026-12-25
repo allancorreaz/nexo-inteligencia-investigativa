@@ -184,6 +184,21 @@ class Command(BaseCommand):
                 normalized[canonical] = (value or "").strip()
         return {field: normalized.get(field, "") for field in PUBLIC_FIELDS}
 
+    @staticmethod
+    def _valid_name(value):
+        """O TSE usa marcadores como '#NULO' e '#NE' para dado ausente/ocultado."""
+        text = (value or "").strip()
+        if not text or text.startswith("#") or text.upper() in {"NULO", "NÃO INFORMADO", "NAO INFORMADO"}:
+            return ""
+        return text
+
+    def _candidate_name(self, record, candidate_id):
+        return (
+            self._valid_name(record.get("NM_SOCIAL_CANDIDATO"))
+            or self._valid_name(record.get("NM_CANDIDATO"))
+            or candidate_id
+        )
+
     def save_candidate(self, source, run, year, file_name, row_number, record):
         normalized_year = record.get("ANO_ELEICAO") or str(year)
         candidate_id = record["SQ_CANDIDATO"]
@@ -238,12 +253,14 @@ class Command(BaseCommand):
                 )
             if matches:
                 person = matches[0].entity
+                correct_name = self._candidate_name(record, candidate_id)
+                if person.name.startswith("#") and correct_name != person.name:
+                    person.name = correct_name
+                    person.save(update_fields=["name", "updated_at"])
             else:
                 person = Entity.objects.create(
                     entity_type=Entity.Type.PERSON,
-                    name=record.get("NM_SOCIAL_CANDIDATO")
-                    or record.get("NM_CANDIDATO")
-                    or candidate_id,
+                    name=self._candidate_name(record, candidate_id),
                     description="Candidatura registrada na base oficial do TSE; não comprova exercício de mandato.",
                 )
                 EntityIdentifier.objects.create(
