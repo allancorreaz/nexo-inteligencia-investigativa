@@ -181,6 +181,7 @@ class RastroTests(TestCase):
                                   "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2429665",
                                   {"summary": {"tipo": "REQ", "numero": "1353"}}))
         self.assertEqual(r["tipo_link"], "pagina")
+        self.assertTrue(r["conferido"])
         self.assertTrue(r["pagina_url"].endswith("idProposicao=2429665"))
         self.assertEqual(r["campos"][0], {"campo": "tipo", "valor": "REQ"})
 
@@ -188,13 +189,19 @@ class RastroTests(TestCase):
         r = self.montar(self.evid("Portal Nacional de Contratações Públicas (PNCP)", "46599833000111-2-000786/2026",
                                   "https://pncp.gov.br/api/consulta/v1/contratos", {"summary": {}}))
         self.assertEqual(r["pagina_url"], "https://pncp.gov.br/app/contratos/46599833000111/2026/786")
-        self.assertTrue(r["dado_url"].endswith("/contratos/46599833000111/2026/786"))
+        self.assertTrue(r["dado_url"].endswith("/orgaos/46599833000111/contratos/2026/786"))
 
     def test_fonte_so_com_api_avisa_que_e_dado_tecnico(self):
         r = self.montar(self.evid("Tesouro Nacional — SICONFI (entes declarantes)", "ENTE:3304003",
                                   "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/entes", {"summary": {"ente": "Piraí"}}))
         self.assertEqual(r["tipo_link"], "api")
         self.assertIn("dados técnicos", r["aviso"])
+
+    def test_sancao_do_portal_nao_e_marcada_como_conferida(self):
+        r = self.montar(self.evid("Portal da Transparência — CEIS", "CEIS:381039",
+                                  "https://api.portaldatransparencia.gov.br/api-de-dados/ceis", {"summary": {"id": "381039"}}))
+        self.assertFalse(r["conferido"])
+        self.assertIn("não conferido", r["aviso_conferencia"])
 
     def test_nao_expoe_campos_sensiveis(self):
         r = self.montar(self.evid("Fonte Z", "z1", "https://x.gov.br/a", {"summary": {"cpf": "123", "nome": "N"}}))

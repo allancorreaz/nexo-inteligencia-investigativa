@@ -11,6 +11,9 @@ continua sendo o endereço técnico e o tipo avisa isso.
 """
 import re
 
+CONFERIDAS_EM = "26/12/2026"
+# Fontes cujos links foram abertos de verdade pelo conferidor (GitHub Actions) e responderam 200.
+CONFERIDAS = ("Cota Parlamentar", "Parlamentares e mandatos", "Proposições", "Senadores", "PNCP", "Candidaturas", "IBGE", "SICONFI", "Planalto")
 MAX_CAMPOS = 10
 MAX_VALOR = 140
 _OCULTAR = {"cpf", "email", "telefone", "endereco", "senha"}
@@ -114,6 +117,7 @@ def montar_rastro(evidence):
     nome = evidence.source.name
     pagina, dado, tipo = _links(nome, evidence, metadata)
     principal = pagina or dado
+    conferido = bool(principal) and any(parte in nome for parte in CONFERIDAS)
     contexto = metadata.get("source_context") or {}
     return {
         "evidencia_id": str(evidence.id),
@@ -129,6 +133,12 @@ def montar_rastro(evidence):
         "coletado_em": evidence.collected_at.isoformat() if evidence.collected_at else None,
         "sha256": evidence.sha256,
         "id_na_fonte": evidence.external_id,
+        "conferido": conferido,
+        "conferido_em": CONFERIDAS_EM if conferido else None,
+        "aviso_conferencia": (
+            f"Padrão de link aberto e conferido automaticamente em {CONFERIDAS_EM}." if conferido else
+            "Link não conferido automaticamente (o site do órgão bloqueia robôs ou exige chave). Confirme se abre."
+        ),
         "aviso": (
             "Link para uma página de leitura do órgão." if tipo == "pagina" and principal else
             "Este link abre dados técnicos (API/arquivo); os campos acima mostram o que está registrado."
