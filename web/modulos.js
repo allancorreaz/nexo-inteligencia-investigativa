@@ -135,6 +135,26 @@
   }
   function n(v) { return new Intl.NumberFormat("pt-BR").format(Number(v || 0)); }
 
+  function pacoteVerificacao(stats) {
+    var fontes = (stats.sources_overview || []).filter(function (f) { return f.evidences > 0; });
+    var linhas = [
+      "TAREFA: você é um verificador independente. Abaixo estão fontes oficiais usadas pelo sistema NEXO (dados públicos brasileiros), com um registro de exemplo cada.",
+      "Para cada fonte: (1) abra o link e confirme que existe e é do órgão citado; (2) confirme que o registro de exemplo existe; (3) diga se a contagem faz sentido; (4) aponte qualquer problema.",
+      "REGRAS: não afirme culpa de ninguém. Alerta é sinal para revisão, não prova. Se não conseguir abrir um link, diga que não conseguiu verificar, sem supor o resultado.",
+      "Gerado em: " + (stats.generated_at || ""), ""
+    ];
+    fontes.forEach(function (f, i) {
+      linhas.push((i + 1) + ". " + f.name + " — " + (f.publisher || "órgão não informado"));
+      linhas.push("   Registros no NEXO: " + f.evidences);
+      if (fonteUrl(f.base_url)) linhas.push("   Site oficial: " + f.base_url);
+      if (f.example && fonteUrl(f.example.url)) {
+        linhas.push("   Exemplo: " + f.example.url);
+        linhas.push("   Coletado em: " + f.example.collected_at + " | SHA-256 do registro: " + f.example.sha256);
+      }
+    });
+    return linhas.join("\n");
+  }
+
   function renderGerencial(stats) {
     var raiz = document.getElementById("ger-resumo");
     var conf = document.getElementById("ger-confianca");
@@ -171,13 +191,38 @@
       card.appendChild(el("strong", "", f.name.replace(/^[^—]+— /, "")));
       card.appendChild(el("small", "", n(f.evidences) + " registros"));
       card.appendChild(el("p", "", nv.nota));
+      var rastro = el("p", "ger-rastro");
+      [["Site oficial", f.base_url], ["Exemplo de registro", f.example && f.example.url]].forEach(function (par) {
+        var href = fonteUrl(par[1]);
+        if (!href) return;
+        var a = el("a", "", par[0] + " ↗"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+        rastro.appendChild(a);
+      });
+      if (f.example && f.example.sha256) rastro.appendChild(el("code", "ger-hash", "SHA-256 " + f.example.sha256.slice(0, 12) + "…"));
+      card.appendChild(rastro);
       conf.appendChild(card);
     });
+    var barra = document.getElementById("ger-verificar");
+    if (barra) {
+      barra.textContent = "";
+      var b = el("button", "secondary-button", "Copiar pacote de verificação para outra IA");
+      b.type = "button";
+      var msg = el("span", "ger-verificar-msg", "");
+      b.addEventListener("click", function () {
+        var texto = pacoteVerificacao(stats);
+        var fim = function (ok) { msg.textContent = ok ? "Copiado. Cole em outra IA." : "Não consegui copiar; selecione o texto abaixo."; if (!ok) { var t = el("textarea", "ger-pacote"); t.value = texto; t.readOnly = true; t.rows = 10; barra.appendChild(t); t.select(); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(function () { fim(true); }, function () { fim(false); }); else fim(false);
+      });
+      barra.appendChild(b); barra.appendChild(msg);
+    }
     var dt = document.getElementById("ger-data");
     if (dt) dt.textContent = stats.generated_at ? "Atualizado " + new Date(stats.generated_at).toLocaleString("pt-BR") : "Atualizado agora";
   }
 
   /* ---------- 3. notícias de investigação ---------- */
+  function fonteUrl(u) {
+    try { var x = new URL(u); return x.protocol === "https:" && /\.(gov|leg|jus|mp)\.br$/i.test(x.hostname) || (x.protocol === "http:" && /(^|\.)camara\.leg\.br$/i.test(x.hostname)) ? x.href : ""; } catch (e) { return ""; }
+  }
   function seguroUrl(u) { return typeof u === "string" && /^https:\/\/(www\.)?(gov\.br|[a-z0-9.-]+\.gov\.br|[a-z0-9.-]+\.mp\.br)\//i.test(u); }
 
   function abrirBusca(dataset, termo) {
