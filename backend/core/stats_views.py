@@ -285,8 +285,9 @@ def _spending_series():
         "public_spending_by_party_year": series(public),
         "public_spending_coverage": {
             "deputies_with_data": len(cota_deputies),
-            "deputies_total": CAMARA_SEATS,
-            "percent": round(len(cota_deputies) / CAMARA_SEATS * 100, 1),
+            # O arquivo oficial inclui suplentes que assumiram no ano; o total nunca fica abaixo das cadeiras.
+            "deputies_total": max(CAMARA_SEATS, len(cota_deputies)),
+            "percent": min(100.0, round(len(cota_deputies) / CAMARA_SEATS * 100, 1)),
             "ufs": sorted(cota_ufs),
         },
         "records_scanned": scanned + public_scanned,
