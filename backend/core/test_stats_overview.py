@@ -147,3 +147,18 @@ class MediaPorDeputadoTests(TestCase):
         ponto = data["spending"]["public_spending_by_party_year"][0]["points"][0]
         self.assertEqual(ponto["deputies"], 2)
         self.assertEqual(ponto["average_per_deputy"], "200000.00")
+
+
+class RastreioDeFontesTests(TestCase):
+    def test_visao_de_fontes_traz_site_oficial_e_exemplo_com_hash(self):
+        user = get_user_model().objects.create_user(username="cai", password="senha-forte-123")
+        client = APIClient()
+        client.force_authenticate(user)
+        source = Source.objects.create(name="Fonte X", publisher="Órgão X", base_url="https://dados.exemplo.gov.br/")
+        ev = make_evidence(source, {"a": 1}, "id-1")
+        ev.source_url = "https://dados.exemplo.gov.br/registro/1"
+        ev.save()
+        fonte = next(f for f in client.get(reverse("stats-overview")).json()["sources_overview"] if f["name"] == "Fonte X")
+        self.assertEqual(fonte["base_url"], "https://dados.exemplo.gov.br/")
+        self.assertEqual(fonte["example"]["url"], "https://dados.exemplo.gov.br/registro/1")
+        self.assertEqual(fonte["example"]["sha256"], ev.sha256)

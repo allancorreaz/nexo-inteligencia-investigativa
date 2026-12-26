@@ -342,3 +342,10 @@ a{color:var(--text)}
 .noticia-selo{margin:0;font-size:12px;padding:6px 10px;border-radius:var(--radius);border:1px solid var(--line)}
 .noticia-selo.ok{color:#86d79a;border-color:#2f5d3b}.noticia-selo.falha{color:#f09a9a;border-color:#6b2b2b}.noticia-selo.espera{color:var(--muted)}
 .spending-avg { display:block; color: var(--muted); font-size: .8rem; }
+
+.ger-rastro { display:flex; flex-wrap:wrap; gap:.5rem .9rem; align-items:center; margin:.4rem 0 0; font-size:.8rem; }
+.ger-rastro a { color: var(--accent); text-decoration: underline; }
+.ger-hash { color: var(--muted); font-family: "JetBrains Mono", monospace; font-size:.72rem; }
+.ger-verificar { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:1rem 0; }
+.ger-verificar-msg { color: var(--muted); font-size:.85rem; }
+.ger-pacote { width:100%; background: var(--surface); color: var(--ink); border:1px solid var(--line); border-radius:8px; font: .75rem "JetBrains Mono", monospace; padding:.6rem; }

@@ -410,12 +410,27 @@ def stats_overview(request):
         {"label": row["category"], "value": row["total"]}
         for row in PublicRole.objects.values("category").annotate(total=Count("id")).order_by("-total")[:TOP_LIMIT]
     ]
-    sources_overview = [
-        {"name": row["name"], "status": row["status"], "evidences": row["total"]}
-        for row in Source.objects.values("name", "status")
+    sources_overview = []
+    for row in (
+        Source.objects.values("id", "name", "status", "publisher", "base_url")
         .annotate(total=Count("evidence"))
         .order_by("-total", "name")
-    ]
+    ):
+        exemplo = (
+            Evidence.objects.filter(source_id=row["id"])
+            .exclude(source_url="")
+            .order_by("-collected_at")
+            .values("source_url", "sha256", "collected_at", "external_id")
+            .first()
+        )
+        sources_overview.append({
+            "name": row["name"], "status": row["status"], "evidences": row["total"],
+            "publisher": row["publisher"], "base_url": row["base_url"],
+            "example": {
+                "url": exemplo["source_url"], "sha256": exemplo["sha256"],
+                "collected_at": exemplo["collected_at"].isoformat(), "external_id": exemplo["external_id"],
+            } if exemplo else None,
+        })
     geo_party = _alerts_by_city_and_party()
     cases = _cases_by_party_and_city()
     propositions = _camara_propositions()
