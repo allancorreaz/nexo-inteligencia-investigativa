@@ -47,6 +47,34 @@ function storeToken(value) {
     else sessionStorage.removeItem(TOKEN_KEY);
   } catch { /* A sessão atual continua funcionando em memória. */ }
 }
+function linkOficial(url) {
+  try {
+    const u = new URL(url);
+    const ok = /\.(gov|leg|jus|mp)\.br$/i.test(u.hostname) && u.protocol === "https:" || /\.leg\.br$/i.test(u.hostname) && u.protocol === "http:";
+    return ok ? u.href : "";
+  } catch { return ""; }
+}
+
+function rastroHtml(dados) {
+  const itens = (dados.registros || []).map((r) => {
+    const href = linkOficial(r.link_principal);
+    const rotulo = r.tipo_link === "pagina" ? "Abrir na fonte oficial ↗" : "Abrir dado técnico na fonte ↗";
+    const link = href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${rotulo}</a>` : `<em>Sem endereço individual na fonte.</em>`;
+    const tec = r.dado_url && r.dado_url !== r.link_principal && linkOficial(r.dado_url)
+      ? ` · <a href="${escapeHtml(linkOficial(r.dado_url))}" target="_blank" rel="noopener noreferrer">dado técnico ↗</a>` : "";
+    const campos = (r.campos || []).map((c) => `<li><span>${escapeHtml(c.campo)}</span> ${escapeHtml(c.valor)}</li>`).join("");
+    const arquivo = r.arquivo ? `<p class="rastro-arquivo">Arquivo: ${escapeHtml(r.arquivo)}${r.linha_no_arquivo ? `, linha ${escapeHtml(r.linha_no_arquivo)}` : ""}</p>` : "";
+    return `<li class="rastro-item"><strong>${escapeHtml(r.fonte)}</strong>
+      <p class="rastro-links">${link}${tec}</p>
+      <p class="rastro-aviso">${escapeHtml(r.aviso)}</p>${arquivo}
+      <details><summary>O que está registrado ali</summary><ul class="rastro-campos">${campos || "<li>Sem campos públicos guardados.</li>"}</ul></details>
+      <p class="rastro-hash">Coletado em ${escapeHtml(new Date(r.coletado_em).toLocaleString("pt-BR"))} · SHA-256 ${escapeHtml((r.sha256 || "").slice(0, 16))}…</p></li>`;
+  }).join("");
+  return `<h3>De onde vem este alerta</h3>
+    <p class="panel-footnote">${escapeHtml(dados.aviso || "")} Mostrando ${number(dados.exibidas)} de ${number(dados.total_evidencias)} registros.</p>
+    <ol class="rastro-lista">${itens || "<li>Nenhum registro vinculado.</li>"}</ol>`;
+}
+
 async function api(path, options = {}) {
   const headers = { Accept: "application/json", ...(options.headers || {}) };
   if (options.body && typeof options.body !== "string") {
@@ -651,8 +679,16 @@ document.querySelector("#alert-list").addEventListener("click", (event) => {
     <p><strong>Limitações:</strong> ${escapeHtml(alert.limitations)}</p>
     <p><strong>Regra:</strong> ${escapeHtml(alert.rule_key || "Não informada")}</p>
     <p><strong>Evidências vinculadas:</strong> ${number((alert.evidence || []).length)}</p>
-    <p class="panel-footnote">Alerta é uma hipótese analítica para revisão humana; não constitui conclusão de irregularidade.</p>`;
+    <p class="panel-footnote">Alerta é uma hipótese analítica para revisão humana; não constitui conclusão de irregularidade.</p>
+    <div id="alert-rastro" class="alert-rastro"><p class="panel-footnote">Carregando a origem dos dados…</p></div>`;
   alertDialog.showModal();
+  api(`/alerts/${encodeURIComponent(alert.id)}/rastro/`).then((dados) => {
+    const alvo = document.querySelector("#alert-rastro");
+    if (alvo && alertDialog.dataset.alertId === alert.id) alvo.innerHTML = rastroHtml(dados);
+  }).catch(() => {
+    const alvo = document.querySelector("#alert-rastro");
+    if (alvo) alvo.innerHTML = '<p class="panel-footnote">Não foi possível carregar a origem dos dados agora.</p>';
+  });
 });
 
 document.querySelector("#evidence-info").addEventListener("click", () => {

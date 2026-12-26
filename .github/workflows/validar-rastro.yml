@@ -1,0 +1,25 @@
+name: Validar links de rastro
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    env:
+      NEXO_DB_MODE: sqlite
+      NEXO_SQLITE_PATH: /tmp/nexo.sqlite3
+      NEXO_SECRET_KEY: validacao-efemera
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt
+      - name: Baixar e verificar o snapshot publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download snapshot-latest -p 'nexo-snapshot.sqlite3.gz' -p 'nexo-snapshot.sqlite3.sha256' -D /tmp/snap
+          gunzip -c /tmp/snap/nexo-snapshot.sqlite3.gz > /tmp/nexo.sqlite3
+          echo "$(cut -d' ' -f1 /tmp/snap/nexo-snapshot.sqlite3.sha256)  /tmp/nexo.sqlite3" | sha256sum -c -
+      - run: python scripts/validar_rastro.py

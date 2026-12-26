@@ -221,7 +221,7 @@
 
   /* ---------- 3. notícias de investigação ---------- */
   function fonteUrl(u) {
-    try { var x = new URL(u); return x.protocol === "https:" && /\.(gov|leg|jus|mp)\.br$/i.test(x.hostname) || (x.protocol === "http:" && /(^|\.)camara\.leg\.br$/i.test(x.hostname)) ? x.href : ""; } catch (e) { return ""; }
+    try { var x = new URL(u); return x.protocol === "https:" && /\.(gov|leg|jus|mp)\.br$/i.test(x.hostname) || (x.protocol === "http:" && /\.leg\.br$/i.test(x.hostname)) ? x.href : ""; } catch (e) { return ""; }
   }
   function seguroUrl(u) { return typeof u === "string" && /^https:\/\/(www\.)?(gov\.br|[a-z0-9.-]+\.gov\.br|[a-z0-9.-]+\.mp\.br)\//i.test(u); }
 

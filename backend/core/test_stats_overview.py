@@ -162,3 +162,40 @@ class RastreioDeFontesTests(TestCase):
         self.assertEqual(fonte["base_url"], "https://dados.exemplo.gov.br/")
         self.assertEqual(fonte["example"]["url"], "https://dados.exemplo.gov.br/registro/1")
         self.assertEqual(fonte["example"]["sha256"], ev.sha256)
+
+
+class RastroTests(TestCase):
+    def setUp(self):
+        from .rastro import montar_rastro
+        self.montar = montar_rastro
+
+    def evid(self, fonte, ext, url, meta):
+        source, _ = Source.objects.get_or_create(name=fonte, defaults={"publisher": "Órgão"})
+        ev = make_evidence(source, {"x": ext}, ext)
+        ev.source_url, ev.metadata, ev.external_id = url, meta, ext
+        ev.save()
+        return ev
+
+    def test_proposicao_vira_ficha_de_tramitacao(self):
+        r = self.montar(self.evid("Câmara dos Deputados — Proposições", "CD-PROPOSICAO-2429665",
+                                  "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2429665",
+                                  {"summary": {"tipo": "REQ", "numero": "1353"}}))
+        self.assertEqual(r["tipo_link"], "pagina")
+        self.assertTrue(r["pagina_url"].endswith("idProposicao=2429665"))
+        self.assertEqual(r["campos"][0], {"campo": "tipo", "valor": "REQ"})
+
+    def test_contrato_pncp_aponta_para_o_registro_exato(self):
+        r = self.montar(self.evid("Portal Nacional de Contratações Públicas (PNCP)", "46599833000111-2-000786/2026",
+                                  "https://pncp.gov.br/api/consulta/v1/contratos", {"summary": {}}))
+        self.assertEqual(r["pagina_url"], "https://pncp.gov.br/app/contratos/46599833000111/2026/786")
+        self.assertTrue(r["dado_url"].endswith("/contratos/46599833000111/2026/786"))
+
+    def test_fonte_so_com_api_avisa_que_e_dado_tecnico(self):
+        r = self.montar(self.evid("Tesouro Nacional — SICONFI (entes declarantes)", "ENTE:3304003",
+                                  "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/entes", {"summary": {"ente": "Piraí"}}))
+        self.assertEqual(r["tipo_link"], "api")
+        self.assertIn("dados técnicos", r["aviso"])
+
+    def test_nao_expoe_campos_sensiveis(self):
+        r = self.montar(self.evid("Fonte Z", "z1", "https://x.gov.br/a", {"summary": {"cpf": "123", "nome": "N"}}))
+        self.assertEqual([c["campo"] for c in r["campos"]], ["nome"])

@@ -349,3 +349,11 @@ a{color:var(--text)}
 .ger-verificar { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:1rem 0; }
 .ger-verificar-msg { color: var(--muted); font-size:.85rem; }
 .ger-pacote { width:100%; background: var(--surface); color: var(--ink); border:1px solid var(--line); border-radius:8px; font: .75rem "JetBrains Mono", monospace; padding:.6rem; }
+
+.rastro-lista { list-style:none; padding:0; margin:.5rem 0; display:grid; gap:.75rem; }
+.rastro-item { border:1px solid var(--line); border-radius:10px; padding:.75rem; background: var(--surface); }
+.rastro-links a { color: var(--accent); text-decoration: underline; }
+.rastro-aviso, .rastro-hash, .rastro-arquivo { color: var(--muted); font-size:.8rem; margin:.25rem 0; }
+.rastro-campos { list-style:none; padding:0; margin:.4rem 0; font-size:.82rem; display:grid; gap:.2rem; }
+.rastro-campos span { color: var(--muted); font-family:"JetBrains Mono",monospace; font-size:.72rem; margin-right:.4rem; }
+.rastro-item details summary { cursor:pointer; font-size:.85rem; }
