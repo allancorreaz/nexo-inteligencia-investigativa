@@ -66,7 +66,8 @@ function rastroHtml(dados) {
     const arquivo = r.arquivo ? `<p class="rastro-arquivo">Arquivo: ${escapeHtml(r.arquivo)}${r.linha_no_arquivo ? `, linha ${escapeHtml(r.linha_no_arquivo)}` : ""}</p>` : "";
     return `<li class="rastro-item"><strong>${escapeHtml(r.fonte)}</strong>
       <p class="rastro-links">${link}${tec}</p>
-      <p class="rastro-aviso">${escapeHtml(r.aviso)}</p>${arquivo}
+      <p class="rastro-aviso">${escapeHtml(r.aviso)}</p>
+      <p class="rastro-selo ${r.conferido ? "ok" : "pendente"}">${escapeHtml(r.aviso_conferencia || "")}</p>${arquivo}
       <details><summary>O que está registrado ali</summary><ul class="rastro-campos">${campos || "<li>Sem campos públicos guardados.</li>"}</ul></details>
       <p class="rastro-hash">Coletado em ${escapeHtml(new Date(r.coletado_em).toLocaleString("pt-BR"))} · SHA-256 ${escapeHtml((r.sha256 || "").slice(0, 16))}…</p></li>`;
   }).join("");
