@@ -341,3 +341,4 @@ a{color:var(--text)}
 
 .noticia-selo{margin:0;font-size:12px;padding:6px 10px;border-radius:var(--radius);border:1px solid var(--line)}
 .noticia-selo.ok{color:#86d79a;border-color:#2f5d3b}.noticia-selo.falha{color:#f09a9a;border-color:#6b2b2b}.noticia-selo.espera{color:var(--muted)}
+.spending-avg { display:block; color: var(--muted); font-size: .8rem; }

@@ -129,3 +129,21 @@ class StatsOverviewTests(TestCase):
         self.assertEqual(proposition["title"], "PL 10/2026")
         self.assertIn("transparência", proposition["plain_explanation"]["what_it_is"])
         self.assertIn("comissão", proposition["plain_explanation"]["next_step"])
+
+
+class MediaPorDeputadoTests(TestCase):
+    def test_media_por_deputado_usa_total_dividido_pelos_deputados_do_partido(self):
+        user = get_user_model().objects.create_user(username="bia", password="senha-forte-123")
+        client = APIClient()
+        client.force_authenticate(user)
+        source = Source.objects.create(name="Cota Parlamentar", publisher="Câmara")
+        for dep, valor in (("1", "100000"), ("2", "300000")):
+            make_evidence(
+                source,
+                {"agregado": True, "ano": "2026", "deputado_id": dep, "partido": "xyz", "uf": "RJ", "valor": valor},
+                f"CD-CEAP-TOTAL-2026-{dep}",
+            )
+        data = client.get(reverse("stats-overview")).json()
+        ponto = data["spending"]["public_spending_by_party_year"][0]["points"][0]
+        self.assertEqual(ponto["deputies"], 2)
+        self.assertEqual(ponto["average_per_deputy"], "200000.00")
