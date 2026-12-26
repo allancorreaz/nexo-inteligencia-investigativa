@@ -190,6 +190,7 @@ def _spending_series():
     cota_ufs = set()
     # Totais por deputado (arquivo oficial agregado) têm prioridade: cobrem todos os deputados.
     public_agg = defaultdict(Decimal)
+    public_agg_deps = defaultdict(set)
     agg_deputies = set()
     agg_ufs = set()
     scanned = 0
@@ -233,6 +234,8 @@ def _spending_series():
             value = _amount(record.get("valor"))
             if party and year and value:
                 public_agg[(party, year)] += value
+                if record.get("deputado_id"):
+                    public_agg_deps[(party, year)].add(str(record["deputado_id"]))
             if record.get("deputado_id"):
                 agg_deputies.add(str(record["deputado_id"]))
                 if record.get("uf"):
@@ -256,7 +259,7 @@ def _spending_series():
     if agg_deputies:
         public, cota_deputies, cota_ufs = public_agg, agg_deputies, agg_ufs
 
-    def series(totals):
+    def series(totals, deputies_by_key=None):
         by_party = defaultdict(list)
         for (party, year), total in sorted(totals.items()):
             by_party[party].append({"year": year, "total": str(total.quantize(Decimal("0.01")))})
@@ -274,7 +277,15 @@ def _spending_series():
                 growth = None
                 if previous not in (None, Decimal("0")):
                     growth = str(((total - previous) / previous * 100).quantize(Decimal("0.1")))
-                enriched.append({**point, "growth_percent_vs_previous_year": growth})
+                extra = {}
+                if deputies_by_key:
+                    count = len(deputies_by_key.get((party, point["year"]), ()))
+                    if count:
+                        extra = {
+                            "deputies": count,
+                            "average_per_deputy": str((total / count).quantize(Decimal("0.01"))),
+                        }
+                enriched.append({**point, **extra, "growth_percent_vs_previous_year": growth})
                 previous = total
             result.append({"party": party, "points": enriched})
         return result
@@ -282,7 +293,7 @@ def _spending_series():
     return {
         "election_spending_by_party_year": series(election),
         "election_revenue_by_party_year": series(election_revenue),
-        "public_spending_by_party_year": series(public),
+        "public_spending_by_party_year": series(public, public_agg_deps if agg_deputies else None),
         "public_spending_coverage": {
             "deputies_with_data": len(cota_deputies),
             # O arquivo oficial inclui suplentes que assumiram no ano; o total nunca fica abaixo das cadeiras.

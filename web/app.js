@@ -456,7 +456,9 @@ function renderSpending(selector, series, emptyMessage, coverage) {
         const growth = point.growth_percent_vs_previous_year;
         const growthHtml = growth === null || growth === undefined ? "" :
           ` <span class="${Number(growth) >= 0 ? "growth-up" : "growth-down"}">(${Number(growth) >= 0 ? "+" : ""}${escapeHtml(growth)}% vs. ano anterior coletado)</span>`;
-        return `<div class="spending-point"><span>${escapeHtml(point.year)}</span><span><b>${money(point.total)}</b>${growthHtml}</span></div>`;
+        const avgHtml = point.average_per_deputy
+          ? `<small class="spending-avg"> · média de ${money(point.average_per_deputy)} por deputado (${number(point.deputies)} deputados)</small>` : "";
+        return `<div class="spending-point"><span>${escapeHtml(point.year)}</span><span><b>${money(point.total)}</b>${avgHtml}${growthHtml}</span></div>`;
       }).join("")}
     </div>`).join("");
 }
@@ -550,6 +552,7 @@ async function showAuthenticatedUser() {
   userButton.textContent = user.username.slice(0, 2).toUpperCase();
   userButton.title = `${user.username}${user.is_staff ? " · Administrador" : ""} · Clique para sair`;
   userButton.dataset.authenticated = "true";
+  document.querySelector(".notice")?.remove();
   document.querySelector("#alert-review-form").hidden = !user.is_staff;
   return user;
 }
