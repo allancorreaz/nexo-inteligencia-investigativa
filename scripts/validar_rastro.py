@@ -16,12 +16,23 @@ django.setup()
 from core.models import Evidence, Source  # noqa: E402
 from core.rastro import montar_rastro  # noqa: E402
 
-UA = {"User-Agent": "NEXO-verificador/1.0 (conferencia de links publicos)", "Accept": "*/*"}
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 NEXO-verificador", "Accept": "text/html,application/json,*/*"}
 
 
 def testar(url):
     if not url:
         return None
+    import time
+    time.sleep(1.5)
+    for tentativa in range(2):
+        resultado = _pedir(url)
+        if resultado["status"] != 0:
+            break
+        time.sleep(4)
+    return resultado
+
+
+def _pedir(url):
     req = urllib.request.Request(url, headers=UA)
     try:
         with urllib.request.urlopen(req, timeout=25) as r:

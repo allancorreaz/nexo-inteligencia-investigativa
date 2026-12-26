@@ -84,7 +84,7 @@ def _links(nome_fonte, evidence, metadata):
             cnpj, seq, ano = achou.groups()
             return (
                 f"https://pncp.gov.br/app/contratos/{cnpj}/{ano}/{seq}",
-                f"https://pncp.gov.br/api/consulta/v1/contratos/{cnpj}/{ano}/{seq}",
+                f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/contratos/{ano}/{seq}",
                 "pagina",
             )
         return "", tecnico, "api"
