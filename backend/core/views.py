@@ -115,6 +115,12 @@ class EvidenceViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = [SearchFilter]
     search_fields = ["external_id", "sha256", "source__name"]
 
+    @action(detail=True, methods=["get"], url_path="rastro")
+    def rastro(self, request, pk=None):
+        from .rastro import montar_rastro
+
+        return Response(montar_rastro(self.get_object()))
+
 
 
 class EntityViewSet(viewsets.ReadOnlyModelViewSet):
@@ -241,6 +247,20 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AlertSerializer
     filter_backends = [SearchFilter]
     search_fields = ["title", "summary", "rationale", "rule__key"]
+
+    @action(detail=True, methods=["get"], url_path="rastro")
+    def rastro(self, request, pk=None):
+        from .rastro import montar_rastro
+
+        alerta = self.get_object()
+        evidencias = alerta.evidence.select_related("source").order_by("-collected_at")[:25]
+        return Response({
+            "alerta": str(alerta.id),
+            "total_evidencias": alerta.evidence.count(),
+            "exibidas": len(evidencias),
+            "registros": [montar_rastro(e) for e in evidencias],
+            "aviso": "Cada registro abaixo é o dado público que originou o alerta. Alerta é sinal para revisão humana, não prova.",
+        })
 
     def get_queryset(self):
         queryset = super().get_queryset()
