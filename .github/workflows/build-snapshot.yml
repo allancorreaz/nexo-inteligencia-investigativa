@@ -122,6 +122,7 @@ jobs:
           python manage.py analisar_rede_fornecedores_pncp --minimo-orgaos 2 --limite-registros 50000 || true
           python manage.py analisar_cota_pncp --minimo-despesas 1 --minimo-contratos 1 --limite-relacoes 50000 || true
           python manage.py analisar_sancionados_tcerj || true
+          python manage.py analisar_sancionados_ceis_pncp || true
           python manage.py analisar_obras || true
       - name: Validate and prepare snapshot (fails when empty or corrupt)
         run: python manage.py preparar_snapshot --minimo-evidencias 1000 | tee "$GITHUB_WORKSPACE/snapshot/resumo.json"
