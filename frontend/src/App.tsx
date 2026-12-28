@@ -5,6 +5,8 @@ import {
   Sparkles, Users, Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CookieBanner, LegalLinks, LegalPage, currentLegalDoc } from "@/components/legal";
+import { recordLegalAccept } from "@/lib/consent";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -96,6 +98,13 @@ export default function App() {
   const [severity, setSeverity] = useState("todos");
   const [error, setError] = useState("");
   const [loginOpen, setLoginOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(currentLegalDoc());
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
+  useEffect(() => {
+    const onHash = () => setLegalDoc(currentLegalDoc());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [question, setQuestion] = useState("");
@@ -135,11 +144,13 @@ export default function App() {
 
   async function login(ev: React.FormEvent) {
     ev.preventDefault();
+    if (!acceptedLegal) { setError("Marque a leitura dos Termos e da Política de Privacidade para entrar."); return; }
     try {
       const data = await api<{ token: string }>("/auth/token/", {
         method: "POST",
         body: JSON.stringify({ username, password }),
       });
+      recordLegalAccept();
       setToken(data.token);
       setTokenState(data.token);
       setLoginOpen(false);
@@ -190,6 +201,8 @@ export default function App() {
     { label: "Cargos públicos", value: counts.public_roles, icon: Landmark },
   ] : [];
 
+  if (legalDoc) return (<><LegalPage doc={legalDoc} /><CookieBanner /></>);
+
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
@@ -216,6 +229,10 @@ export default function App() {
                   <form onSubmit={login} className="space-y-3">
                     <Input placeholder="Usuário" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
                     <Input placeholder="Senha" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+                    <label className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" checked={acceptedLegal} onChange={(e) => setAcceptedLegal(e.target.checked)} className="mt-1" />
+                      <span>Li e estou ciente dos <a className="underline" href="#/termos">Termos de Uso</a> e da <a className="underline" href="#/privacidade">Política de Privacidade</a> (rascunhos em revisão).</span>
+                    </label>
                     {error && <p className="text-sm text-destructive">{error}</p>}
                     <Button type="submit" className="w-full">Entrar para ver os dados reais</Button>
                   </form>
@@ -439,8 +456,10 @@ export default function App() {
         </section>
 
         <footer className="border-t pt-6 text-sm text-muted-foreground">
-          NEXO · Inteligência Investigativa — construído para evidências, transparência e revisão humana.
+          <p>NEXO · Inteligência Investigativa — construído para evidências, transparência e revisão humana.</p>
+          <div className="mt-3"><LegalLinks /></div>
         </footer>
+        <CookieBanner />
       </main>
     </div>
   );
