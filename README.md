@@ -1,5 +1,7 @@
 # NEXO — Inteligência Investigativa
 
+**Status: em desenvolvimento.** Projeto pessoal, sem lançamento comercial. Privacidade, termos e cookies estão na interface web (`frontend/src/components/legal.tsx`).
+
 Plataforma que coleta dados públicos oficiais do Brasil, preserva cada registro como evidência com hash SHA-256, cruza entidades e gera alertas para revisão humana. O NEXO produz informações rastreáveis e hipóteses explicáveis; não determina culpa e não transforma correlação em prova.
 
 ![Visão geral do NEXO](docs/img/nexo-visao-geral.png)
@@ -159,3 +161,4 @@ Concepção, arquitetura, desenvolvimento e implantação do NEXO.
 <br clear="left">
 
 © 2026 Allan De Melo Correa. Todos os direitos reservados.
+
