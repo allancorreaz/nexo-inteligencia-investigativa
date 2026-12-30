@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CookieBanner, LegalLinks, LegalPage, currentLegalDoc } from "@/components/legal";
-import { recordLegalAccept } from "@/lib/consent";
+import { LEGAL_VERSION, recordLegalAccept } from "@/lib/consent";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -152,6 +152,7 @@ export default function App() {
       });
       recordLegalAccept();
       setToken(data.token);
+      void api("/auth/legal-accept/", { method: "POST", body: JSON.stringify({ version: LEGAL_VERSION }) }).catch(() => undefined);
       setTokenState(data.token);
       setLoginOpen(false);
       setError("");

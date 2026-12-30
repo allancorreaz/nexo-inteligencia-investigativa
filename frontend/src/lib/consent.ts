@@ -1,5 +1,5 @@
 // Versão dos textos legais. Mudou o texto -> aumente a versão (o aceite anterior deixa de valer).
-export const LEGAL_VERSION = "2026-12-28-rascunho1";
+export const LEGAL_VERSION = "2026-12-30-rascunho2";
 const COOKIE_KEY = "nexo_cookie_prefs";
 const LEGAL_KEY = "nexo_legal_accept";
 

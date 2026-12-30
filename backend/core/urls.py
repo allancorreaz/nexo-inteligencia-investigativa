@@ -3,7 +3,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from .ai_views import ai_assistant
-from .auth import CurrentUserView, LogoutView
+from .auth import CurrentUserView, LegalAcceptView, LogoutView
 from .case_report_views import investigation_case_report
 from .evidence_views import download_evidence_archive
 from .entity_profile_views import entity_profile
@@ -57,6 +57,7 @@ urlpatterns = [
     path("auth/first-admin/", FirstAdminSetupView.as_view(), name="api-first-admin-setup"),
     path("auth/me/", CurrentUserView.as_view(), name="api-current-user"),
     path("auth/logout/", LogoutView.as_view(), name="api-token-logout"),
+    path("auth/legal-accept/", LegalAcceptView.as_view(), name="api-legal-accept"),
     path("dashboard/", dashboard, name="dashboard"),
     path("stats/overview/", stats_overview, name="stats-overview"),
     path("ai/assistant/", ai_assistant, name="ai-assistant"),

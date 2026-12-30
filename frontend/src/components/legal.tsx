@@ -27,6 +27,7 @@ const DOCS: Record<Doc, { title: string; body: JSX.Element }> = {
           <li><strong>Conta de acesso</strong> (criada por um administrador; não há cadastro aberto): nome de usuário, senha (armazenada apenas como hash) e indicadores de perfil (administrador ou não).</li>
           <li><strong>Sessão</strong>: um token de acesso com validade limitada, guardado no <code>sessionStorage</code> do navegador (apagado ao fechar a aba ou ao sair).</li>
           <li><strong>Trabalho dentro do sistema</strong>: autoria de casos, notas, eventos e revisões de alertas, vinculados ao usuário que os criou.</li>
+          <li><strong>Registro de ciência</strong>: ao entrar, a versão dos Termos/Política que você declarou ter lido e a data, vinculadas à sua conta (sem IP ou dados do dispositivo).</li>
           <li><strong>Perguntas ao assistente</strong>: o texto enviado é processado pelo serviço de IA configurado pelo operador; o sistema não grava as perguntas em tabela própria (a confirmar pelo operador conforme o serviço usado).</li>
           <li><strong>Registros técnicos de acesso</strong> (por exemplo, endereço IP) podem ser gerados pela infraestrutura de hospedagem; o aplicativo NEXO não os grava em seu banco. A confirmar com o provedor.</li>
           <li><strong>Dados de fontes públicas oficiais</strong> (contratos, sanções, cargos públicos etc.) sobre pessoas e empresas, tratados para análise de interesse público, com a fonte e o hash da evidência registrados.</li>

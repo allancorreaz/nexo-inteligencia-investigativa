@@ -690,3 +690,15 @@ class WorkSignal(models.Model):
         ordering = ["-score", "-created_at"]
         constraints = [models.UniqueConstraint(fields=["work", "fingerprint"], name="unique_work_signal"),
                        models.CheckConstraint(condition=models.Q(score__lte=100), name="work_signal_score_max")]
+
+
+class LegalAcceptance(models.Model):
+    """Registro de que o usuário declarou ter lido Termos/Política (versão e data)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="nexo_legal_acceptances")
+    version = models.CharField(max_length=60)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-accepted_at"]
